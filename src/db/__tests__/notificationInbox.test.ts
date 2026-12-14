@@ -1,0 +1,283 @@
+/**
+ * Fila de notificações (PR #5A) no banco real (node:sqlite): ingestão com
+ * deduplicação, fusão Wallet ↔ emissor, vínculo, sugestão e revisão; aprovação
+ * atômica em lote, desfazer o lote e descartar.
+ */
+import { NotificationInboxRepository } from '../repositories/NotificationInboxRepository';
+import { RawNotification } from '../../domain/notifications/types';
+import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
+
+const T0 = new Date(2026, 11, 14, 12, 30).getTime();
+const NU = 'com.nu.production';
+const SWILE = 'com.swile.app';
+const SAMSUNG = 'com.samsung.android.spay';
+
+const raw = (packageName: string, title: string, text: string, postedAt = T0): RawNotification => ({
+  packageName,
+  title,
+  text,
+  postedAt,
+});
+
+const nuCredit = (text = 'Compra de R$ 52,90 APROVADA em PADARIA PAO QUENTE para o cartão com final 1234.', at = T0) =>
+  raw(NU, 'Compra aprovada', text, at);
+const nuDebit = (at = T0) => raw(NU, 'Compra no débito aprovada', 'Compra no débito de R$ 23,50 APROVADA em MERCADO BOM PRECO.', at);
+const nuPixIn = (at = T0) => raw(NU, 'Transferência recebida', 'Você recebeu uma transferência de R$ 1.200,00 de EMPRESA EXEMPLO LTDA.', at);
+
+type Row = Record<string, unknown>;
+const rows = (db: TestDatabase, where = '1 = 1'): Row[] =>
+  db.raw.prepare(`SELECT * FROM notification_inbox WHERE ${where} ORDER BY occurred_at, id`).all() as Row[];
+const balance = (db: TestDatabase, id: string) =>
+  (db.raw.prepare('SELECT balance FROM accounts WHERE id = ?').get(id) as { balance: number }).balance;
+const txCount = (db: TestDatabase) => (db.raw.prepare('SELECT COUNT(*) AS n FROM transactions').get() as { n: number }).n;
+
+async function setup(): Promise<TestDatabase> {
+  const db = await createBootstrappedDatabase();
+  db.raw.exec(`
+    INSERT INTO accounts (id, name, type, balance, created_at, institution, modality) VALUES
+      ('acc-nu', 'Nubank', 'checking', 1000, 1, 'nubank', 'conta'),
+      ('acc-sw-voucher', 'Swile Voucher', 'voucher', 500, 1, 'swile', 'voucher'),
+      ('acc-sw-total', 'Swile Total', 'checking', 200, 1, 'swile', 'total');
+    INSERT INTO credit_cards (id, name, last_digits, credit_limit, closing_day, due_day, color, created_at, account_id, institution)
+    VALUES ('card-nu', 'Nubank', '1234', 5000, 3, 10, '#8B5CF6', 1, 'acc-nu', 'nubank');
+  `);
+  await insertCategory(db, 'cat-padaria', 'Padaria', ['Pães']);
+  await insertCategory(db, 'cat-mercado', 'Mercado');
+  await insertCategory(db, 'cat-restaurante', 'Restaurante');
+  await insertCategory(db, 'cat-salario', 'Salário', [], 'receita');
+  db.raw.exec(`
+    INSERT INTO category_rules (id, pattern, category_id, category_name, match_count, last_used_at)
+    VALUES ('rule-mercado', 'mercado', 'cat-mercado', 'Mercado', 4, 1),
+           ('rule-restaurante', 'restaurante', 'cat-restaurante', 'Restaurante', 2, 1);
+  `);
+  return db;
+}
+
+const ingest = (db: TestDatabase, raws: RawNotification[]) =>
+  NotificationInboxRepository.ingest(db, raws, { testMode: false });
+
+describe('ingestão', () => {
+  it('compra no crédito vira item pendente no cartão do emissor, com valor em centavos', async () => {
+    const db = await setup();
+    const summary = await ingest(db, [nuCredit()]);
+
+    expect(summary).toMatchObject({ inserted: 1, merged: 0, repeated: 0 });
+    expect(rows(db)).toEqual([
+      expect.objectContaining({
+        source_package: NU,
+        institution: 'nubank',
+        modality: 'credito',
+        intent: 'compra',
+        amount_cents: 5290,
+        merchant: 'PADARIA PAO QUENTE',
+        merchant_norm: 'padaria pao quente',
+        last_digits: '1234',
+        occurred_at: T0,
+        status: 'pending',
+        credit_card_id: 'card-nu',
+        account_id: null,
+        is_shared: 0,
+        requires_review: 0,
+      }),
+    ]);
+  });
+
+  it('ruído, app desconhecido e notificação sem valor são descartados com o motivo', async () => {
+    const db = await setup();
+    const summary = await ingest(db, [
+      raw(NU, 'Código', 'Seu código de verificação é 123456'),
+      raw('com.whatsapp', 'Oi', 'Me passa R$ 10,00'),
+      raw(NU, 'Novidade', 'Conheça a nova função do app'),
+    ]);
+    expect(summary.inserted).toBe(0);
+    expect(summary.discarded).toEqual({ ruido: 1, pacote_desconhecido: 1, sem_valor: 1 });
+    expect(rows(db)).toHaveLength(0);
+  });
+
+  it('a mesma notificação entregue duas vezes entra uma vez só', async () => {
+    const db = await setup();
+    await ingest(db, [nuCredit()]);
+    const again = await ingest(db, [nuCredit(), nuCredit()]);
+    expect(again).toMatchObject({ inserted: 0, repeated: 2 });
+    expect(rows(db)).toHaveLength(1);
+  });
+
+  it('débito vai para a conta; Swile voucher e total vão para contas diferentes', async () => {
+    const db = await setup();
+    await ingest(db, [
+      nuDebit(),
+      raw(SWILE, 'Pagamento aprovado', 'Você pagou R$ 32,50 em RESTAURANTE SABOR com seu saldo Refeição.', T0 + 1),
+      raw(SWILE, 'Pagamento aprovado', 'Você pagou R$ 59,90 em LIVRARIA LER com seu saldo Swile Total.', T0 + 2),
+    ]);
+    expect(rows(db).map((r) => [r.merchant, r.account_id, r.credit_card_id])).toEqual([
+      ['MERCADO BOM PRECO', 'acc-nu', null],
+      ['RESTAURANTE SABOR', 'acc-sw-voucher', null],
+      ['LIVRARIA LER', 'acc-sw-total', null],
+    ]);
+  });
+
+  it('sugere a categoria pelo histórico do estabelecimento antes da regra aprendida', async () => {
+    const db = await setup();
+    db.raw.exec(`
+      INSERT INTO transactions (id, title, amount, date, classification, category_id, category_name,
+        category_icon, category_color, subcategory, created_at)
+      VALUES ('tx-old', 'Padaria Pão Quente', 9.5, '2026-11-02', 'despesa_variavel', 'cat-padaria', 'Padaria',
+        'cart', '#10B981', 'Pães', 1);
+    `);
+    await ingest(db, [nuCredit(), nuDebit(T0 + 1)]);
+    expect(rows(db).map((r) => [r.merchant, r.category_id, r.subcategory])).toEqual([
+      ['PADARIA PAO QUENTE', 'cat-padaria', 'Pães'],
+      ['MERCADO BOM PRECO', 'cat-mercado', null],
+    ]);
+  });
+
+  it('marca o possível duplicado de um lançamento já feito à mão', async () => {
+    const db = await setup();
+    db.raw.exec(`
+      INSERT INTO transactions (id, title, amount, date, classification, category_id, category_name,
+        category_icon, category_color, created_at)
+      VALUES ('tx-manual', 'Mercado', 23.5, '2026-12-14T12:10', 'despesa_variavel', 'cat-mercado', 'Mercado',
+        'cart', '#10B981', 1);
+    `);
+    await ingest(db, [nuDebit()]);
+    expect(rows(db)[0]).toMatchObject({ duplicate_of_tx_id: 'tx-manual', status: 'pending' });
+  });
+
+  it('casal pareado + regra de divisão: compartilhado e com revisão obrigatória', async () => {
+    const db = await setup();
+    db.raw.exec(`
+      INSERT INTO app_settings (key, value) VALUES
+        ('couple_secret_key', 'k'), ('couple_device_role', 'a'), ('couple_sync_folder_id', 'f');
+      INSERT INTO couple_split_rules (id, category_id, subcategory, mode, my_pct, created_at, updated_at)
+      VALUES ('split-1', 'cat-mercado', '', 'proportional', NULL, 1, 1);
+    `);
+    await ingest(db, [nuDebit()]);
+    expect(rows(db)[0]).toMatchObject({ category_id: 'cat-mercado', is_shared: 1, requires_review: 1 });
+  });
+
+  it('transferência própria (Caixinha) entra sempre com revisão', async () => {
+    const db = await setup();
+    await ingest(db, [raw(NU, 'Dinheiro guardado', 'Você guardou R$ 200,00 na sua Caixinha Viagem.')]);
+    expect(rows(db)[0]).toMatchObject({ intent: 'transferencia_propria', requires_review: 1, category_id: null });
+  });
+});
+
+describe('fusão Wallet ↔ emissor', () => {
+  const wallet = (at = T0) =>
+    raw(SAMSUNG, 'Samsung Wallet', 'Pagamento de R$ 32,50 em RESTAURANTE SABOR com cartão •••• 5555', at);
+  const swile = (at = T0) =>
+    raw(SWILE, 'Pagamento aprovado', 'Você pagou R$ 32,50 em RESTAURANTE SABOR com seu saldo Refeição.', at);
+
+  it('Wallet chega primeiro: o item do emissor fica e o da Wallet é fundido nele', async () => {
+    const db = await setup();
+    await ingest(db, [wallet()]);
+    const summary = await ingest(db, [swile(T0 + 60_000)]);
+    expect(summary).toMatchObject({ inserted: 1, merged: 1 });
+
+    const [w, s] = rows(db);
+    expect(s).toMatchObject({ institution: 'swile', status: 'pending', account_id: 'acc-sw-voucher' });
+    expect(w).toMatchObject({ institution: 'samsung_wallet', status: 'merged', merged_into_id: s.id });
+    expect(rows(db, "status = 'pending'")).toHaveLength(1);
+  });
+
+  it('emissor chega primeiro: a Wallet entra já fundida e completa o que faltava', async () => {
+    const db = await setup();
+    await ingest(db, [raw(SWILE, 'Pagamento aprovado', 'Você pagou R$ 32,50 com seu saldo Refeição.')]);
+    await ingest(db, [wallet(T0 + 30_000)]);
+
+    const [s, w] = rows(db);
+    expect(w).toMatchObject({ status: 'merged', merged_into_id: s.id });
+    expect(s).toMatchObject({
+      status: 'pending',
+      merchant: 'RESTAURANTE SABOR',
+      last_digits: '5555',
+      category_id: 'cat-restaurante',
+    });
+  });
+
+  it('fora da janela de 3 minutos são duas compras', async () => {
+    const db = await setup();
+    await ingest(db, [wallet(), swile(T0 + 180_001)]);
+    expect(rows(db, "status = 'pending'")).toHaveLength(2);
+  });
+});
+
+describe('aprovação em lote, desfazer e descartar', () => {
+  async function pendingIds(db: TestDatabase): Promise<string[]> {
+    return (await NotificationInboxRepository.listPending(db)).map((i) => i.id);
+  }
+
+  it('aprova num lote só: lançamentos criados, saldos ajustados, itens apontam para o lançamento', async () => {
+    const db = await setup();
+    await ingest(db, [nuCredit(), nuDebit(T0 + 1), nuPixIn(T0 + 2)]);
+    const ids = await pendingIds(db);
+    // A entrada precisa de categoria escolhida pelo usuário (sem histórico nem regra)
+    await NotificationInboxRepository.updateSuggestion(db, ids[2], { categoryId: 'cat-salario', subcategory: null });
+    await NotificationInboxRepository.updateSuggestion(db, ids[0], { categoryId: 'cat-padaria', subcategory: 'Pães' });
+
+    const batchId = await NotificationInboxRepository.approve(db, ids);
+
+    expect(batchId).toMatch(/^batch-/);
+    const txs = db.raw
+      .prepare('SELECT title, amount, date, classification, category_id, subcategory, account_id, credit_card_id FROM transactions ORDER BY rowid')
+      .all();
+    expect(txs).toEqual([
+      expect.objectContaining({
+        title: 'PADARIA PAO QUENTE',
+        amount: 52.9,
+        date: '2026-12-14T12:30',
+        classification: 'despesa_variavel',
+        category_id: 'cat-padaria',
+        subcategory: 'Pães',
+        credit_card_id: 'card-nu',
+        account_id: null,
+      }),
+      expect.objectContaining({ title: 'MERCADO BOM PRECO', amount: 23.5, account_id: 'acc-nu', category_id: 'cat-mercado' }),
+      expect.objectContaining({ title: 'EMPRESA EXEMPLO LTDA', amount: 1200, classification: 'receita', account_id: 'acc-nu' }),
+    ]);
+    // Crédito não mexe em conta; débito tira, entrada põe
+    expect(balance(db, 'acc-nu')).toBeCloseTo(1000 - 23.5 + 1200, 2);
+    expect(rows(db).every((r) => r.status === 'approved' && r.approval_batch_id === batchId && r.transaction_id)).toBe(true);
+  });
+
+  it('é tudo ou nada: um item sem categoria, ou com revisão pendente, barra o lote inteiro', async () => {
+    const db = await setup();
+    await ingest(db, [nuDebit(), nuPixIn(T0 + 1)]);
+    const ids = await pendingIds(db);
+
+    await expect(NotificationInboxRepository.approve(db, ids)).rejects.toThrow(/categoria/i);
+    expect(txCount(db)).toBe(0);
+    expect(balance(db, 'acc-nu')).toBe(1000);
+    expect(rows(db).every((r) => r.status === 'pending')).toBe(true);
+
+    await ingest(db, [raw(NU, 'Dinheiro guardado', 'Você guardou R$ 200,00 na sua Caixinha Viagem.', T0 + 5)]);
+    const review = rows(db, "intent = 'transferencia_propria'")[0].id as string;
+    await expect(NotificationInboxRepository.approve(db, [ids[0], review])).rejects.toThrow(/revis/i);
+    expect(txCount(db)).toBe(0);
+  });
+
+  it('desfazer o lote apaga os lançamentos, devolve os saldos e volta os itens para pendente', async () => {
+    const db = await setup();
+    await ingest(db, [nuDebit()]);
+    const ids = await pendingIds(db);
+    const batchId = await NotificationInboxRepository.approve(db, ids);
+    expect(balance(db, 'acc-nu')).toBeCloseTo(976.5, 2);
+
+    await NotificationInboxRepository.undoBatch(db, batchId);
+
+    expect(txCount(db)).toBe(0);
+    expect(balance(db, 'acc-nu')).toBeCloseTo(1000, 2);
+    expect(rows(db)[0]).toMatchObject({ status: 'pending', transaction_id: null, approval_batch_id: null });
+  });
+
+  it('descartar tira da fila; item descartado não pode ser aprovado', async () => {
+    const db = await setup();
+    await ingest(db, [nuDebit()]);
+    const ids = await pendingIds(db);
+    await NotificationInboxRepository.dismiss(db, ids);
+
+    expect(rows(db)[0]).toMatchObject({ status: 'dismissed' });
+    expect(await pendingIds(db)).toEqual([]);
+    await expect(NotificationInboxRepository.approve(db, ids)).rejects.toThrow();
+  });
+});

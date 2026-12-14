@@ -13,6 +13,8 @@ interface AccountRow {
   is_active: number;
   display_order: number;
   created_at: number;
+  institution?: string | null;
+  modality?: string | null;
 }
 
 const mapRowToAccount = (r: AccountRow): Account => ({
@@ -26,6 +28,8 @@ const mapRowToAccount = (r: AccountRow): Account => ({
   isActive: r.is_active === 1,
   order: r.display_order,
   createdAt: r.created_at,
+  institution: (r.institution as Account['institution']) ?? undefined,
+  modality: (r.modality as Account['modality']) ?? undefined,
 });
 
 export const AccountRepository = {
