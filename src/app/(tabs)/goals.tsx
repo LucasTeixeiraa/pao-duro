@@ -1,0 +1,269 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { CoupleSection, CoupleView } from '../../components/couple/CoupleSection';
+import { CoupleSyncPairingModal } from '../../components/couple/CoupleSyncPairingModal';
+import { BudgetList } from '../../components/plan/BudgetList';
+import { ScreenContainer } from '../../components/ScreenContainer';
+import { TopHudHeader } from '../../components/TopHudHeader';
+import {
+  Button,
+  Card,
+  ConfirmActionModal,
+  EmptyState,
+  MoneyText,
+  SectionHeader,
+  SegmentedControl,
+} from '../../components/ui';
+import { errorMessage } from '../../components/wallet/sheetStyles';
+import { TransferPreset, TransferSheet } from '../../components/wallet/TransferSheet';
+import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
+import { VaultCard } from '../../components/wallet/WalletCards';
+import { useFinancial } from '../../context/FinancialContext';
+import { useSheet } from '../../hooks/useSheet';
+import { useTabBarClearance } from '../../hooks/useTabBarClearance';
+import { colors } from '../../theme/colors';
+import { layout, spacing } from '../../theme/spacing';
+import { typography } from '../../theme/typography';
+import { SavingsGoal } from '../../types';
+import { fromCents, toCents } from '../../utils/currencyMath';
+import { formatCurrency, getCurrentMonthKey, maskValue } from '../../utils/formatters';
+
+type PlanTab = 'plan' | 'couple';
+
+const TABS = [
+  { key: 'plan', label: 'Tetos e metas', icon: 'flag-outline' },
+  { key: 'couple', label: 'A Dois', icon: 'people-outline', color: colors.coupleLight },
+] as const;
+
+export default function PlanScreen() {
+  const router = useRouter();
+  const {
+    isLoading,
+    accounts,
+    savingsGoals,
+    deleteSavingsGoal,
+    categoryBudgets,
+    dashboardPeriod,
+    isSharedAccountActive,
+    refreshSharedAccountStatus,
+    reloadAllData,
+    isPrivacyMode,
+  } = useFinancial();
+  const tabBarClearance = useTabBarClearance();
+  // Ex.: card do casal no Início → /goals?tab=couple&view=settlement&at=<agora>
+  const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string }>();
+
+  const [tab, setTab] = useState<PlanTab>(params.tab === 'couple' ? 'couple' : 'plan');
+  const [seenAt, setSeenAt] = useState(params.at);
+  if (params.at !== seenAt) {
+    setSeenAt(params.at);
+    if (params.tab === 'couple') setTab('couple');
+  }
+  const requestedView: CoupleView | undefined =
+    params.view === 'settlement' || params.view === 'summary' ? params.view : undefined;
+  const vaultSheet = useSheet<SavingsGoal>();
+  const transferSheet = useSheet<TransferPreset>();
+  const [goalToDelete, setGoalToDelete] = useState<SavingsGoal | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [pairingVisible, setPairingVisible] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const monthKey = dashboardPeriod.monthKey || getCurrentMonthKey();
+  // Sem pareamento a seção "A Dois" não existe
+  const activeTab: PlanTab = isSharedAccountActive ? tab : 'plan';
+
+  const goalsSummary = useMemo(() => {
+    const saved = savingsGoals.reduce((sum, g) => sum + toCents(g.currentAmount), 0);
+    const withTarget = savingsGoals.filter((g) => g.targetAmount > 0);
+    const done = withTarget.filter((g) => g.currentAmount >= g.targetAmount).length;
+    return { saved: fromCents(saved), withTarget: withTarget.length, done };
+  }, [savingsGoals]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await reloadAllData();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reloadAllData]);
+
+  const confirmDeleteGoal = async () => {
+    if (!goalToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deleteSavingsGoal(goalToDelete.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setGoalToDelete(null);
+    } catch (err) {
+      Alert.alert('Não foi possível excluir', errorMessage(err));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const accountName = (id?: string) => accounts.find((a) => a.id === id)?.name;
+
+  return (
+    <ScreenContainer
+      paddingHorizontal={layout.screenPadding}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.primaryLight}
+          colors={[colors.primary]}
+        />
+      }
+    >
+      <TopHudHeader style={styles.hud} />
+
+      {isSharedAccountActive ? (
+        <SegmentedControl options={TABS} value={activeTab} onChange={setTab} accessibilityLabel="Seções do Planejar" />
+      ) : null}
+
+      {isLoading ? (
+        <EmptyState variant="loading" title="Carregando o planejamento" />
+      ) : activeTab === 'couple' ? (
+        <CoupleSection monthKey={monthKey} requestedView={requestedView} requestToken={params.at} />
+      ) : (
+        <>
+          <View>
+            <SectionHeader
+              title="Tetos do mês"
+              actionLabel="Definir"
+              onAction={() => router.push('/categories')}
+            />
+            <BudgetList
+              budgets={categoryBudgets}
+              isPrivacyMode={isPrivacyMode}
+              onDefine={() => router.push('/categories')}
+            />
+          </View>
+
+          <View style={styles.section}>
+            <SectionHeader title="Metas" actionLabel="Nova meta" onAction={() => vaultSheet.open()} />
+            {savingsGoals.length === 0 ? (
+              <Card variant="default">
+                <EmptyState
+                  compact
+                  icon="flag-outline"
+                  title="Nenhuma meta criada"
+                  description="Crie uma caixinha com valor alvo para acompanhar quanto falta."
+                  actionLabel="Criar meta"
+                  onAction={() => vaultSheet.open()}
+                />
+              </Card>
+            ) : (
+              <>
+                <Text style={styles.summary}>
+                  <MoneyText value={goalsSummary.saved} privacy={isPrivacyMode} /> guardados
+                  {goalsSummary.withTarget > 0
+                    ? ` · ${goalsSummary.done} de ${goalsSummary.withTarget} ${goalsSummary.withTarget === 1 ? 'meta atingida' : 'metas atingidas'}`
+                    : ''}
+                </Text>
+                {savingsGoals.map((goal) => (
+                  <VaultCard
+                    key={goal.id}
+                    vault={goal}
+                    accountName={accountName(goal.accountId)}
+                    isPrivacyMode={isPrivacyMode}
+                    onDeposit={() => transferSheet.open({ kind: 'bank_to_vault', vaultId: goal.id })}
+                    onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: goal.id })}
+                    onEdit={() => vaultSheet.open(goal)}
+                    onDelete={() => setGoalToDelete(goal)}
+                  />
+                ))}
+              </>
+            )}
+          </View>
+
+          <View>
+            <SectionHeader title="Ferramentas" />
+            <View style={styles.tools}>
+              <Button label="Categorias" variant="secondary" size="sm" icon="pricetags-outline" onPress={() => router.push('/categories')} />
+              <Button label="Calendário" variant="secondary" size="sm" icon="calendar-outline" onPress={() => router.push('/calendar')} />
+              <Button label="Importar" variant="secondary" size="sm" icon="download-outline" onPress={() => router.push('/import')} />
+            </View>
+          </View>
+
+          {!isSharedAccountActive ? (
+            <Card variant="default">
+              <EmptyState
+                compact
+                icon="people-outline"
+                title="Divide despesas com alguém?"
+                description="Pareie os dois aparelhos para ratear pela renda e acertar as contas no fim do mês."
+                actionLabel="Parear aparelhos"
+                onAction={() => setPairingVisible(true)}
+              />
+            </Card>
+          ) : null}
+        </>
+      )}
+
+      <VaultFormSheet
+        key={`vault-${vaultSheet.sheetKey}`}
+        visible={vaultSheet.visible}
+        vault={vaultSheet.payload}
+        onClose={vaultSheet.close}
+      />
+      <TransferSheet
+        key={`transfer-${transferSheet.sheetKey}`}
+        visible={transferSheet.visible}
+        preset={transferSheet.payload}
+        onClose={transferSheet.close}
+      />
+      <CoupleSyncPairingModal
+        visible={pairingVisible}
+        onClose={() => {
+          setPairingVisible(false);
+          void refreshSharedAccountStatus();
+        }}
+        onPairingComplete={() => void refreshSharedAccountStatus()}
+      />
+      <ConfirmActionModal
+        visible={Boolean(goalToDelete)}
+        variant="danger"
+        title="Excluir meta"
+        description={goalToDelete ? `Excluir "${goalToDelete.name}"? Não dá para desfazer.` : ''}
+        accountingEffect={
+          goalToDelete && goalToDelete.currentAmount > 0
+            ? `Os ${maskValue(formatCurrency(goalToDelete.currentAmount), isPrivacyMode)} guardados voltam para o saldo da conta vinculada (ou da conta principal).`
+            : 'A meta está vazia: nenhum saldo muda.'
+        }
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        isLoading={isDeleting}
+        onClose={() => setGoalToDelete(null)}
+        onConfirm={confirmDeleteGoal}
+      />
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingTop: 0,
+    gap: layout.cardGap,
+  },
+  hud: {
+    paddingHorizontal: 0,
+  },
+  section: {
+    gap: spacing[4],
+  },
+  summary: {
+    ...typography.text.caption,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  tools: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[4],
+  },
+});

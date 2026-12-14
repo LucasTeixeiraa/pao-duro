@@ -1,0 +1,54 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+
+/** Chaves de preferências do usuário guardadas em app_settings. */
+export const SETTING_KEYS = {
+  /** Abrir o teclado numérico do valor ao entrar em Lançar (padrão: sim) */
+  autoOpenAmountKeyboard: 'auto_open_amount_keyboard',
+  /** Saldo inicial das contas já informado ou dispensado */
+  openingBalancePromptDone: 'opening_balance_prompt_done',
+  /** Último aviso da previsão de fim de mês (JSON: mês, riscos, horário) */
+  forecastAlertState: 'forecast_alert_state',
+  /** Último mês ("YYYY-MM") cujo relatório PDF foi enviado ao Drive */
+  monthlyReportExportedMonth: 'monthly_report_exported_month',
+  /** Mostrar o saldo do Início já descontando as faturas a pagar (padrão: não) */
+  discountInvoicesFromBalance: 'discount_invoices_from_balance',
+} as const;
+
+export const AppSettingsRepository = {
+  async get(db: SQLiteDatabase, key: string): Promise<string | null> {
+    const row = await db.getFirstAsync<{ value: string }>(
+      'SELECT value FROM app_settings WHERE key = ?',
+      [key]
+    );
+    return row ? row.value : null;
+  },
+
+  async set(db: SQLiteDatabase, key: string, value: string): Promise<void> {
+    await db.runAsync(
+      'INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value]
+    );
+  },
+
+  async getBool(
+    db: SQLiteDatabase,
+    key: string,
+    defaultValue = false
+  ): Promise<boolean> {
+    const val = await this.get(db, key);
+    if (val === null) return defaultValue;
+    return val === 'true' || val === '1';
+  },
+
+  async setBool(
+    db: SQLiteDatabase,
+    key: string,
+    value: boolean
+  ): Promise<void> {
+    await this.set(db, key, value ? 'true' : 'false');
+  },
+
+  async delete(db: SQLiteDatabase, key: string): Promise<void> {
+    await db.runAsync('DELETE FROM app_settings WHERE key = ?', [key]);
+  },
+};

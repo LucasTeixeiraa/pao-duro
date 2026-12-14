@@ -1,0 +1,188 @@
+# Backlog — implementação futura
+
+Itens aprovados para depois dos Lotes 1–3 (ver `PROJECT-STATE.md` › Roteiro aprovado). Numeração do diagnóstico visual de 2026-11-18.
+
+## 17. Conciliação inteligente de extrato (OFX/CSV)
+
+**Objetivo:** importar o extrato do banco e conciliar com os lançamentos existentes, sem duplicar.
+
+- **Entrada:** arquivo OFX (tags `STMTTRN`: `DTPOSTED`, `TRNAMT`, `MEMO`, `FITID`) ou CSV (mapeamento de colunas data/descrição/valor salvo por banco). Seleção via `expo-document-picker`; leitura com `expo-file-system`.
+- **Conta alvo:** o usuário escolhe a conta (`accounts`) antes de conciliar.
+- **Casamento:** mesmo valor em centavos (`currencyMath`), data ±3 dias, mesma conta; desempate por similaridade de texto (`normalizeText`). Lançamentos já conciliados guardam o `FITID`/hash da linha para não casar de novo.
+- **Tela de revisão:** três grupos — ✅ conciliados, ➕ faltando no app (sugerir categoria pelas `category_rules` / histórico do mesmo texto), ⚠️ só no app (possível duplicado ou não compensado). Ações em lote: criar, ignorar, vincular manualmente.
+- **Saldo:** se o saldo final do extrato divergir do saldo da conta, oferecer um `ajuste_saldo` com a diferença.
+- **Schema:** migration nova (> 9) com `transactions.external_id` (índice por conta) e tabela `import_profiles` (mapeamento CSV por banco); incluir no `schema.ts` e em `backupRestore.ts`.
+- **Regras:** tudo dentro de `withTransactionAsync` (`insertWithinTransaction`); valores ≤ 0 ou inválidos são pulados e listados.
+
+## 18. Detector de assinaturas recorrentes e aumento de preço
+
+**Objetivo:** encontrar cobranças mensais repetidas no histórico, avisar aumento de preço e sugerir virar despesa fixa.
+
+- **Detecção (local, SQL + JS):** agrupar despesas por texto normalizado (título/descrição) + categoria; candidato quando há ≥ 3 ocorrências em meses distintos, intervalo médio de 28–35 dias (ou 7/365 para semanal/anual) e valor com variação ≤ 15%.
+- **Aumento de preço:** comparar a última cobrança com a mediana das anteriores; alertar quando subir > 5% ou > R$ 2,00.
+- **UI:** card "Assinaturas" no Planejar (total mensal, lista com próxima cobrança prevista) e selo "Recorrente" no item do Extrato. Ações: "Transformar em despesa fixa" (cria em `fixed_expenses`), "Não é assinatura" (ignora o grupo).
+- **Notificação:** opcional, via `src/services/` de notificações, no aumento de preço e 1 dia antes da próxima cobrança.
+- **Schema:** tabela `subscription_rules` (chave normalizada, status ativo/ignorado, último valor) — migration nova + `schema.ts` + `backupRestore.ts`.
+- **Desempenho:** rodar a detecção sob demanda / ao abrir o Planejar, limitada aos últimos 13 meses.
+
+---
+
+# Ideação de produto (2026-11-19) — candidatos para priorização
+
+Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A/B e Lotes 1–2 corrigidos). Cada item tem uma **Ficha de Avaliação para Decisão Futura**. Nada aqui está aprovado ainda; a numeração continua a do diagnóstico.
+
+| # | Funcionalidade | Área | Impacto | Complexidade |
+|---|---|---|---|---|
+| 22 | Regras automáticas de divisão do casal | A dois | Alto | Baixa |
+| 23 | Simulador "parcelar ou pagar à vista" | Cartões | Alto | Média |
+| 24 | Aporte programado nas caixinhas ("pague-se primeiro") | Caixinhas / automação | Alto | Média |
+| 25 | Tetos com saldo acumulado (envelopes que rolam) | Individual | Médio | Média |
+| 26 | Lançar pelo "Compartilhar" (comprovante PIX / texto do banco) | Automação | Alto | Média–Alta |
+| 27 | Fechamento do mês guiado (5 minutos) | Individual / a dois | Médio | Baixa |
+
+## 22. Regras automáticas de divisão do casal — ✅ concluído (PR #2)
+
+- **Problema:** quem divide as contas da casa precisa ligar "Dividir esta despesa" e conferir o percentual em todo lançamento de mercado, luz e aluguel. Quando esquece, o acerto do mês sai errado.
+- **Como funcionaria (UX):** em A Dois › "Regras de divisão" o usuário marca categorias ou subcategorias como "sempre do casal" (ex.: Moradia, Mercado), com "Proporcional" ou um percentual fixo. No Lançar, ao escolher a categoria, o switch já vem ligado com o selo "pela regra"; dá para desligar só naquele lançamento. As `category_rules` de texto podem sugerir a regra ("Assaí" → Mercado → dividido).
+- **Impacto no uso diário:** Alto, porque elimina o passo mais esquecido do fluxo a dois.
+- **Complexidade técnica:** Baixa.
+  - Tabela `couple_split_rules` (category_id, subcategory, modo, my_pct): migration + `schema.ts` + `backupRestore.ts`.
+  - Leitura em `useLaunchForm` (mesmo ponto de `applySharedTemplate`).
+  - `normalizeForWrite` já descarta a divisão quando não há pareamento.
+- **Dependências / riscos:** só faz sentido com o casal pareado. Não deve sincronizar as regras (cada aparelho tem as suas) para não criar conflito. Também é preciso evitar marcar compras pessoais na mesma categoria; o selo visível e o desligar por lançamento mitigam.
+
+## 23. Simulador "parcelar ou pagar à vista"
+
+- **Problema:** na hora da compra não dá para ver quanto o parcelamento compromete o limite e as próximas faturas, nem se o desconto à vista vale mais do que deixar o dinheiro rendendo.
+- **Como funcionaria (UX):** no Lançar, com cartão e "Parcelas" > 1, um link "Simular" abre uma folha com:
+  - valor à vista × parcelado;
+  - as próximas faturas com a parcela somada (barras por mês) e o limite disponível depois da compra;
+  - desconto à vista equivalente ao rendimento (CDI informado em Ajustes, padrão fixo editável).
+
+  O resultado vem numa frase só: "Parcelar compromete R$ 380/mês até mar/2027; à vista com 5% de desconto rende mais que o CDI".
+- **Impacto no uso diário:** Alto para quem usa cartão como principal meio de pagamento.
+- **Complexidade técnica:** Média.
+  - Reaproveita `billing.ts` (`getCardInvoiceState`, ciclos) e as compras futuras já calculadas (`futureTotal`).
+  - Matemática em centavos (`currencyMath`).
+  - Sem schema novo; só a taxa de referência em `app_settings`.
+- **Dependências / riscos:** a taxa de rendimento é uma estimativa e precisa estar clara na tela para não parecer recomendação financeira. Os ciclos de fechamento perto do dia de corte precisam bater com a fatura real.
+
+## 24. Aporte programado nas caixinhas ("pague-se primeiro")
+
+- **Problema:** as caixinhas só crescem quando o usuário lembra de guardar. A meta mensal existe, mas nada lembra nem automatiza o aporte no dia em que o salário cai.
+- **Como funcionaria (UX):**
+  - Na caixinha, o usuário liga "Guardar todo mês": valor ou % da receita, dia e conta de origem (pré-selecionada pela conta vinculada).
+  - No dia, uma notificação sem valores diz "Hora de guardar na caixinha Viagem". Um toque abre o Guardar já preenchido e um toque confirma.
+  - Também pode ser opção "Guardar ao lançar o salário", sugerida quando entra uma receita da categoria Salário.
+  - No Planejar, o card mostra "guardado este mês / previsto".
+- **Impacto no uso diário:** Alto, porque cria o hábito de poupar com um toque por mês.
+- **Complexidade técnica:** Média.
+  - Campos novos em `savings_goals` (auto_amount, auto_pct, auto_day, auto_account_id) via migration, `schema.ts` e `backupRestore.ts`.
+  - Agendamento em `services/notifications` (recalcular ao editar).
+  - A transferência usa o fluxo existente `bank_to_vault`.
+- **Dependências / riscos:** não deve mover dinheiro sozinho, para o saldo do app não divergir do banco: sempre confirmar. Também é preciso decidir o que acontece se a conta estiver sem saldo (avisar e adiar).
+
+## 25. Tetos com saldo acumulado (envelopes que rolam)
+
+- **Problema:** o teto mensal zera todo mês. Quem gasta menos em Lazer num mês não "ganha" para o seguinte, e gastos sazonais (presentes, IPVA) estouram o teto do mês em que caem.
+- **Como funcionaria (UX):**
+  - Na edição da categoria, uma opção "Acumular sobra para o mês seguinte" (com limite opcional, ex.: até 3× o teto).
+  - Os Tetos do Planejar mostram "R$ 300 + R$ 120 acumulados".
+  - O estouro pode consumir o acumulado antes de ficar vermelho.
+  - Um mini-histórico mostra a sobra de cada mês.
+- **Impacto no uso diário:** Médio. Muda como quem usa tetos planeja os meses irregulares.
+- **Complexidade técnica:** Média.
+  - O acumulado é derivado: soma (teto − gasto) dos meses anteriores desde a ativação, limitado. Sem tabela de saldos, só `categories.rollover_enabled`, `rollover_cap` e `rollover_since`.
+  - O cálculo fica em `utils/` com cache por mês.
+  - As cores de teto e a previsão (`forecast.ts`) passam a usar o teto efetivo.
+- **Dependências / riscos:** mudar o teto no meio do caminho altera o histórico derivado; é preciso guardar o teto vigente por mês ou aceitar recálculo. Também pode confundir quem não ativar; o padrão é desligado.
+
+## 26. Lançar pelo "Compartilhar" (comprovante PIX / texto do banco)
+
+- **Problema:** o momento de anotar o gasto é logo depois do pagamento, mas o usuário está no app do banco. Abrir o Pão Duro e digitar tudo é o atrito que mais faz esquecer lançamentos.
+- **Como funcionaria (UX):**
+  - No comprovante do PIX ou na notificação copiada, "Compartilhar → Pão Duro".
+  - O app abre o Lançar preenchido com valor, recebedor (título), data/hora e categoria sugerida pelas `category_rules`.
+  - O usuário só confere e salva.
+  - Com imagem (print do comprovante), anexa como comprovante local; se o OCR não estiver disponível, só o texto vale.
+- **Impacto no uso diário:** Alto. É o maior ganho de velocidade possível sem integração bancária.
+- **Complexidade técnica:** Média–Alta.
+  - Receber intent de compartilhamento exige config plugin (intent filter `SEND` text/plain e image/*) e dev build. Verificar o módulo recomendado na doc do SDK 58 antes.
+  - Parser de textos de comprovante dos principais bancos em `utils/` (regex de valor `R$`, data, "Para:"/"Recebedor").
+  - Roteamento para o Lançar via Expo Router com parâmetros.
+- **Dependências / riscos:** os formatos de texto mudam por banco e versão, então o parser precisa ser tolerante, sempre revisável e com testes de amostra. Imagem sem OCR on-device não extrai valor (OCR local seria um passo futuro). Os dados compartilhados ficam só no aparelho (local-first).
+
+## 27. Fechamento do mês guiado (5 minutos) — ✅ concluído (PR #2)
+
+- **Problema:** os recursos de fechamento estão espalhados (despesas fixas não lançadas, faturas a pagar, caixinhas, acerto do casal, backup) e o usuário não sabe se "terminou" o mês.
+- **Como funcionaria (UX):** no último dia útil / primeiro dia do mês, um card no Início "Fechar Outubro" abre um passo a passo com checklist. Cada passo resolve com 1 toque ou é marcado como "pular":
+  1. fixas pendentes (lançar em lote);
+  2. faturas fechadas a pagar;
+  3. saldo das contas confere? (oferece `ajuste_saldo`);
+  4. sobra do mês → guardar em caixinha;
+  5. acerto do casal (se pareado);
+  6. backup no Drive.
+
+  No fim, um resumo de uma tela (resultado, % poupado, maiores variações) que pode virar o PDF mensal.
+- **Impacto no uso diário:** Médio. É mensal, mas fecha a lacuna de dados incompletos que distorce previsões e tetos.
+- **Complexidade técnica:** Baixa.
+  - Orquestra recursos existentes (`getPendingDueDates`, `getCardInvoiceState`, `settleMonth`, `GoogleDriveService`, `monthlyReport`).
+  - Estado do checklist em `app_settings` (`month_close_<AAAA-MM>`).
+- **Dependências / riscos:** não pode virar notificação insistente: um card + no máximo 1 lembrete. Os passos dependem de recursos opcionais (casal, Drive) e precisam sumir quando não se aplicam.
+
+---
+
+# Automação bancária e captura inteligente (2026-12-02)
+
+Itens estruturados de automação financeira *local-first* a custo operacional **R$ 0**, preservando privacidade e controle de credenciais no aparelho.
+
+## 28. Captura de Notificações Android + Fila de Aprovação — 🎯 PR #5 (especificação fechada)
+
+- **Objetivo:** interceptar localmente notificações de compras, PIX e movimentações bancárias no Android e enfileirá-las para revisão e lançamento com 1 toque, eliminando o atrito de digitação manual.
+- **Módulo nativo Android (Kotlin, 100% local e offline, custo R$ 0):**
+  - Serviço nativo `NotificationListenerService` empacotado localmente (Expo Module + config plugin), processando tudo *on-device* sem tráfego externo.
+  - Cobertura estruturada em **2 níveis**:
+    - **Emissores Tier 1:** Nubank, Itaú / Itaú Cartões, Swile, Banco do Brasil, Caixa / Caixa Tem e BTG Pactual.
+    - **Carteiras Tier 2:** Samsung Wallet e Google Wallet.
+- **Barreira anti-duplicidade em 3 camadas:**
+  1. **Dedup técnico do Android:** descarte de reenvios, atualizações idênticas e notificações agrupadas de resumo (`FLAG_GROUP_SUMMARY` / chave técnica + janela curta).
+  2. **Fusão / coalescência inteligente Wallet ↔ Emissor:** casamento automático por **valor exato em centavos** (`currencyMath`) + **janela de ±3 min** + **similaridade de estabelecimento** (`normalizeText`), unificando os metadados em um único item da fila e evitando lançamento duplo ao pagar via NFC com Swile ou cartão bancário no Samsung Wallet / Google Wallet.
+  3. **Verificação contra lançamentos salvos e filtro de ruído:** alerta visual quando já houver lançamento compatível em `transactions` (mesmo valor em centavos e data próxima) e filtro na origem contra ruído não transacional (códigos OTP/2FA, promoções, informes de fatura/limite e compras negadas).
+- **Fila de aprovação e UX (1 toque):**
+  - Aprovação individual ou em lote com 1 toque (persistência atômica via `withTransactionAsync`).
+  - Pré-preenchimento automático de **conta ou cartão** combinando pacote do aplicativo emissor/carteira + últimos 4 dígitos do cartão.
+  - Sugestão automática de categoria/subcategoria via `category_rules` e histórico de estabelecimentos.
+  - Aplicação automática das **regras de divisão do casal (Item 22 / `couple_split_rules`)** quando o pareamento estiver ativo.
+  - Guia visual passo a passo no app para conceder permissão de leitura de notificações e liberar **"Configurações restritas"** no Android 13+ (exigido para APKs instalados fora da Play Store).
+- **Qualidade:** TDD obrigatório para os parsers por banco/carteira, motor de coalescência (±3 min / centavos) e filtros de ruído.
+
+### Especificação fechada do PR #5 (decisões de 2026-12-03)
+
+Decisões tomadas antes de começar o código. Elas valem sobre o texto acima quando houver conflito. O que não está listado aqui (nomes exatos, telas e campos) fica **a detalhar no PR #5A**, sem decidir de antemão.
+
+- **Classificação: Opção B Híbrida de 5 intenções.** Cada notificação capturada é classificada em uma de 5 intenções antes de entrar na fila. A lista final das intenções e suas regras é definida e coberta por testes no PR #5A.
+- **Swile como 2 contas comuns.** O Swile **não** ganha um tipo especial: é cadastrado como duas contas comuns em `accounts`. O mapeamento de cada saldo para a sua conta fica a detalhar no PR #5A.
+- **Vínculo por `Instituição + Modalidade`.** A notificação é ligada a uma conta ou cartão pelo par instituição + modalidade, e não só pelo pacote do app. Isso substitui o "pacote + últimos 4 dígitos" do texto acima como chave principal; os 4 dígitos continuam como desempate quando existirem.
+- **UX Híbrida Calma:**
+  - a captura não interrompe: nada de notificação insistente nem alerta por item;
+  - a aprovação em lote tem `Desfazer`;
+  - lançamentos **compartilhados** (rateio do casal) **sempre passam pela revisão** e nunca são aprovados automaticamente nem em lote sem conferência.
+- **Gravador de Diagnóstico.** Modo opcional que registra localmente as notificações recebidas e o resultado do parser, para criar casos de teste de novos bancos e investigar falhas. Fica só no aparelho, desligado por padrão e com dados sensíveis mascarados; os detalhes ficam no PR #5A.
+- **Fatiamento:**
+  - **PR #5A — Motor Kotlin + SQLite + TDD da Captura de Notificações:**
+    - `NotificationListenerService` com Expo Module e config plugin;
+    - tabela da fila com migration > 8, `schema.ts` e `backupRestore.ts`;
+    - parsers, classificação das 5 intenções, dedup/coalescência e filtros de ruído, tudo com TDD (`Red → Green → Refactor`).
+  - **PRs seguintes (#5B…):** a UI da fila (Híbrida Calma, lote com `Desfazer`), o guia de permissões e o Gravador de Diagnóstico na interface.
+- **Open Finance fica fora do PR #5:** segue como item 29 (BYOK / Meu Pluggy), já especificado abaixo, e reaproveita a deduplicação contra a fila deste item.
+
+## 29. Open Finance + Extrato Automático por Banco via BYOK / Meu Pluggy — 📋 Backlog Futuro (especificação fechada, depois do PR #5)
+
+- **Objetivo:** consolidar extratos bancários e importar despesas e receitas automaticamente via Open Finance mantendo **custo R$ 0** e sem expor chaves compartilhadas no código-fonte ou no APK.
+- **Arquitetura BYOK (*Bring Your Own Key*) a R$ 0 via `meu.pluggy.ai`:**
+  - Cada usuário (uso próprio ou amigos) conecta suas próprias instituições no portal gratuito `meu.pluggy.ai` (**Nubank, Itaú, Banco do Brasil, Caixa, BTG Pactual**) e informa no app seu próprio par `Client ID` / `Client Secret`.
+  - Credenciais salvas **exclusivamente** no `expo-secure-store` do aparelho (fora de backups exportados e de `coupleSyncService`), ou opcionalmente mediadas por um template pessoal gratuito de **Cloudflare Worker** na conta do próprio usuário — **sem nenhuma credencial no GitHub ou embutida no APK**.
+- **Extrato consolidado e importação com deduplicação:**
+  - Visão de extrato consolidado por instituição financeira e importação automática de despesas e receitas para as contas vinculadas.
+  - Deduplicação em centavos (`currencyMath`) + janela de data + identificador externo (`external_id`) cruzando tanto **a fila de notificações Android (Item 28)** quanto **lançamentos já salvos** em `transactions`, executando gravações em lote dentro de `withTransactionAsync`.
+

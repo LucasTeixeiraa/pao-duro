@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Pão Duro",
+    "slug": "budgetControl",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "budgetcontrol",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lucasteixeira.budgetcontrol"
+    },
+    "android": {
+      "package": "com.lucasteixeira.budgetcontrol",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#07090E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-status-bar",
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita o acesso à câmera para escanear o QR Code de sincronização do casal."
+        }
+      ],
+      "./plugins/withAndroidShortcuts"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "dd5f0b06-cb8e-49e3-8998-af430650a1f1"
+      }
+    }
+  }
+}

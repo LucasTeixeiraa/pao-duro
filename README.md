@@ -1,0 +1,137 @@
+# Pão Duro
+
+Pão Duro é um app Android de finanças pessoais, para uso individual ou a dois. Ele é **local-first**:
+
+- todos os dados ficam num banco SQLite dentro do celular;
+- não há servidor, conta nem login obrigatório;
+- a nuvem só entra quando você quer, como backup no seu Google Drive ou como sincronização criptografada com o parceiro(a).
+
+Instalado do zero, o app já traz categorias, contas e formas de pagamento genéricas. O usuário abre e começa a lançar.
+
+> Vai mexer no código com um assistente de IA (Claude Code, Codex, Cursor, Copilot…)? Peça para ele ler o [`AGENTS.md`](AGENTS.md) primeiro. Ali estão a arquitetura, as regras de domínio e os invariantes que não podem ser quebrados.
+
+---
+
+## Conceitos
+
+### Lançamentos e classificações
+Cada lançamento tem valor, data, categoria, forma de pagamento e uma **classificação**. É a classificação que diz como ele entra nas contas:
+
+| Classificação | O que é | Conta como gasto? |
+|---|---|---|
+| Receita | salário, reembolso, venda | não (entrada) |
+| Despesa fixa | aluguel, assinatura, plano | sim |
+| Despesa variável | mercado, restaurante, transporte | sim |
+| Transferência | dinheiro entre contas suas | não |
+| Pagamento de fatura | quitação do cartão | não (o gasto já contou na compra) |
+| Ajuste de saldo | correção manual de saldo, com sinal | nunca |
+
+Uma categoria nunca é apagada, só **inativada**, para o histórico continuar íntegro.
+
+### Contas, caixinhas e cartões (aba Carteira)
+- **Contas:** conta corrente, poupança, vale-alimentação/refeição, dinheiro físico. Cada uma tem saldo próprio, e cada lançamento ou transferência o atualiza na hora.
+- **Caixinhas:** metas de reserva (viagem, emergência…) presas a uma conta. Guardar ou resgatar dinheiro numa caixinha é uma transferência interna.
+- **Cartões de crédito:** uma compra no crédito **não** mexe no saldo de nenhuma conta; ela entra na fatura. Só o **pagamento da fatura** tira dinheiro da conta.
+
+### Faturas e ciclos
+Cada cartão tem dia de fechamento e de vencimento. O app calcula sozinho em qual fatura cada compra cai, se a fatura está aberta, fechada ou paga e quanto do limite está em uso.
+
+### A Dois (divisão do casal)
+Quando duas pessoas pareiam os celulares (QR Code em Ajustes), aparece a seção **A Dois**:
+- um lançamento pode ser marcado como **compartilhado**, com a divisão em porcentagem: 50/50, proporcional à renda ou personalizada;
+- as **regras de divisão** pré-preenchem a porcentagem por categoria;
+- o **fechamento do mês** mostra quem deve quanto a quem e registra o acerto.
+
+### Sincronização e backup
+- **Backup:** um arquivo JSON local (exportar e importar em Ajustes) ou uma pasta visível no Google Drive. O escopo `drive.file` só deixa o app enxergar os arquivos que ele mesmo criou.
+- **Sync do casal:** os dados compartilhados são cifrados com **AES-256-GCM** no próprio aparelho, antes de subir. A chave vem do pareamento por QR Code, então o Google só vê bytes cifrados. Cada pessoa escreve o próprio arquivo, o que evita conflito de escrita.
+
+### Modo Privacidade
+Um toque no ícone de olho do cabeçalho (ou o interruptor em Ajustes) esconde todos os valores da tela, para abrir o app em público.
+
+---
+
+## Rodando localmente
+
+### Requisitos
+- **Node.js 22.5 ou mais novo.** Os testes de banco usam o `node:sqlite` embutido.
+- **Android SDK** e um emulador ou celular com depuração USB. O caminho mais simples é o Android Studio.
+- **JDK 17 ou 21**, só para compilar o APK localmente.
+
+### Primeiros passos
+```bash
+git clone <url-deste-repositorio> pao-duro
+cd pao-duro
+npm ci
+```
+
+O app usa módulos nativos (SQLite, login do Google, câmera), então **não roda no Expo Go**. Você precisa de um *development build* uma vez:
+
+```bash
+npx expo run:android        # compila e instala o development build no emulador/celular
+npx expo start              # depois, só o servidor JS (recarrega ao salvar)
+```
+
+### Verificações
+```bash
+npm test                    # Jest: regras de domínio + banco real em node:sqlite
+npx tsc --noEmit            # typecheck
+npx expo lint               # lint
+```
+
+### Gerando um APK para instalar no celular
+- **Com EAS (nuvem):** `npx eas-cli@latest build --profile preview -p android` gera um APK de distribuição interna. Os perfis estão em `eas.json`.
+- **Local (Gradle):** `npx expo prebuild -p android` e depois `cd android && ./gradlew assembleRelease`. O APK sai em `android/app/build/outputs/apk/release/`, assinado com a chave de debug. Para instalar por cima de um build anterior, assine com a mesma chave daquele build.
+
+As pastas `android/` e `ios/` são **geradas** (Continuous Native Generation) e ficam fora do Git. Não edite nada lá dentro: configuração nativa vai em `app.json` ou num config plugin em `plugins/`.
+
+---
+
+## Fazendo o seu próprio app a partir deste repositório
+
+Antes do primeiro build, troque o que identifica o app original:
+
+1. **Identificador do app:** em `app.json`, troque `android.package` e `ios.bundleIdentifier` (hoje `com.lucasteixeira.budgetcontrol`) por um seu, por exemplo `com.seunome.paoduro`. Dois apps com o mesmo pacote não convivem no mesmo celular.
+2. **Projeto EAS:** em `app.json`, apague o bloco `extra.eas.projectId` e rode `npx eas-cli@latest init` para criar o seu projeto na sua conta Expo.
+3. **Nome e ícone (opcional):** `expo.name`, `expo.slug`, `expo.scheme` e as imagens em `assets/`.
+4. **Backup no Google Drive (opcional):** o app funciona sem isso; só o botão de backup no Drive não conecta. Para ligar:
+   1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto e ative a **Google Drive API**.
+   2. Configure a tela de consentimento OAuth com o escopo `.../auth/drive.file` e adicione o seu e-mail como usuário de teste.
+   3. Crie um cliente OAuth do tipo **Android** com o seu `android.package` e o **SHA-1** da chave que assina o APK. Use `eas credentials` para ver o SHA-1 da chave do EAS, ou `keytool -list -v` para a de debug.
+   4. Não há chave para colar no código: o Google reconhece o app pelo par pacote + SHA-1.
+
+---
+
+## Restaurando dados
+
+Em **Ajustes › Arquivo local (.json) › Restaurar Dados Locais**, escolha um JSON exportado pelo próprio app. A restauração **substitui** todos os dados do aparelho. Backups de versões antigas do app continuam sendo aceitos.
+
+Para importar o extrato de um banco (CSV/OFX), use **Importar extrato**, que mostra uma prévia antes de gravar.
+
+---
+
+## Estrutura de pastas
+
+```
+src/
+  app/            telas (Expo Router): (tabs)/ = Início, Extrato, Lançar, Carteira, Planejar
+  components/     componentes por área (home, statement, launch, wallet, plan, couple, settings…) + ui/ (primitivos)
+  context/        FinancialContext (useFinancial) e hooks de domínio em domains/
+  db/             schema.ts, migrations/, repositories/, backupRestore.ts, __tests__/
+  domain/         regras puras: divisão do casal, fechamentos
+  hooks/          lógica de tela
+  services/       Google Drive, sync E2EE do casal, notificações, relatórios
+  theme/          tokens de cor, tipografia e espaçamento
+  utils/          dinheiro em centavos, formatação, ciclo de fatura, datas locais
+plugins/          config plugins do Expo (atalhos do Android)
+docs/             auditorias de UX e de performance
+.claude/skills/   playbooks em Markdown para assistentes de IA
+```
+
+Mais detalhes: [`AGENTS.md`](AGENTS.md) (para quem vai programar), [`PROJECT-STATE.md`](PROJECT-STATE.md) (retrato completo das telas e do schema) e [`BACKLOG.md`](BACKLOG.md) (próximas features já especificadas).
+
+## Stack
+Expo SDK 58 · React Native 0.88 · React 19.3 · Expo Router · expo-sqlite (WAL) · Reanimated · Gesture Handler · Jest
+
+## Licença
+Veja [`LICENSE`](LICENSE).

@@ -1,0 +1,307 @@
+{
+  "version": 4,
+  "exportedAt": "2026-11-23T00:00:00.000Z",
+  "categories": [
+    {
+      "id": "cat-alimentacao",
+      "name": "Alimentação",
+      "classification": "despesa_variavel",
+      "icon": "restaurant",
+      "color": "#F59E0B",
+      "subcategories": [
+        "Supermercado",
+        "Restaurante",
+        "Lanches & Fast Food",
+        "Delivery",
+        "Padaria & Café",
+        "Hortifruti",
+        "Açougue",
+        "Bebidas",
+        "Doces"
+      ],
+      "order": 0
+    },
+    {
+      "id": "cat-transporte",
+      "name": "Transporte",
+      "classification": "despesa_variavel",
+      "icon": "directions-car",
+      "color": "#06B6D4",
+      "subcategories": [
+        "Apps (Uber/99)",
+        "Transporte Público",
+        "Combustível",
+        "Estacionamento & Pedágio",
+        "Manutenção & IPVA",
+        "Carona"
+      ],
+      "order": 1
+    },
+    {
+      "id": "cat-compras-lazer",
+      "name": "Compras & Lazer",
+      "classification": "despesa_variavel",
+      "icon": "shopping-cart",
+      "color": "#EC4899",
+      "subcategories": [
+        "Compras Gerais",
+        "Vestuário",
+        "Eletrônicos",
+        "Cinema, Shows & Eventos",
+        "Games",
+        "Hobbies"
+      ],
+      "order": 2
+    },
+    {
+      "id": "cat-cuidados",
+      "name": "Cuidados Pessoais",
+      "classification": "despesa_variavel",
+      "icon": "content-cut",
+      "color": "#F97316",
+      "subcategories": [
+        "Barbearia / Salão",
+        "Cosméticos & Higiene"
+      ],
+      "order": 3
+    },
+    {
+      "id": "cat-esportes",
+      "name": "Esportes",
+      "classification": "despesa_variavel",
+      "icon": "sports-soccer",
+      "color": "#10B981",
+      "subcategories": [
+        "Futebol",
+        "Equipamentos",
+        "Outros Esportes"
+      ],
+      "order": 4
+    },
+    {
+      "id": "cat-saude",
+      "name": "Saúde",
+      "classification": "despesa_variavel",
+      "icon": "medical-services",
+      "color": "#F43F5E",
+      "subcategories": [
+        "Farmácia",
+        "Consultas & Exames",
+        "Dentista"
+      ],
+      "order": 5
+    },
+    {
+      "id": "cat-presentes",
+      "name": "Presentes",
+      "classification": "despesa_variavel",
+      "icon": "card-giftcard",
+      "color": "#A855F7",
+      "subcategories": [
+        "Família",
+        "Amigos",
+        "Parceiro(a)",
+        "Eventos"
+      ],
+      "order": 6
+    },
+    {
+      "id": "cat-viagens",
+      "name": "Viagens",
+      "classification": "despesa_variavel",
+      "icon": "flight",
+      "color": "#38BDF8",
+      "subcategories": [
+        "Hospedagem",
+        "Passeios",
+        "Pacotes",
+        "Seguro Viagem"
+      ],
+      "order": 7
+    },
+    {
+      "id": "cat-diversos",
+      "name": "Outros Gastos",
+      "classification": "despesa_variavel",
+      "icon": "category",
+      "color": "#64748B",
+      "subcategories": [
+        "Impostos & Taxas",
+        "Doações",
+        "Diversos"
+      ],
+      "order": 8
+    },
+    {
+      "id": "cat-moradia",
+      "name": "Moradia",
+      "classification": "despesa_fixa",
+      "icon": "home",
+      "color": "#6366F1",
+      "subcategories": [
+        "Aluguel / Financiamento",
+        "Condomínio",
+        "IPTU",
+        "Casa & Móveis"
+      ],
+      "order": 9
+    },
+    {
+      "id": "cat-contas",
+      "name": "Contas da Casa",
+      "classification": "despesa_fixa",
+      "icon": "receipt-long",
+      "color": "#8B5CF6",
+      "subcategories": [
+        "Luz",
+        "Água",
+        "Gás",
+        "Internet",
+        "Celular"
+      ],
+      "order": 10
+    },
+    {
+      "id": "cat-assinaturas",
+      "name": "Assinaturas",
+      "classification": "despesa_fixa",
+      "icon": "subscriptions",
+      "color": "#3B82F6",
+      "subcategories": [
+        "Streaming",
+        "Música",
+        "IA",
+        "Apps & Nuvem"
+      ],
+      "order": 11
+    },
+    {
+      "id": "cat-bem-estar",
+      "name": "Bem-Estar",
+      "classification": "despesa_fixa",
+      "icon": "fitness-center",
+      "color": "#14B8A6",
+      "subcategories": [
+        "Academia",
+        "Pilates",
+        "Terapia"
+      ],
+      "order": 12
+    },
+    {
+      "id": "cat-educacao",
+      "name": "Educação",
+      "classification": "despesa_fixa",
+      "icon": "school",
+      "color": "#EAB308",
+      "subcategories": [
+        "Cursos & Pós",
+        "Idiomas",
+        "Livros & Materiais"
+      ],
+      "order": 13
+    },
+    {
+      "id": "cat-salario",
+      "name": "Salário & Benefícios",
+      "classification": "receita",
+      "icon": "payments",
+      "color": "#10B981",
+      "subcategories": [
+        "Salário",
+        "Vale Alimentação",
+        "13º Salário",
+        "Férias",
+        "PLR"
+      ],
+      "order": 14,
+      "includeInCoupleIncome": true
+    },
+    {
+      "id": "cat-reembolsos",
+      "name": "Reembolsos",
+      "classification": "receita",
+      "icon": "replay",
+      "color": "#34D399",
+      "subcategories": [
+        "Família",
+        "Amigos",
+        "Empresa"
+      ],
+      "order": 15,
+      "includeInCoupleIncome": false
+    },
+    {
+      "id": "cat-rendimentos",
+      "name": "Rendimentos",
+      "classification": "receita",
+      "icon": "trending-up",
+      "color": "#14B8A6",
+      "subcategories": [
+        "Juros",
+        "Dividendos",
+        "Cashback"
+      ],
+      "order": 16,
+      "includeInCoupleIncome": true
+    },
+    {
+      "id": "cat-outras-entradas",
+      "name": "Outras Entradas",
+      "classification": "receita",
+      "icon": "redeem",
+      "color": "#84CC16",
+      "subcategories": [
+        "Vendas",
+        "Freelance",
+        "Presentes"
+      ],
+      "order": 17,
+      "includeInCoupleIncome": true
+    }
+  ],
+  "transactions": [],
+  "paymentMethods": [
+    {
+      "id": "pm-1",
+      "name": "PIX",
+      "icon": "flash-outline",
+      "color": "#10B981",
+      "isFavorite": true,
+      "order": 0
+    },
+    {
+      "id": "pm-3",
+      "name": "Cartão de Débito",
+      "icon": "wallet-outline",
+      "color": "#06B6D4",
+      "isFavorite": false,
+      "order": 1
+    },
+    {
+      "id": "pm-2",
+      "name": "Cartão de Crédito",
+      "icon": "card-outline",
+      "color": "#8B5CF6",
+      "isFavorite": false,
+      "order": 2
+    },
+    {
+      "id": "pm-voucher",
+      "name": "Vale / Voucher",
+      "icon": "receipt-outline",
+      "color": "#F59E0B",
+      "isFavorite": false,
+      "order": 3
+    },
+    {
+      "id": "pm-4",
+      "name": "Dinheiro",
+      "icon": "cash-outline",
+      "color": "#84CC16",
+      "isFavorite": false,
+      "order": 4
+    }
+  ],
+  "fixedExpenses": []
+}

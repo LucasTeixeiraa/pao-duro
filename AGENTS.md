@@ -1,0 +1,152 @@
+# AGENTS.md — contexto para agentes de código (Pão Duro)
+
+Leia este arquivo antes de mexer no projeto. Ele vale para qualquer assistente: Claude Code, Codex, Cursor, Copilot, Gemini etc. A visão geral para humanos está no `README.md`.
+
+- `PROJECT-STATE.md`: retrato detalhado de telas, schema, tokens de design e histórico.
+- `BACKLOG.md`: especificações de features aprovadas e ainda não feitas.
+- `.claude/skills/`: playbooks em Markdown; qualquer agente pode lê-los. Vários já foram aplicados, então confira o código antes de seguir um.
+
+## O app em uma frase
+
+**Pão Duro** (pacote npm `equilibra`, slug `budgetControl`) é um app Android *local-first* de finanças pessoais e a dois. Todos os dados ficam num SQLite no aparelho; a nuvem só entra como backup opcional no Google Drive e para o sync criptografado do casal.
+
+- **Stack:** Expo SDK 58, React 19.3, React Native 0.88, Expo Router (`src/app/`), `expo-sqlite` (WAL + foreign keys), Jest.
+- **Idioma:** textos de interface e comentários de código sempre em **português (pt-BR)**.
+- **CNG (Continuous Native Generation):** `android/` e `ios/` são gerados e ficam no `.gitignore`.
+  - Nunca os edite à mão.
+  - Comportamento nativo vai em `app.json`, em config plugins (`plugins/`) ou em Expo Modules locais (`modules/`).
+  - Pacotes entram com `npx expo install`.
+
+## Comandos
+
+Requer Node 22.5+, porque os testes de banco usam `node:sqlite`.
+
+```bash
+npm ci                  # instala dependências
+npx expo start          # dev server (precisa de um development build ou do Expo Go)
+npx tsc --noEmit        # typecheck
+npx expo lint           # lint
+npm test                # Jest: domínio puro + banco real em node:sqlite
+npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.json)
+```
+
+## Mapa da arquitetura
+
+**Bootstrap** (`src/app/_layout.tsx`): `GestureHandlerRootView → DatabaseProvider → FinancialProvider → Stack`.
+
+- O `DatabaseProvider` (`src/db/DatabaseContext.tsx`) aguarda `initDatabase()` (`src/db/database.ts`). Ele abre `budgetcontrol.db`, liga WAL e foreign keys, cria o schema e roda as migrations pendentes.
+- Um banco novo é semeado a partir de `src/data/initialUserBackup.json`, que tem categorias e formas de pagamento genéricas e zero lançamentos.
+- Um banco ainda na v7 é atualizado no lugar; qualquer versão mais antiga é recriada.
+
+**Schema** (`src/db/schema.ts`): fonte única de tabelas, índices e triggers, com baseline v8.
+
+- `seedEssentials()` preenche só o que falta: categorias técnicas, conquistas e tags padrão.
+- As contas padrão (Conta Corrente, Reserva / Poupança, Vale, Dinheiro) só são criadas **se a tabela de contas estiver vazia**.
+- Roda também depois de toda restauração de backup.
+
+**Migrations** (`src/db/migrations/`): só para mudanças posteriores ao baseline.
+
+- Cada arquivo exporta `version` (maior que 8) e `up(db)` e é registrado no array de `index.ts`.
+- A mesma mudança também entra em `schema.ts` (para instalações novas) e em `backupRestore.ts` (exportar e restaurar).
+- Nunca edite uma migration que já foi distribuída.
+
+**Acesso a dados**: SQL assíncrono cru (`runAsync`, `getAllAsync`, `getFirstAsync`, `withTransactionAsync`) por repositórios tipados em `src/db/repositories/`, exportados por `index.ts`.
+
+**Estado**: `src/context/FinancialContext.tsx` expõe `useFinancial()`.
+
+- A lógica fica em hooks de domínio em `src/context/domains/`: lançamentos, contas e caixinhas, cartões e faturas, categorias e fixas, gastos em comum.
+- As telas consomem só `useFinancial()`. Mantenha a forma dele compatível.
+
+**Telas** (`src/app/`):
+
+- Abas: Início (`dashboard`), Extrato (`transactions`), Lançar (`index`), Carteira (`cards`) e Planejar (`goals`).
+- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês, regras de divisão, conquistas e scanner.
+
+**Serviços** (`src/services/`):
+
+- backup no Google Drive (escopo `drive.file`, numa pasta visível);
+- sync do casal com AES-256-GCM via Web Crypto (um arquivo criptografado por pessoa, para evitar conflito de escrita);
+- notificações, recibos e relatório mensal.
+
+### Onde fica cada coisa
+
+| Assunto | Arquivo(s) |
+|---|---|
+| Dinheiro (centavos inteiros, regra do resto) | `src/utils/currencyMath.ts` |
+| Formatação BRL, %, datas locais | `src/utils/formatters.ts` |
+| Ciclo e estado de fatura de cartão | `src/utils/billing.ts` |
+| Classificações que contam como gasto | `src/utils/classification.ts` |
+| Regras de lançamento (normalização antes de gravar) | `src/db/repositories/TransactionRepository.ts` |
+| Divisão do casal | `src/domain/splitRules.ts`, `src/db/coupleLink.ts` |
+| Fechamentos do mês | `src/domain/closures/`, `src/app/month-close.tsx` |
+| Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts` |
+| Tokens de design | `src/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`) |
+| Primitivos de UI | `src/components/ui/` (exportados por `index.ts`) |
+| Componentes por área | `src/components/{home,statement,launch,wallet,plan,couple,settings,categories,...}` |
+| Lógica de tela | `src/hooks/` |
+
+## Regras de domínio
+
+As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude/skills/nexo-domain-rules`.
+
+- Toda escrita passa por `normalizeForWrite`:
+  - a divisão (`isShared`) só é mantida quando o casal está pareado;
+  - os percentuais da divisão sempre somam 100;
+  - uma transferência interna precisa de origem e destino válidos;
+  - um lançamento sem conta herda a conta padrão da categoria (`categories.account_id`).
+- **Categorias nunca são apagadas, só inativadas** (`is_active`). `useFinancial().categories` traz só as ativas; `allCategories` inclui as inativas.
+- **Ajuste de saldo** tem classificação própria (`ajuste_saldo`): valor com sinal e categoria técnica `cat-ajuste`. Nunca conta como receita nem despesa. Para somar gastos, use `isExpenseClassification`.
+- **Saldos são desnormalizados** (`accounts.balance`, `savings_goals.current_amount`). Criar ou apagar um lançamento ou transferência ajusta, ou desfaz, o saldo **na mesma transação SQL**.
+- **Cartão de crédito:** uma compra no crédito nunca mexe em saldo de conta; só o pagamento da fatura mexe. O cálculo de ciclo, fatura fechada ou aberta e limite usado fica todo em `billing.ts`.
+- A seção "A Dois" e o seletor de divisão só aparecem quando `isSharedAccountActive`.
+
+## Invariantes inegociáveis
+
+1. **Dinheiro em centavos inteiros.**
+   - Toda conta e toda divisão usam `currencyMath.ts`, com a regra do resto.
+   - Formatação só por `formatters.ts`.
+2. **Valor na tela só via `<MoneyText>`.** Ele aplica a máscara do Modo Privacidade e `tabular-nums`. Folhas que pré-preenchem ou focam um saldo também respeitam o Modo Privacidade.
+3. **Datas civis sempre locais**, com `getLocalDateISO` e `getTodayDateString` de `formatters.ts`. **Nunca** use `toISOString().slice(0, 10)`: depois das 21h no Brasil ele já devolve o dia seguinte.
+4. **Ergonomia e proteção:**
+   - alvos de toque de pelo menos 48dp;
+   - botões financeiros (Salvar, Guardar, Transferir…) desabilitados enquanto o valor for `<= 0` e travados contra toque duplo por `useRef` (`src/utils/pressLock.ts`);
+   - toda exclusão passa por `ConfirmActionModal`, nunca por `Alert.alert`.
+5. **Lotes no SQLite.**
+   - Importações, resets, conciliações e toda escrita de várias linhas rodam num único `withTransactionAsync`.
+   - Ele **não aninha**: dentro de uma transação aberta, use `insertWithinTransaction` e `deleteWithinTransaction`.
+   - Um reset termina chamando `seedEssentials`.
+   - Leituras reativas assíncronas usam uma guarda de *request-ID* (veja `useStatementList`).
+   - O sync nunca engole erros.
+6. **TDD obrigatório (Red → Green → Refactor)** ao mexer em:
+   - cálculos contábeis, patrimônio e saldos, faturas;
+   - divisão e fechamentos do casal;
+   - parsers (extrato, notificações);
+   - migrations e backup/restauração;
+   - sync E2EE.
+
+   Os testes ficam em `src/**/__tests__/*.test.ts`. Os testes de banco rodam o schema real em `node:sqlite` via `src/db/__tests__/support/sqliteSimulator.ts`. Mudanças em sync, backup ou reset seguem `.claude/skills/two-device-sync-tdd`, com dois aparelhos simulados.
+7. **UI modular.**
+   - Telas em `src/app/` ficam **abaixo de 400 linhas**: formulários e folhas vão para `src/components/<área>/`, estado para `src/hooks/`.
+   - Sem cores fixas no código: use os tokens de `src/theme/`.
+   - Animações e gestos usam `react-native-reanimated` e `react-native-gesture-handler`, já instalados; não adicione bibliotecas de animação.
+
+## Como adicionar uma tabela ou coluna
+
+1. Escreva o teste antes, em `src/db/__tests__/schemaUpgrade.test.ts`: um banco na versão anterior sobe para a nova, e um banco novo já nasce certo.
+2. Crie `src/db/migrations/vNN_descricao.ts` com `version = NN` e `up(db)`, e registre em `migrations/index.ts`.
+3. Replique em `schema.ts` (`CREATE TABLE`/coluna) e, se precisar, no reparo de `bootstrap.ts`.
+4. Exporte e restaure em `backupRestore.ts`, e cubra com teste o caso de um backup antigo sem o campo.
+5. Se o dado não deve ir para o parceiro, deixe-o fora do payload do sync do casal (`coupleSyncService.ts`).
+
+## Dados pessoais
+
+O repositório não tem lançamentos reais. Os backups pessoais (`backup-*.json`, `paoduro-*.json`, `dados-pessoais/`) estão no `.gitignore`. **Nunca** os commite e nunca coloque nomes, e-mails ou valores reais em seeds, testes ou docs.
+
+## Antes de concluir uma tarefa
+
+- [ ] `npx tsc --noEmit` sem erros
+- [ ] `npx expo lint` sem erros
+- [ ] `npm test` verde, com teste novo se a mudança tocou no núcleo do item 6
+- [ ] nenhuma tela de `src/app/` acima de 400 linhas
+- [ ] mudanças de schema em: migration, `schema.ts` e `backupRestore.ts`
+- [ ] `PROJECT-STATE.md` atualizado se a estrutura mudou (telas, tabelas, pastas)

@@ -1,0 +1,68 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+import * as v9 from './v9_inactive_categories_and_adjustments';
+import * as v10 from './v10_couple_goals';
+import * as v11 from './v11_invoice_payment_transactions';
+import * as v12 from './v12_lote1_icons_and_indexes';
+import * as v13 from './v13_settlement_titles';
+import * as v14 from './v14_couple_split_rules';
+import * as v15 from './v15_closures';
+import * as v16 from './v16_legacy_settlement_net';
+import * as v17 from './v17_couple_sync_v4';
+
+export interface Migration {
+  version: number;
+  up: (db: SQLiteDatabase) => Promise<void>;
+}
+
+/**
+ * Migrações incrementais aplicadas DEPOIS do schema base (`../schema.ts`).
+ * O schema base é a versão 8; registre aqui apenas versões maiores, em ordem:
+ *
+ *   import * as v11 from './v11_minha_mudanca';
+ *   export const migrations: Migration[] = [..., { version: v11.version, up: v11.up }];
+ *
+ * Ao adicionar uma coluna/tabela, atualize também `../schema.ts` (bancos novos)
+ * e `../backupRestore.ts`.
+ */
+export const migrations: Migration[] = [
+  { version: v9.version, up: v9.up },
+  { version: v10.version, up: v10.up },
+  { version: v11.version, up: v11.up },
+  { version: v12.version, up: v12.up },
+  { version: v13.version, up: v13.up },
+  { version: v14.version, up: v14.up },
+  { version: v15.version, up: v15.up },
+  { version: v16.version, up: v16.up },
+  { version: v17.version, up: v17.up },
+];
+
+export const getAppliedMigrationVersions = async (
+  db: SQLiteDatabase
+): Promise<number[]> => {
+  const rows = await db.getAllAsync<{ version: number }>(
+    'SELECT version FROM migrations ORDER BY version ASC'
+  );
+  return rows.map((r) => r.version);
+};
+
+export const runMigrations = async (
+  db: SQLiteDatabase
+): Promise<number[]> => {
+  const appliedVersions = await getAppliedMigrationVersions(db);
+  const newlyApplied: number[] = [];
+
+  for (const migration of migrations) {
+    if (!appliedVersions.includes(migration.version)) {
+      await db.withTransactionAsync(async () => {
+        await migration.up(db);
+        await db.runAsync(
+          'INSERT OR REPLACE INTO migrations (version, applied_at) VALUES (?, ?)',
+          [migration.version, Date.now()]
+        );
+      });
+      newlyApplied.push(migration.version);
+    }
+  }
+
+  return newlyApplied;
+};
