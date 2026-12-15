@@ -4,8 +4,11 @@
 # 1. Build com o modo de teste ligado (development build ou EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1).
 # 2. Permissão de acesso às notificações concedida ao app.
 # 3. Antes de rodar, poste o aviso pelo adb (o Maestro não posta notificações):
-#      adb -s emulator-5554 shell cmd notification post -S bigtext -t '[nubank] Compra aprovada' maestro \
-#        'Compra de R$ 1,23 APROVADA em TESTE MAESTRO para o cartão com final 0000.'
+#      adb -s emulator-5554 shell "cmd notification post -S bigtext -t '[nubank] Compra aprovada' maestro \
+#        'Compra de R\$ 1,23 APROVADA em TESTE MAESTRO para o cartão com final 0000.'"
+#    O comando inteiro vai entre aspas duplas: sem elas, o shell do aparelho quebra o texto em
+#    palavras e a captura descarta o aviso como "sem_valor".
+#    Para testar com o app morto, rode antes: adb shell am force-stop <pacote>.
 #
 # O fluxo só tira o aviso da fila: não lança nada, porque o emulador pode ter dados reais.
 # Não use clearState.

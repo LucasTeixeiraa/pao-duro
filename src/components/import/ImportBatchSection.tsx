@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { MoneyText } from '../ui';
-import { colors } from '../../theme/colors';
+import { colors, withAlpha } from '../../theme/colors';
 import { ParsedBankTransaction } from '../../utils/bankStatementParser';
 
 interface PickerTriggerProps {
@@ -38,7 +38,7 @@ const PickerTrigger: React.FC<PickerTriggerProps> = ({
       activeOpacity={0.75}
     >
       <View style={styles.pickerLeft}>
-        <View style={[styles.pickerIconBox, { backgroundColor: `${tint}22` }]}>
+        <View style={[styles.pickerIconBox, { backgroundColor: withAlpha(tint, 0.13) }]}>
           {iconFamily === 'material' ? (
             <MaterialIcons
               name={icon as keyof typeof MaterialIcons.glyphMap}

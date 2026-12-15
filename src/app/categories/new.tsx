@@ -20,7 +20,7 @@ import { CATEGORY_PALETTE, getCategoryIcons } from '../../constants/icons';
 import { useFinancial } from '../../context/FinancialContext';
 import { useKeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
 import { normalizeText } from '../../utils/text';
-import { colors } from '../../theme/colors';
+import { colors, withAlpha } from '../../theme/colors';
 import { CategoryClassification } from '../../types';
 import { formatCentsToBRL } from '../../utils/formatters';
 import { fromCents } from '../../utils/currencyMath';
@@ -144,7 +144,7 @@ export default function NewCategoryScreen() {
               <View
                 style={[
                   styles.previewBadge,
-                  { backgroundColor: `${selectedColor}22` },
+                  { backgroundColor: withAlpha(selectedColor, 0.13) },
                 ]}
               >
                 <MaterialIcons

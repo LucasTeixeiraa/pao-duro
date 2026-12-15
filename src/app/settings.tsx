@@ -11,6 +11,7 @@ import { ProfileSheet } from '../components/settings/ProfileSheet';
 import { MonthCloseSettings } from '../components/settings/MonthCloseSettings';
 import { ReminderSettings } from '../components/settings/ReminderSettings';
 import { SettingsGroup, SettingsRow } from '../components/settings/SettingsRow';
+import { toggleAppLock } from '../components/security/AppLockGate';
 import {
   AppLogo,
   Card,
@@ -73,6 +74,7 @@ export default function SettingsScreen() {
     SETTING_KEYS.discountInvoicesFromBalance,
     false
   );
+  const [appLock, setAppLockStored] = useBooleanSetting(SETTING_KEYS.appLockEnabled, false);
   const [isResetting, setIsResetting] = useState(false);
 
   // Estado do backup e do pareamento (relido ao fechar as folhas que mexem neles).
@@ -215,6 +217,15 @@ export default function SettingsScreen() {
           description="Esconde os valores em todas as telas"
           switchValue={isPrivacyMode}
           onSwitchChange={() => void togglePrivacyMode()}
+          divider
+        />
+        <SettingsRow
+          icon="finger-print"
+          color={colors.primary}
+          label="Bloquear com digital"
+          description="Pede a digital ou o PIN do celular ao abrir o app"
+          switchValue={appLock}
+          onSwitchChange={(next) => void toggleAppLock(next, setAppLockStored)}
           divider
         />
         <SettingsRow

@@ -20,7 +20,7 @@ import {
 } from '../../types';
 import { ParsedBankTransaction } from '../../utils/bankStatementParser';
 import { addMonthsToDateString } from '../../utils/formatters';
-import { fromCents } from '../../utils/currencyMath';
+import { fromCents, splitInstallmentCents, toCents } from '../../utils/currencyMath';
 
 const deleteLocalReceipt = (uri?: string) => {
   if (!uri) return;
@@ -152,13 +152,11 @@ export function useTransactionsDomain(
       const count = Math.max(2, Math.min(24, Math.round(installmentsCount)));
       const groupId = `inst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-      const totalCents = Math.round(baseData.amount * 100);
-      const baseInstallmentCents = Math.floor(totalCents / count);
-      const remainderCents = totalCents - baseInstallmentCents * count;
+      const installmentCents = splitInstallmentCents(toCents(baseData.amount), count);
 
       const itemsToInsert: Omit<Transaction, 'id' | 'createdAt'>[] = [];
       for (let i = 0; i < count; i++) {
-        const thisCents = baseInstallmentCents + (i === 0 ? remainderCents : 0);
+        const thisCents = installmentCents[i];
         const installmentDate = addMonthsToDateString(baseData.date, i);
         itemsToInsert.push({
           ...baseData,

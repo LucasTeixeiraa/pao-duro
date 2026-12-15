@@ -10,6 +10,8 @@ import { MonthSelector } from '../components/MonthSelector';
 import { CalendarDayDetails } from '../components/calendar/CalendarDayDetails';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ScreenHeader } from '../components/ui';
+import { TransactionActionModals } from '../components/TransactionActionModals';
+import { useTransactionActions } from '../hooks/useTransactionActions';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
 import { layout, spacing } from '../theme/spacing';
@@ -23,7 +25,13 @@ export default function FinancialCalendarScreen() {
     setSelectedMonth,
     cashFlowDays,
     isPrivacyMode,
+    transactions,
   } = useFinancial();
+  const actions = useTransactionActions();
+  const openTransaction = (id: string) => {
+    const tx = transactions.find((t) => t.id === id);
+    if (tx) actions.setEditing(tx);
+  };
 
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(() => {
     const today = new Date();
@@ -121,14 +129,15 @@ export default function FinancialCalendarScreen() {
       </View>
 
       {/* Detalhes do Dia Selecionado */}
-      {/* Detalhes do Dia Selecionado */}
       {selectedDay && (
         <CalendarDayDetails
           selectedDay={selectedDay}
           parts={parts}
           isPrivacyMode={isPrivacyMode}
+          onPressTransaction={openTransaction}
         />
       )}
+      <TransactionActionModals actions={actions} />
     </ScreenContainer>
   );
 }

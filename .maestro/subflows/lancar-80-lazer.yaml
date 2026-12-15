@@ -1,0 +1,27 @@
+# Lança R$ 80,00 em Compras & Lazer com a descrição "Teste Teto".
+appId: ${APP_ID}
+---
+- openLink: "budgetcontrol:///"
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+# Depois de salvar, o Lançar fica rolado para baixo: volta ao topo
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: "50%,30%"
+          end: "50%,80%"
+- tapOn: "Despesa"
+- tapOn: "Valor: .*"
+- inputText: "8000"
+- assertVisible: "Valor: R\\$ 80,00.*"
+- hideKeyboard
+- tapOn: "Categoria.*"
+- tapOn: "Compras & Lazer.*"
+- waitForAnimationToEnd
+- tapOn: "Descrição do lançamento"
+- inputText: "Teste Teto"
+- hideKeyboard
+- tapOn: "Salvar despesa.*"
+- waitForAnimationToEnd

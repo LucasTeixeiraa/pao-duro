@@ -1,0 +1,18 @@
+# Alerta de teto: dois gastos de R$ 80 em Compras & Lazer levam a categoria de R$ 350 para
+# R$ 430 (86%, alerta de 80%) e R$ 510 (102%, alerta de 100%), com teto de R$ 500.
+#
+# Pré-requisitos (só no emulador, com dados fictícios; nunca com dados reais):
+# 1. node --no-warnings scripts/gerar-dados-ficticios.mjs <hoje AAAA-MM-DD>
+# 2. adb push do arquivo para /sdcard/Download e restauração em Ajustes › Arquivo local.
+#
+# O Maestro não lê a gaveta de notificações com segurança; confira depois de cada passo:
+#   adb -s emulator-5554 shell dumpsys notification --noredact | grep -i "android.title=.*teto"
+# Esperado: "Compras & Lazer chegou a 80% do teto" e "Compras & Lazer chegou ao teto do mês".
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+- runFlow: subflows/lancar-80-lazer.yaml
+- runFlow: subflows/lancar-80-lazer.yaml

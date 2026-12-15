@@ -13,6 +13,17 @@ export function fromCents(cents: number): number {
   return cents / 100;
 }
 
+/**
+ * Divide um total em parcelas de centavos inteiros. O resto vai para a
+ * primeira parcela, então a soma sempre fecha com o total.
+ */
+export function splitInstallmentCents(totalCents: number, count: number): number[] {
+  const n = Math.max(1, Math.round(count));
+  const base = Math.floor(totalCents / n);
+  const remainder = totalCents - base * n;
+  return Array.from({ length: n }, (_, i) => base + (i === 0 ? remainder : 0));
+}
+
 export function roundTo2Decimals(val: number): number {
   if (!Number.isFinite(val) || Number.isNaN(val)) return 0;
   return Math.round(val * 100) / 100;

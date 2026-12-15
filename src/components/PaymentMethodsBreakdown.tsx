@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { colors, withAlpha } from '../theme/colors';
 import { PaymentMethodExpense } from '../types';
 import { formatPercentage } from '../utils/formatters';
 import { MoneyText } from './ui';
@@ -64,7 +64,7 @@ export const PaymentMethodsBreakdown: React.FC<PaymentMethodsBreakdownProps> = (
             <View key={`${item.name}-${index}`} style={styles.itemRow}>
               <View style={styles.itemTop}>
                 <View style={styles.itemLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: `${barColor}22` }]}>
+                  <View style={[styles.iconBox, { backgroundColor: withAlpha(barColor, 0.13) }]}>
                     <Ionicons name={iconName} size={15} color={barColor} />
                   </View>
                   <View>

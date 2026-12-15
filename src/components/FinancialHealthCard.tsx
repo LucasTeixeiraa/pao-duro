@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../theme/colors';
 import { DailySpendingTrend } from '../types';
 import { formatPercentage } from '../utils/formatters';
-import { MoneyText } from './ui';
+import { MoneyText, ProgressBar } from './ui';
 
 interface FinancialHealthCardProps {
   trend: DailySpendingTrend;
@@ -131,17 +131,7 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({
           </Text>
         </View>
 
-        <View style={styles.track}>
-          <View
-            style={[
-              styles.trackFill,
-              {
-                width: `${Math.min(monthProgress, 100)}%`,
-                backgroundColor: colors.primaryLight,
-              },
-            ]}
-          />
-        </View>
+        <ProgressBar progress={monthProgress} color={colors.primaryLight} height={6} />
       </View>
 
       {/* Dica de Diagnóstico */}
@@ -245,16 +235,6 @@ const styles = StyleSheet.create({
   timeRemainingText: {
     fontSize: 11,
     color: colors.textMuted,
-  },
-  track: {
-    height: 6,
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  trackFill: {
-    height: '100%',
-    borderRadius: 3,
   },
   tipBox: {
     flexDirection: 'row',

@@ -134,7 +134,6 @@ Pontos de domínio:
 
 ## Pendências conhecidas
 - `credit_cards.payment_category_id` não é mais editável nem usado pela interface.
-- Componentes antigos sem uso nas telas atuais continuam no repositório (`BalanceCard`, `MetricCard`, `SavingsGoalsWidget`, `InsightsWidget`, `MonthSelector`, `PaymentMethodsBreakdown`, `ui/NexoLogo`…).
 - `SharedSettlementModal`, `EditTransactionModal`, `CategoryEditModal`, `BackupModal` e `CoupleSyncPairingModal` usam tokens, mas ainda não foram migrados para os primitivos de `ui/` (arquivos grandes).
 
 ## Diagnóstico visual (2026-11-18, emulador via ADB)
@@ -255,11 +254,14 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
 
 - **v2.1.0 publicada:** todos os PRs do roteiro (#5A, Etapa 0, #6, #6B, #5B, #7 e #8) estão na `main`, e o APK `paoduro-v2.1.0.apk` está nas Releases do `pao-duro`.
 - **Testar a captura no emulador:** build com `EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1`, depois `adb shell cmd notification allow_listener com.lucasteixeira.budgetcontrol/expo.modules.notificationcapture.NotificationCaptureService` e `adb shell cmd notification post -t "[nubank] Compra aprovada" t1 "Compra de R$ 12,34 em PADARIA X"`; o resumo da ingestão sai no `logcat` (`ReactNativeJS`, prefixo `[captura]`).
-- **Próximo passo:** item 29 do `BACKLOG.md`. Sobras da auditoria do PR #7, ainda sem PR:
-  - regra do resto no `InstallmentsSelector` (contábil, pede TDD);
-  - `${color}22` → `withAlpha`;
-  - barras feitas à mão (Conquistas, `FinancialHealthCard`) → `<ProgressBar>`;
-  - itens do Calendário tocáveis para editar ou excluir.
+- **PR #9 "v2.2 base sólida"** (branch `chore/pr9-base-solida`):
+  - regra do resto nas parcelas (`splitInstallmentCents`);
+  - `withAlpha` no lugar de `${color}22`, e `<ProgressBar>` em Conquistas e `FinancialHealthCard`;
+  - itens do Calendário tocáveis;
+  - bloqueio com digital (`components/security/AppLockGate.tsx`, chave `app_lock_enabled`, só no aparelho);
+  - remoção de dependências sem uso;
+  - gerador de dados fictícios (`scripts/gerar-dados-ficticios.mjs`).
+- **Próximos:** o roteiro v2.2 → v3.0 no fim do `BACKLOG.md`. O #29 (Pluggy) foi descartado.
 
 ## Ponto de parada anterior (2026-12-03)
 

@@ -418,7 +418,7 @@ const EditTransactionForm: React.FC<{
         accessibilityLabel={`${label}: ${text}`}
       >
         <View style={styles.pickerLeft}>
-          <View style={[styles.pickerIconBox, { backgroundColor: `${color}22` }]}>
+          <View style={[styles.pickerIconBox, { backgroundColor: withAlpha(color, 0.13) }]}>
             <Ionicons name={icon} size={16} color={color} />
           </View>
           <Text style={styles.pickerMainText} numberOfLines={1}>
@@ -608,9 +608,7 @@ const EditTransactionForm: React.FC<{
                 style={[
                   styles.pickerIconBox,
                   {
-                    backgroundColor: `${
-                      selectedCategory?.color || colors.primaryLight
-                    }22`,
+                    backgroundColor: withAlpha(selectedCategory?.color || colors.primaryLight, 0.13),
                   },
                 ]}
               >
@@ -680,9 +678,7 @@ const EditTransactionForm: React.FC<{
                 style={[
                   styles.pickerIconBox,
                   {
-                    backgroundColor: `${
-                      activePaymentMethod?.color || colors.primaryLight
-                    }22`,
+                    backgroundColor: withAlpha(activePaymentMethod?.color || colors.primaryLight, 0.13),
                   },
                 ]}
               >

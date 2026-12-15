@@ -176,7 +176,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         style={[
           styles.iconContainer,
           {
-            backgroundColor: `${transaction.categoryColor || colors.primary}22`,
+            backgroundColor: withAlpha(transaction.categoryColor || colors.primary, 0.13),
           },
         ]}
       >

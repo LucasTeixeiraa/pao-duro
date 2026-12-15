@@ -51,6 +51,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   SETTING_KEYS.notificationDiagnosticsLog,
   // Alertas de teto já enviados: um backup de outro aparelho não deve repetir nem calar os deste
   SETTING_KEYS.budgetAlertsSent,
+  // Bloqueio com digital: restaurar num celular sem digital nem PIN não pode trancar o app
+  SETTING_KEYS.appLockEnabled,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');
