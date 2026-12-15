@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { DetectedFixedSection } from './fixed/DetectedFixedSection';
 import { useFinancial } from '../context/FinancialContext';
 import { ConcealedMoneyButton, ConfirmActionModal, MoneyText } from './ui';
 import { colors, withAlpha } from '../theme/colors';
@@ -309,6 +310,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
             ) : fixedExpenses.length > 0 ? (
               /* LISTAGEM DE DESPESAS FIXAS */
               <View style={styles.list}>
+                <DetectedFixedSection />
                 {fixedExpenses.map((fe) => {
                   return (
                     <View

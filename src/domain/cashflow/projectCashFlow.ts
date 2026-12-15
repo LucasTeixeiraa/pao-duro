@@ -107,14 +107,18 @@ export function detectRecurringIncomes(transactions: Transaction[], from: string
     const months = new Set(list.map((t) => t.date.slice(0, 7)));
     const recent = months.has(prev1) ? prev1 : null;
     if (!recent || !(months.has(prev2) || months.has(from.slice(0, 7)))) continue;
-    const latest = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
-    const day = Number(latest.date.slice(8, 10));
+    // Cada entrada do mês mais recente vira uma previsão (ex.: salário pago em 3 partes)
+    const latestMonth = [...months].sort().at(-1)!;
+    const latestEntries = list.filter((t) => t.date.startsWith(latestMonth));
     for (const month of monthsBetween(from, to)) {
       if (months.has(month)) continue;
       const [y, m] = month.split('-').map(Number);
-      const date = `${month}-${pad(Math.min(day, daysInMonth(y, m)))}`;
-      if (date < from || date > to) continue;
-      events.push({ date, cents: toCents(latest.amount), title: latest.title, kind: 'receita' });
+      for (const entry of latestEntries) {
+        const day = Number(entry.date.slice(8, 10));
+        const date = `${month}-${pad(Math.min(day, daysInMonth(y, m)))}`;
+        if (date < from || date > to) continue;
+        events.push({ date, cents: toCents(entry.amount), title: entry.title, kind: 'receita' });
+      }
     }
   }
   return events.sort((a, b) => a.date.localeCompare(b.date));
