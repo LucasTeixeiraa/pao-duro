@@ -20,6 +20,7 @@ import { SplitRuleRepository } from './repositories/SplitRuleRepository';
 import { CoupleSplitRule } from '../domain/splitRules';
 import { Closure } from '../domain/closures';
 import { ClosureRepository, CLOSURE_DIVERGENCES_KEY } from './repositories/ClosureRepository';
+import { SETTING_KEYS } from './repositories/AppSettingsRepository';
 import { backfillLegacyClosures } from './migrations/v15_closures';
 import { repairLegacySettlementNets } from './migrations/v16_legacy_settlement_net';
 import { createSchema, seedEssentials } from './schema';
@@ -45,6 +46,9 @@ const DEVICE_ONLY_SETTING_KEYS = [
   'gdrive_refresh_token',
   // Conflitos de lotes: relativos ao estado deste aparelho, recalculados a cada sincronização
   CLOSURE_DIVERGENCES_KEY,
+  // Gravador de Diagnóstico da captura: registros e interruptor ficam no aparelho que capturou
+  SETTING_KEYS.notificationDiagnosticsEnabled,
+  SETTING_KEYS.notificationDiagnosticsLog,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');

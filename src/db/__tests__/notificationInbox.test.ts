@@ -281,3 +281,79 @@ describe('aprovação em lote, desfazer e descartar', () => {
     await expect(NotificationInboxRepository.approve(db, ids)).rejects.toThrow();
   });
 });
+
+describe('revisão, vínculo e contador (PR #5B)', () => {
+  const pending = (db: TestDatabase) => NotificationInboxRepository.listPending(db);
+  const pairCouple = (db: TestDatabase) =>
+    db.raw.exec(`
+      INSERT INTO app_settings (key, value) VALUES
+        ('couple_secret_key', 'k'), ('couple_device_role', 'a'), ('couple_sync_folder_id', 'f');
+      INSERT INTO couple_split_rules (id, category_id, subcategory, mode, my_pct, created_at, updated_at)
+      VALUES ('split-1', 'cat-mercado', '', 'proportional', NULL, 1, 1);
+    `);
+
+  it('countPending conta só os pendentes', async () => {
+    const db = await setup();
+    expect(await NotificationInboxRepository.countPending(db)).toBe(0);
+    await ingest(db, [nuDebit(), nuPixIn(T0 + 1)]);
+    const [first] = await pending(db);
+    await NotificationInboxRepository.dismiss(db, [first.id]);
+    expect(await NotificationInboxRepository.countPending(db)).toBe(1);
+  });
+
+  it('updateLink troca a conta por um cartão (e vice-versa), um de cada vez', async () => {
+    const db = await setup();
+    await ingest(db, [nuDebit()]);
+    const [item] = await pending(db);
+
+    await NotificationInboxRepository.updateLink(db, item.id, { creditCardId: 'card-nu' });
+    expect(rows(db)[0]).toMatchObject({ credit_card_id: 'card-nu', account_id: null });
+
+    await NotificationInboxRepository.updateLink(db, item.id, { accountId: 'acc-sw-total' });
+    expect(rows(db)[0]).toMatchObject({ credit_card_id: null, account_id: 'acc-sw-total' });
+  });
+
+  it('updateLink recusa conta inexistente, entrada no cartão e item que não está pendente', async () => {
+    const db = await setup();
+    await ingest(db, [nuDebit(), nuPixIn(T0 + 1)]);
+    const [debit, income] = await pending(db);
+
+    await expect(NotificationInboxRepository.updateLink(db, debit.id, { accountId: 'acc-nao-existe' })).rejects.toThrow(/conta/i);
+    await expect(NotificationInboxRepository.updateLink(db, income.id, { creditCardId: 'card-nu' })).rejects.toThrow(/entrada/i);
+    await NotificationInboxRepository.dismiss(db, [debit.id]);
+    await expect(NotificationInboxRepository.updateLink(db, debit.id, { accountId: 'acc-nu' })).rejects.toThrow(/pendente/i);
+    expect(rows(db, `id = '${income.id}'`)[0]).toMatchObject({ account_id: 'acc-nu', credit_card_id: null });
+  });
+
+  it('item compartilhado só é aprovado sozinho e com a revisão confirmada; vira lançamento dividido', async () => {
+    const db = await setup();
+    pairCouple(db);
+    await ingest(db, [nuDebit(), nuCredit(undefined, T0 + 1)]);
+    const [shared, other] = await pending(db);
+    expect(shared).toMatchObject({ isShared: true, requiresReview: true });
+    await NotificationInboxRepository.updateSuggestion(db, other.id, { categoryId: 'cat-padaria', subcategory: null });
+
+    // Sem confirmar, ou em lote, não passa
+    await expect(NotificationInboxRepository.approve(db, [shared.id])).rejects.toThrow(/revis/i);
+    await expect(
+      NotificationInboxRepository.approve(db, [shared.id, other.id], { reviewed: true })
+    ).rejects.toThrow(/um por vez/i);
+    expect(txCount(db)).toBe(0);
+
+    const batchId = await NotificationInboxRepository.approve(db, [shared.id], { reviewed: true });
+    const tx = db.raw.prepare('SELECT is_shared, account_id FROM transactions').get();
+    expect(tx).toEqual({ is_shared: 1, account_id: 'acc-nu' });
+
+    // Desfazer devolve o item para a revisão
+    await NotificationInboxRepository.undoBatch(db, batchId);
+    expect(rows(db, `id = '${shared.id}'`)[0]).toMatchObject({ status: 'pending', requires_review: 1 });
+  });
+
+  it('a confirmação de revisão não vale para transferência própria nem pagamento de fatura', async () => {
+    const db = await setup();
+    await ingest(db, [raw(NU, 'Dinheiro guardado', 'Você guardou R$ 200,00 na sua Caixinha Viagem.')]);
+    const [item] = await pending(db);
+    await expect(NotificationInboxRepository.approve(db, [item.id], { reviewed: true })).rejects.toThrow(/revis/i);
+    expect(txCount(db)).toBe(0);
+  });
+});

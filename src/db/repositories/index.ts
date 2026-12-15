@@ -17,3 +17,4 @@ export type { CoupleGoalSyncItem } from './CoupleGoalRepository';
 export { ClosureRepository, CLOSURE_DIVERGENCES_KEY } from './ClosureRepository';
 export type { ClosureMergeSummary } from './ClosureRepository';
 export { NotificationInboxRepository } from './NotificationInboxRepository';
+export { NotificationDiagnosticsRepository } from './NotificationDiagnosticsRepository';

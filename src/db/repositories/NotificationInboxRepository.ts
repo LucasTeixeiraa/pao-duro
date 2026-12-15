@@ -353,10 +353,14 @@ async function getByIds(db: SQLiteDatabase, ids: string[]): Promise<InboxRow[]> 
   return db.getAllAsync<InboxRow>(`SELECT * FROM notification_inbox WHERE id IN (${placeholders(ids.length)})`, ids);
 }
 
-/** Motivo para o item ainda não poder virar lançamento, ou null se está pronto. */
-function notReadyReason(r: InboxRow): string | null {
+/**
+ * Motivo para o item ainda não poder virar lançamento, ou null se está pronto.
+ * `reviewed`: o usuário conferiu o item sozinho (vale para o compartilhado, nunca
+ * para transferência própria nem pagamento de fatura, que não viram lançamento comum).
+ */
+function notReadyReason(r: InboxRow, reviewed: boolean): string | null {
   if (r.status !== 'pending') return 'Só itens pendentes da fila podem ser aprovados.';
-  if (r.requires_review === 1 || !APPROVABLE_INTENTS.has(r.intent as NotificationIntent)) {
+  if ((r.requires_review === 1 && !reviewed) || !APPROVABLE_INTENTS.has(r.intent as NotificationIntent)) {
     return 'Há itens que precisam de revisão antes de aprovar.';
   }
   if (!r.category_id) return 'Escolha a categoria de todos os itens antes de aprovar.';
@@ -450,6 +454,45 @@ export const NotificationInboxRepository = {
     return rows.map(mapRow);
   },
 
+  /** Quantos itens aguardam decisão (contador discreto da Home). */
+  async countPending(db: SQLiteDatabase): Promise<number> {
+    const row = await db.getFirstAsync<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM notification_inbox WHERE status = 'pending'"
+    );
+    return row?.n ?? 0;
+  },
+
+  /**
+   * O usuário escolheu a conta ou o cartão de um item pendente. Um exclui o
+   * outro; entrada de dinheiro só cai em conta.
+   */
+  async updateLink(
+    db: SQLiteDatabase,
+    id: string,
+    link: { accountId: string; creditCardId?: undefined } | { creditCardId: string; accountId?: undefined }
+  ): Promise<void> {
+    const [row] = await getByIds(db, [id]);
+    if (!row || row.status !== 'pending') throw new Error('Item não está mais pendente na fila.');
+    if (link.creditCardId) {
+      if (row.intent === 'entrada') throw new Error('Uma entrada de dinheiro vai para uma conta, não para um cartão.');
+      const card = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM credit_cards WHERE id = ? AND is_active = 1',
+        [link.creditCardId]
+      );
+      if (!card) throw new Error('Cartão não encontrado.');
+    } else {
+      const account = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM accounts WHERE id = ? AND is_active = 1',
+        [link.accountId ?? '']
+      );
+      if (!account) throw new Error('Conta não encontrada.');
+    }
+    await db.runAsync(
+      'UPDATE notification_inbox SET account_id = ?, credit_card_id = ?, updated_at = ? WHERE id = ?',
+      [link.accountId ?? null, link.creditCardId ?? null, Date.now(), id]
+    );
+  },
+
   /**
    * O usuário escolheu (ou trocou) a categoria de um item pendente. A divisão do
    * casal e a revisão são recalculadas pela nova categoria.
@@ -481,16 +524,22 @@ export const NotificationInboxRepository = {
    * saldo ajustado pelas regras de sempre), ou nada muda. Devolve o id do lote,
    * usado para desfazer.
    */
-  async approve(db: SQLiteDatabase, ids: string[]): Promise<string> {
+  async approve(db: SQLiteDatabase, ids: string[], options: { reviewed?: boolean } = {}): Promise<string> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) throw new Error('Nenhum item selecionado.');
+    // Compartilhado nunca vai em lote sem conferência (UX Híbrida Calma)
+    if (options.reviewed && unique.length > 1) {
+      throw new Error('Itens que pedem revisão são aprovados um por vez.');
+    }
     const batchId = newId('batch');
 
     await db.withTransactionAsync(async () => {
       const items = await getByIds(db, unique);
       if (items.length !== unique.length) throw new Error('Algum item não está mais na fila.');
       // Revisão primeiro: é o motivo que o usuário precisa ver antes da categoria
-      const reasons = items.map(notReadyReason).filter((r): r is string => r !== null);
+      const reasons = items
+        .map((item) => notReadyReason(item, options.reviewed === true))
+        .filter((r): r is string => r !== null);
       const reason = reasons.find((r) => r.includes('revisão')) ?? reasons[0];
       if (reason) throw new Error(reason);
 

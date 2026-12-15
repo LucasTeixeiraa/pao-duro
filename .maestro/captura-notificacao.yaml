@@ -1,0 +1,29 @@
+# Captura de notificações: um aviso falso do Nubank chega à fila e sai dela sem virar lançamento.
+#
+# Pré-requisitos:
+# 1. Build com o modo de teste ligado (development build ou EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1).
+# 2. Permissão de acesso às notificações concedida ao app.
+# 3. Antes de rodar, poste o aviso pelo adb (o Maestro não posta notificações):
+#      adb -s emulator-5554 shell cmd notification post -S bigtext -t '[nubank] Compra aprovada' maestro \
+#        'Compra de R$ 1,23 APROVADA em TESTE MAESTRO para o cartão com final 0000.'
+#
+# O fluxo só tira o aviso da fila: não lança nada, porque o emulador pode ter dados reais.
+# Não use clearState.
+appId: ${APP_ID}
+---
+- launchApp
+- openLink: "budgetcontrol:///notification-inbox"
+- extendedWaitUntil:
+    visible: "Notificações do banco"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*TESTE MAESTRO.*"
+    timeout: 15000
+- tapOn: ".*TESTE MAESTRO.*"
+- assertVisible: "Tirar da fila"
+- tapOn: "Tirar da fila"
+- assertVisible: "Tirar da fila\\?"
+- tapOn: "Tirar da fila"
+- extendedWaitUntil:
+    notVisible: ".*TESTE MAESTRO.*"
+    timeout: 10000
