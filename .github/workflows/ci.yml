@@ -1,0 +1,34 @@
+# Checagens de todo PR: tipos, lint e testes (domínio puro + banco real em node:sqlite).
+# Sem build de APK: o build fica no EAS ou na skill local-android-apk-build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # 22 é o mínimo documentado (node:sqlite sem flag a partir do 22.13)
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Testes
+        run: npx jest --ci

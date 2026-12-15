@@ -79,6 +79,18 @@ npx tsc --noEmit            # typecheck
 npx expo lint               # lint
 ```
 
+O GitHub roda essas três em todo PR (`.github/workflows/ci.yml`).
+
+**Testes no aparelho (E2E):** os fluxos do [Maestro](https://maestro.dev) ficam em `.maestro/` e rodam contra o app instalado num emulador ou celular:
+
+```bash
+maestro test -e APP_ID=<android.package do app.json> .maestro/
+```
+
+No WSL, use `.claude/skills/maestro-e2e/scripts/maestro.sh test .maestro/`, que chama o Maestro do Windows. Os detalhes estão na skill `maestro-e2e`.
+
+**Usa o Claude Code?** Instale o plugin oficial do Expo (`claude plugin install expo@claude-plugins-official`), com guias de upgrade de SDK, EAS e depuração. O `.mcp.json` do projeto já registra o servidor MCP do Maestro.
+
 ### Gerando um APK para instalar no celular
 - **Com EAS (nuvem):** `npx eas-cli@latest build --profile preview -p android` gera um APK de distribuição interna. Os perfis estão em `eas.json`.
 - **Local (Gradle):** `npx expo prebuild -p android` e depois `cd android && ./gradlew assembleRelease`. O APK sai em `android/app/build/outputs/apk/release/`, assinado com a chave de debug. Para instalar por cima de um build anterior, assine com a mesma chave daquele build.
@@ -125,7 +137,9 @@ src/
   utils/          dinheiro em centavos, formatação, ciclo de fatura, datas locais
 plugins/          config plugins do Expo (atalhos do Android)
 docs/             auditorias de UX e de performance
+.maestro/         fluxos E2E do Maestro (subflows/ = trechos reaproveitados)
 .claude/skills/   playbooks em Markdown para assistentes de IA
+.github/          CI: typecheck, lint e testes em todo PR
 ```
 
 Mais detalhes: [`AGENTS.md`](AGENTS.md) (para quem vai programar), [`PROJECT-STATE.md`](PROJECT-STATE.md) (retrato completo das telas e do schema) e [`BACKLOG.md`](BACKLOG.md) (próximas features já especificadas).

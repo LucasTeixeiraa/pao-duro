@@ -1,0 +1,17 @@
+# Fumaça: o app abre, mostra as cinco abas e navega entre elas.
+# Rode com .claude/skills/maestro-e2e/scripts/maestro.sh .maestro/smoke.yaml
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+# O Lançar abre com o teclado numérico, que cobre a barra de abas
+- hideKeyboard
+- assertVisible: "Início"
+- assertVisible: "Carteira"
+- assertVisible: "Planejar"
+- tapOn: "Extrato"
+- tapOn: "Carteira"
+- tapOn: "Planejar"
+- tapOn: "Início"
