@@ -11,6 +11,7 @@ import { HomeQuickActions, HomeToolbar } from '../../components/home/HomeToolbar
 import { InboxHomeNotice } from '../../components/home/InboxHomeNotice';
 import { MonthCloseCard } from '../../components/home/MonthCloseCard';
 import { MonthForecastCard } from '../../components/home/MonthForecastCard';
+import { CashFlowCard } from '../../components/home/CashFlowCard';
 import { UpcomingBillsCard } from '../../components/home/UpcomingBillsCard';
 import { InsightsWidget } from '../../components/InsightsWidget';
 import { MonthlyHistoryChart } from '../../components/MonthlyHistoryChart';
@@ -26,6 +27,7 @@ import { useFinancial } from '../../context/FinancialContext';
 import { SETTING_KEYS } from '../../db/repositories';
 import { useBooleanSetting } from '../../hooks/useBooleanSetting';
 import { useMonthForecast } from '../../hooks/useMonthForecast';
+import { useCashFlowProjection } from '../../hooks/useCashFlowProjection';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { UpcomingBill, useUpcomingBills } from '../../hooks/useUpcomingBills';
@@ -79,6 +81,7 @@ export default function HomeScreen() {
   const actions = useTransactionActions();
   const upcomingBills = useUpcomingBills();
   const forecast = useMonthForecast();
+  const cashFlow = useCashFlowProjection();
   const tabBarClearance = useTabBarClearance();
   const [section, setSection] = useState<HomeSection>('resumo');
   const [refreshing, setRefreshing] = useState(false);
@@ -180,6 +183,8 @@ export default function HomeScreen() {
           <MonthCloseCard />
 
           <MonthForecastCard forecast={forecast} isPrivacyMode={isPrivacyMode} />
+
+          {cashFlow.hasBalances ? <CashFlowCard data={cashFlow} isPrivacyMode={isPrivacyMode} /> : null}
 
           {isSharedAccountActive ? (
             <CoupleBalanceCard

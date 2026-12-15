@@ -37,6 +37,12 @@ class ReceiptImportModule : Module() {
     val text = intent.getStringExtra(Intent.EXTRA_TEXT)
     // Consome o intent: reabrir o app não importa o mesmo comprovante de novo
     intent.action = null
+    // O Android reentrega o intent original quando recria a tarefa (processo morto):
+    // guarda uma marca do último compartilhamento tratado e ignora a repetição
+    val mark = "$type|${uri ?: ""}|${text ?: ""}".hashCode().toString()
+    val prefs = context.getSharedPreferences("receipt_import", Context.MODE_PRIVATE)
+    if (prefs.getString("last_share", null) == mark) return null
+    prefs.edit().putString("last_share", mark).apply()
     return mapOf("mimeType" to type, "uri" to uri?.toString(), "text" to text)
   }
 
