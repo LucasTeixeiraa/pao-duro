@@ -4,7 +4,7 @@ Leia este arquivo antes de mexer no projeto. Ele vale para qualquer assistente: 
 
 - `PROJECT-STATE.md`: retrato detalhado de telas, schema, tokens de design e histórico.
 - `BACKLOG.md`: especificações de features aprovadas e ainda não feitas.
-- `.claude/skills/`: playbooks em Markdown; qualquer agente pode lê-los. Vários já foram aplicados, então confira o código antes de seguir um.
+- `.claude/skills/`: playbooks em Markdown que qualquer agente pode ler (regras de domínio, TDD do sync, build local, testes no aparelho e auditorias).
 
 ## O app em uma frase
 
@@ -27,6 +27,7 @@ npx expo start          # dev server (precisa de um development build ou do Expo
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
 npm test                # Jest: domínio puro + banco real em node:sqlite
+maestro test -e APP_ID=<pacote> .maestro/   # E2E no aparelho (skill maestro-e2e)
 npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.json)
 ```
 
