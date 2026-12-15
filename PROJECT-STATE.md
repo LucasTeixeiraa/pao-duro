@@ -197,7 +197,14 @@ Sem crashes nem erros JS/SQLite no logcat. Achados principais: Lançar mostra es
 - **Subagente `executor` (Haiku)** — `.claude/agents/executor.md`: buscas no código, `logcat`, `git status`/`diff`, `tsc`/`eslint` no WSL. **`orquestrador` (Opus)** — `.claude/agents/orquestrador.md`.
 - **Auto-compactação** em 45% (`.claude/settings.json`).
 - **TDD enxuto** (Red → Green → Refactor) obrigatório em cálculos contábeis, patrimônio, faturas, rateio do casal e migrations; testes com `jest-expo` (puros em `src/domain`/`src/utils` e de banco no simulador `node:sqlite`). UI/copy segue fluxo direto.
-- **Skills de UX**: `ux-ui-ergonomics-audit` (20 princípios de UX/Motion + micro-interações estilo Emil Kowalski) e `impeccable` (`.claude/skills/impeccable/`, estado em `.impeccable/`) para `audit`/`polish`/`layout` cirúrgico tela a tela. `/graphify` será consultado quando o plugin for adicionado.
+- **Skills de UX**: `ux-ui-ergonomics-audit` (20 princípios de UX/Motion + micro-interações estilo Emil Kowalski) e `impeccable` (`.claude/skills/impeccable/`, estado em `.impeccable/`) para `audit`/`polish`/`layout` cirúrgico tela a tela.
+- **Ferramentas (2026-12-14, branch `chore/skills-e-ci`)**:
+  - saíram 12 skills: 8 especificações já aplicadas e 4 duplicadas;
+  - CI no GitHub (`.github/workflows/ci.yml`: `tsc`, `expo lint` e `jest` no Node 22);
+  - E2E com o Maestro 2.14 (`.maestro/`, skill `maestro-e2e`, servidor MCP no `.mcp.json`), com 3 fluxos: `smoke`, `lancar-despesa` e `privacidade`;
+  - plugin oficial do Expo instalado no escopo do usuário;
+  - textos novos de UI passam pelo `design:ux-copy`;
+  - advisor do Claude Code: não usar (decisão do usuário).
 
 ## Validação do APK 32917b39 no emulador (2026-11-24) — ✅ aprovado para merge
 

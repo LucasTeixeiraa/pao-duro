@@ -1,0 +1,21 @@
+# Lança uma despesa de R$ 1,23, encontra no Extrato e exclui (subflows/apagar-teste-maestro.yaml).
+# Não use clearState: o emulador pode ter dados restaurados de um backup.
+# Se o fluxo falhar no meio, exclua "Teste Maestro" à mão no Extrato.
+appId: ${APP_ID}
+---
+# Sobras de uma execução anterior que falhou
+- runFlow: subflows/apagar-teste-maestro.yaml
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+- tapOn: "Despesa"
+- tapOn: "Valor: .*"
+- inputText: "123"
+- assertVisible: "Valor: R\\$ 1,23.*"
+- hideKeyboard
+- tapOn: "Descrição do lançamento"
+- inputText: "Teste Maestro"
+- hideKeyboard
+- tapOn: "Salvar despesa.*"
+- runFlow: subflows/apagar-teste-maestro.yaml
