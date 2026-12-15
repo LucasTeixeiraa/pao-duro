@@ -21,6 +21,7 @@ import {
 import { errorMessage } from '../../components/wallet/sheetStyles';
 import { TransferPreset, TransferSheet } from '../../components/wallet/TransferSheet';
 import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
+import { OpenInstallmentsCard } from '../../components/plan/OpenInstallmentsCard';
 import { VaultCard } from '../../components/wallet/WalletCards';
 import { useFinancial } from '../../context/FinancialContext';
 import { useSheet } from '../../hooks/useSheet';
@@ -149,6 +150,8 @@ export default function PlanScreen() {
               onEdit={(category) => budgetSheet.open(category)}
             />
           </View>
+
+          <OpenInstallmentsCard isPrivacyMode={isPrivacyMode} />
 
           <View style={styles.section}>
             <SectionHeader title="Metas" actionLabel="Nova meta" onAction={() => vaultSheet.open()} />
