@@ -179,7 +179,7 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
     <TouchableOpacity
       style={styles.confirmButton}
       onPress={onConfirm}
-      disabled={isImporting}
+      disabled={isImporting || parsedItems.length === 0}
       activeOpacity={0.8}
     >
       {isImporting ? (

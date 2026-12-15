@@ -6,10 +6,17 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { PickerOption } from '../components/OptionPickerModal';
 import { useFinancial } from '../context/FinancialContext';
 import {
+  appLinesForAccount,
+  reconcileStatement,
+  statementLinesFromParsed,
+} from '../domain/reconciliation/reconcileStatement';
+import {
   ParsedBankTransaction,
   parseCSV,
   parseOFX,
+  parseOFXBalance,
 } from '../utils/bankStatementParser';
+import { fromCents } from '../utils/currencyMath';
 import { runWithPressLock } from '../utils/pressLock';
 
 /** Lê o conteúdo do arquivo como OFX ou CSV, pela extensão ou, sem ela, pelo conteúdo. */
@@ -28,13 +35,17 @@ const parseStatementContent = (
 /** Estado e ações da tela Importar Extrato (escolha do arquivo, padrões do lote e confirmação). */
 export function useStatementImport() {
   const router = useRouter();
-  const { categories, paymentMethods, creditCards, importBankTransactions } = useFinancial();
+  const { categories, paymentMethods, creditCards, accounts, transactions, importBankTransactions, adjustAccountBalance } =
+    useFinancial();
+  const adjustLock = useRef(false);
   const importLock = useRef(false);
 
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [parsedItems, setParsedItems] = useState<ParsedBankTransaction[]>([]);
+  /** Saldo final do OFX (LEDGERBAL), em centavos. */
+  const [statementBalanceCents, setStatementBalanceCents] = useState<number | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
     categories[0]?.id || ''
   );
@@ -55,6 +66,41 @@ export function useStatementImport() {
 
   const activeCards = useMemo(() => creditCards.filter((c) => c.isActive), [creditCards]);
   const selectedCard = activeCards.find((c) => c.id === selectedCardId) ?? null;
+
+  /** Conta conferida: a da forma de pagamento do lote. Extrato de cartão não concilia. */
+  const reconcileAccount = selectedCard
+    ? null
+    : accounts.find((a) => a.id === selectedPaymentMethod?.accountId && a.isActive) ?? null;
+
+  const reconciliation = useMemo(() => {
+    if (!reconcileAccount || parsedItems.length === 0) return null;
+    const lines = statementLinesFromParsed(parsedItems);
+    return reconcileStatement(lines, appLinesForAccount(transactions, reconcileAccount.id, lines));
+  }, [reconcileAccount, parsedItems, transactions]);
+
+  /** Só o que falta no app é gravado; sem conta conferida, o lote todo (dedupe pelo hash). */
+  const itemsToImport = useMemo(() => {
+    if (!reconciliation) return parsedItems;
+    const missing = new Set(reconciliation.missing.map((l) => l.id));
+    return parsedItems.filter((it) => missing.has(it.id));
+  }, [reconciliation, parsedItems]);
+
+  const onlyInAppTransactions = useMemo(() => {
+    if (!reconciliation) return [];
+    const ids = new Set(reconciliation.onlyInApp.map((l) => l.id));
+    return transactions.filter((t) => ids.has(t.id));
+  }, [reconciliation, transactions]);
+
+  const handleAdjustBalance = () => {
+    if (!reconcileAccount || statementBalanceCents == null) return;
+    void runWithPressLock(adjustLock, async () => {
+      try {
+        await adjustAccountBalance(reconcileAccount.id, fromCents(statementBalanceCents), 'Conciliação de extrato', true);
+      } catch (err: unknown) {
+        Alert.alert('Saldo não ajustado', err instanceof Error ? err.message : 'Tente de novo.');
+      }
+    });
+  };
 
   const cardOptions: PickerOption[] = useMemo(
     () => [
@@ -124,6 +170,7 @@ export function useStatementImport() {
 
       const content = await FileSystem.readAsStringAsync(file.uri);
       const items = parseStatementContent(file.name, content);
+      setStatementBalanceCents(parseOFXBalance(content));
 
       if (items.length === 0) {
         Alert.alert(
@@ -142,11 +189,11 @@ export function useStatementImport() {
   };
 
   const confirmImport = async () => {
-    if (parsedItems.length === 0 || !selectedCategory) return;
+    if (itemsToImport.length === 0 || !selectedCategory) return;
 
     try {
       setIsImporting(true);
-      const result = await importBankTransactions(parsedItems, {
+      const result = await importBankTransactions(itemsToImport, {
         categoryId: selectedCategory.id,
         categoryName: selectedCategory.name,
         categoryIcon: selectedCategory.icon,
@@ -183,7 +230,7 @@ export function useStatementImport() {
     void runWithPressLock(importLock, confirmImport);
   };
 
-  const totalAmount = parsedItems.reduce((acc, it) => acc + it.amount, 0);
+  const totalAmount = itemsToImport.reduce((acc, it) => acc + it.amount, 0);
 
   return {
     router,
@@ -191,7 +238,13 @@ export function useStatementImport() {
     isImporting,
     fileName,
     parsedItems,
+    itemsToImport,
     totalAmount,
+    reconcileAccount,
+    reconciliation,
+    onlyInAppTransactions,
+    statementBalanceCents,
+    handleAdjustBalance,
     selectedCategory,
     selectedPaymentMethod,
     selectedCard,

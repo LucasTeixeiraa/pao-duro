@@ -119,7 +119,7 @@ Pontos de domínio:
 | `month-close.tsx` | Fechar o mês | 3 etapas (Escopo → Prévia + checklist acionável de 6 itens → Confirmação e resumo), `useMonthClose`, componentes em `components/monthClose/`. Mês já fechado mostra o resumo e "Desfazer fechamento". Param `month=YYYY-MM`. |
 | `settings.tsx` | Ajustes | Perfil, organização (categorias, fixas, formas de pagamento), ferramentas, fechamento do mês (`MonthCloseSettings`: dia padrão e "Fechar um mês"), lembretes, exibição, backup e conta compartilhada, restaurar dados iniciais. |
 | `categories/*` | Categorias | Nome, ícone, cor, teto, conta padrão e subcategorias (renomear no lugar). Ativas com setas de ordem (trocam com a vizinha visível) e seção "Inativas". Lógica em `hooks/useCategoryManager.ts`. |
-| `calendar.tsx`, `import.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV (atômica, opcionalmente como fatura de cartão), conquistas. A leitura de cupom simulada saiu no PR #6 (item 30 do BACKLOG). |
+| `calendar.tsx`, `import.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV (atômica, opcionalmente como fatura de cartão) com conciliação contra a conta da forma de pagamento (`ReconcileCard`: já no app, faltam, só no app, saldo LEDGERBAL), conquistas. A leitura de cupom simulada saiu no PR #6 (item 30 do BACKLOG). |
 
 ## Services
 | Serviço | Papel |
@@ -302,6 +302,8 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
 ## PR #6 — correções (2026-12-14, branch `fix/pr6-correcoes`)
 
 - **Importação de extrato atômica:** `StatementImportRepository.importBatch` (`src/db/repositories/`) grava o lote num único `withTransactionAsync`, com `insertWithinTransaction` e aprendizagem de regras dentro dele. Ícone e cor vêm da categoria que a regra escolheu. A importação aceita cartão ("É fatura de cartão?"). Teste: `src/db/__tests__/statementImport.test.ts`.
+- **Conciliação de extrato (PR #16):** `src/domain/reconciliation/reconcileStatement.ts` casa as linhas 1 para 1 por `findMatches` (FITID ou hash de importação primeiro). Só as faltantes são importadas; "Ajustar saldo do app" usa `adjustAccountBalance`. Lançamentos importados ficam sem conta (histórico) e casam pela chave.
+- **UX (PR #16):** "Virar fixa" confirma com vibração e "{nome} virou fixa." por 4 s; no Lançar com teclado aberto, `LaunchShortcuts compact` mantém "Fotografar cupom" e "Repetir último" numa linha.
 - **Scanner de cupom removido** (`scanner.tsx`, `ScannerResultCard`, entradas no Lançar e no lançamento rápido): o OCR era simulado. A leitura real ficou no item 30 do `BACKLOG.md`.
 - **Modo Privacidade nas folhas de edição:** `MoneyField` ganhou `concealed`, e o novo `ConcealedMoneyButton` (`ui/FormFields.tsx`) mostra a máscara até um toque. Sem toque, o valor salvo não muda. Aplicado em caixinha, limite do cartão, teto da categoria, meta do casal e despesas fixas.
 - **"Repetir hoje"** só em receita e despesa comuns (`canRepeatToday` em `utils/classification.ts`), com trava e toast "Desfazer" de 5 s (`RepeatUndoToast`, via a nova prop `overlay` do `ScreenContainer`).

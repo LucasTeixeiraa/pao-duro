@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import * as Haptics from 'expo-haptics';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFinancial } from '../../context/FinancialContext';
 import { useFixedInsights } from '../../hooks/useCommitments';
@@ -17,8 +18,15 @@ const MAX_CANDIDATES = 5;
 export const DetectedFixedSection: React.FC = () => {
   const { fixedExpenses, addFixedExpense, updateFixedExpense, isPrivacyMode } = useFinancial();
   const { candidates, increases } = useFixedInsights();
+  // Confirmação do último "Virar fixa": o item some da lista, então avisa aqui
+  const [lastPromoted, setLastPromoted] = useState<string | null>(null);
+  useEffect(() => {
+    if (!lastPromoted) return;
+    const t = setTimeout(() => setLastPromoted(null), 4000);
+    return () => clearTimeout(t);
+  }, [lastPromoted]);
 
-  if (candidates.length === 0 && increases.length === 0) return null;
+  if (candidates.length === 0 && increases.length === 0 && !lastPromoted) return null;
 
   const startDate = new Date();
   const startMonth = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
@@ -47,6 +55,12 @@ export const DetectedFixedSection: React.FC = () => {
         );
       })}
 
+      {lastPromoted ? (
+        <Text style={styles.success} accessibilityLiveRegion="polite">
+          {`${lastPromoted} virou fixa.`}
+        </Text>
+      ) : null}
+
       {candidates.length > 0 ? (
         <Card variant="default" style={styles.card}>
           <Text style={styles.overline}>Fixas detectadas</Text>
@@ -63,8 +77,8 @@ export const DetectedFixedSection: React.FC = () => {
               <Button
                 label="Virar fixa"
                 size="sm"
-                onPress={() =>
-                  addFixedExpense({
+                onPress={async () => {
+                  await addFixedExpense({
                     title: c.title,
                     amount: fromCents(c.amountCents),
                     categoryId: c.sample.categoryId,
@@ -79,8 +93,10 @@ export const DetectedFixedSection: React.FC = () => {
                     durationMode: 'indeterminada',
                     startDate: startMonth,
                     active: true,
-                  })
-                }
+                  });
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  setLastPromoted(c.title);
+                }}
               />
             </View>
           ))}
@@ -99,4 +115,5 @@ const styles = StyleSheet.create({
   title: { ...typography.text.bodyStrong, color: colors.textPrimary },
   caption: { ...typography.text.caption, color: colors.textSecondary },
   up: { color: colors.expense },
+  success: { ...typography.text.bodyStrong, color: colors.income },
 });
