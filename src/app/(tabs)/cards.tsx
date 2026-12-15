@@ -92,7 +92,13 @@ export default function WalletScreen() {
   // O que perde o vínculo com a conta a excluir (mostrado na confirmação)
   const [accountLinks, setAccountLinks] = useState<Awaited<ReturnType<typeof countAccountLinks>> | null>(null);
   const askDeleteAccount = async (acc: Account) => {
-    setAccountLinks(await countAccountLinks(acc.id).catch(() => null));
+    setAccountLinks(
+      await countAccountLinks(acc.id).catch((err) => {
+        // A confirmação abre mesmo assim, só sem a contagem de vínculos
+        console.warn('[Carteira] Falha ao contar os vínculos da conta', err);
+        return null;
+      })
+    );
     setToDelete({ kind: 'account', item: acc });
   };
   const [isDeleting, setIsDeleting] = useState(false);

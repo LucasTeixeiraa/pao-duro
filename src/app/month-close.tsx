@@ -8,7 +8,7 @@ import { MonthCloseSummaryCard } from '../components/monthClose/MonthCloseSummar
 import { MonthNotice } from '../components/monthClose/MonthNotice';
 import { MonthScopeStep } from '../components/monthClose/MonthScopeStep';
 import { ScreenContainer } from '../components/ScreenContainer';
-import { Button, ConfirmActionModal, ScreenHeader } from '../components/ui';
+import { Button, ConfirmActionModal, EmptyState, ScreenHeader } from '../components/ui';
 import { errorMessage } from '../components/wallet/sheetStyles';
 import { useFinancial } from '../context/FinancialContext';
 import { resolveMonthToOffer } from '../domain/closures';
@@ -168,6 +168,14 @@ export default function MonthCloseScreen() {
             closeDate={m.closeDate}
             setting={m.setting}
             today={today}
+          />
+        ) : m.loadError ? (
+          <EmptyState
+            variant="error"
+            title="Não foi possível carregar o mês"
+            description="Os lançamentos deste mês não foram lidos. Nada foi alterado."
+            actionLabel="Tentar de novo"
+            onAction={m.retryLoad}
           />
         ) : m.isLoading || !m.preview ? (
           <View style={styles.loading}>

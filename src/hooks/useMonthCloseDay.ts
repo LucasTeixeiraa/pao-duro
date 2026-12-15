@@ -30,9 +30,11 @@ export function useMonthCloseDay() {
   useEffect(() => {
     if (!db) return;
     let cancelled = false;
-    void AppSettingsRepository.get(db, MONTH_CLOSE_DAY_KEY).then((raw) => {
-      if (!cancelled) setValue(parseMonthCloseDay(raw));
-    });
+    void AppSettingsRepository.get(db, MONTH_CLOSE_DAY_KEY)
+      .then((raw) => {
+        if (!cancelled) setValue(parseMonthCloseDay(raw));
+      })
+      .catch((err) => console.warn('[Fechamento] Falha ao ler o dia de fechamento', err));
     return () => {
       cancelled = true;
     };
