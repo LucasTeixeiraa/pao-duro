@@ -6,6 +6,7 @@ import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
 import { TransactionRepository } from '../../db/repositories';
 import { LaunchForm } from '../../hooks/useLaunchForm';
+import { useReceiptCamera } from '../../hooks/useReceiptCamera';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { Transaction } from '../../types';
@@ -26,6 +27,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
   const { allCategories, paymentMethods, isPrivacyMode, transactionsVersion } = useFinancial();
   const [last, setLast] = useState<Transaction | null>(null);
   const [frequent, setFrequent] = useState<Transaction[]>([]);
+  const camera = useReceiptCamera();
 
   const load = useCallback(() => {
     if (!db) return;
@@ -78,7 +80,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
 
   // No máximo 3 favoritos: com quebra de linha, mais que isso empurra o formulário
   const favorites = frequent.filter((tx) => tx.id !== last?.id).slice(0, 3);
-  if (!last && favorites.length === 0) return null;
+  if (!last && favorites.length === 0 && !camera.available) return null;
 
   const label = (tx: Transaction) =>
     `${tx.isShared ? 'A dois · ' : ''}${tx.title} · ${maskValue(formatCurrency(Math.abs(tx.amount)), isPrivacyMode)}`;
@@ -86,6 +88,14 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
   return (
     // Quebra linha em vez de rolar para o lado: nenhum atalho fica escondido/cortado
     <View style={styles.row} accessibilityLabel="Atalhos de lançamento">
+      {camera.available ? (
+        <Chip
+          label={camera.reading ? 'Lendo cupom…' : 'Fotografar cupom'}
+          icon="camera-outline"
+          color={colors.primary}
+          onPress={() => void camera.capture()}
+        />
+      ) : null}
       {last ? (
         <Chip label={`Repetir último · ${label(last)}`} icon="repeat" color={colors.secondary} onPress={() => apply(last)} />
       ) : null}
