@@ -33,6 +33,7 @@ import { ReceiptAttachmentBox } from '../ReceiptAttachmentBox';
 import { TagSelector } from '../TagSelector';
 import { LockedFields, TransactionLockBanner } from './TransactionLock';
 import { describeTransactionLock } from '../../domain/closures';
+import { runWithPressLock } from '../../utils/pressLock';
 
 interface EditTransactionModalProps {
   visible: boolean;
@@ -135,6 +136,8 @@ const EditTransactionForm: React.FC<{
     'category' | 'subcategory' | 'payment' | 'account' | 'destination' | 'card' | null
   >(null);
   const [saving, setSaving] = useState(false);
+  // Trava síncrona: o estado `saving` sozinho deixa passar dois toques no mesmo frame
+  const saveLock = useRef(false);
   const [receiptUri, setReceiptUri] = useState<string | undefined>(
     transaction.receiptUri
   );
@@ -330,7 +333,7 @@ const EditTransactionForm: React.FC<{
     setSelectedSubcategory(cat.subcategories[0]);
   };
 
-  const handleSave = async () => {
+  const saveChanges = async () => {
     const numericAmount = cents / 100;
     if (numericAmount <= 0) {
       Alert.alert('Valor Obrigatório', 'Informe um valor válido maior que zero.');
@@ -389,6 +392,8 @@ const EditTransactionForm: React.FC<{
       setSaving(false);
     }
   };
+
+  const handleSave = () => runWithPressLock(saveLock, saveChanges);
 
   const handleDelete = () => {
     onRequestDelete?.(transaction);
@@ -831,9 +836,9 @@ const EditTransactionForm: React.FC<{
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+            style={[styles.saveBtn, (saving || cents <= 0) && { opacity: 0.6 }]}
             onPress={() => void handleSave()}
-            disabled={saving}
+            disabled={saving || cents <= 0}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={saving ? 'Salvando' : 'Salvar alterações'}
