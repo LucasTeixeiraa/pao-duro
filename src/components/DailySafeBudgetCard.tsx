@@ -27,6 +27,9 @@ export const DailySafeBudgetCard: React.FC<DailySafeBudgetCardProps> = ({
     { key: 'wants', color: colors.vault, label: `Desejos ${formatPercentage(data.wantsPct, 0)}`, flex: (data.wantsPct * spentShare) / 100 },
     { key: 'savings', color: colors.income, label: `Poupou ${formatPercentage(data.savingsPct, 0)} da renda`, flex: data.savingsPct },
   ];
+  // Só desenha as fatias com valor; o resto fica como trilho vazio (sem renda, a barra fica vazia)
+  const segments = legend.filter((item) => item.flex > 0).map((item) => ({ ...item, flex: Math.max(item.flex, 2) }));
+  const rest = Math.max(0, 100 - segments.reduce((sum, item) => sum + item.flex, 0));
 
   return (
     <View style={styles.card}>
@@ -50,9 +53,10 @@ export const DailySafeBudgetCard: React.FC<DailySafeBudgetCardProps> = ({
       </Text>
 
       <View style={styles.bar}>
-        {legend.map((item) => (
-          <View key={item.key} style={[styles.barSegment, { flex: Math.max(item.flex, 2), backgroundColor: item.color }]} />
+        {segments.map((item) => (
+          <View key={item.key} style={[styles.barSegment, { flex: item.flex, backgroundColor: item.color }]} />
         ))}
+        {rest > 0 ? <View style={[styles.barSegment, { flex: rest }]} /> : null}
       </View>
 
       <View style={styles.legend}>
@@ -110,6 +114,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: 2,
     marginTop: spacing[2],
+    backgroundColor: colors.surfaceElevated,
   },
   barSegment: {
     height: '100%',
