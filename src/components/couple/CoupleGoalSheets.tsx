@@ -43,6 +43,7 @@ export const CoupleGoalFormSheet: React.FC<CoupleGoalFormSheetProps> = ({
   onSave,
   onRequestDelete,
 }) => {
+  const { isPrivacyMode } = useFinancial();
   const [name, setName] = useState(goal?.name ?? '');
   const [cents, setCents] = useState(toCents(goal?.targetAmount ?? 0));
   const [deadline, setDeadline] = useState(formatDeadline(goal?.targetDate));
@@ -77,7 +78,12 @@ export const CoupleGoalFormSheet: React.FC<CoupleGoalFormSheetProps> = ({
     >
       <View style={sheetStyles.form}>
         <TextField label="Nome" value={name} onChangeText={setName} placeholder="Ex.: Viagem, Reserva da casa" maxLength={40} />
-        <MoneyField label="Valor alvo" cents={cents} onChangeCents={setCents} />
+        <MoneyField
+          label="Valor alvo"
+          cents={cents}
+          onChangeCents={setCents}
+          concealed={isPrivacyMode && !!goal}
+        />
         <TextField
           label="Prazo (opcional)"
           hint="Mês e ano. Com prazo, mostramos quanto cada um precisa guardar por mês."

@@ -23,7 +23,9 @@ interface VaultFormSheetProps {
  * inicial, rendimentos); para mover dinheiro entre conta e caixinha use Transferir.
  */
 export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, onClose }) => {
-  const { activeAccounts, addSavingsGoal, updateSavingsGoal } = useFinancial();
+  const { activeAccounts, addSavingsGoal, updateSavingsGoal, isPrivacyMode } = useFinancial();
+  // Editando com o Modo Privacidade: valores ficam mascarados até o toque
+  const concealed = isPrivacyMode && !!vault;
   const [name, setName] = useState(vault?.name ?? '');
   const [targetCents, setTargetCents] = useState(toCents(vault?.targetAmount ?? 0));
   const [savedCents, setSavedCents] = useState(toCents(vault?.currentAmount ?? 0));
@@ -90,6 +92,7 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             hint="Quanto você quer juntar. Deixe zerado para guardar sem meta."
             cents={targetCents}
             onChangeCents={setTargetCents}
+            concealed={concealed}
           />
           <MoneyField
             label="Já guardado"
@@ -100,6 +103,7 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             }
             cents={savedCents}
             onChangeCents={setSavedCents}
+            concealed={concealed}
           />
           <AccountChips
             label="Conta vinculada"
