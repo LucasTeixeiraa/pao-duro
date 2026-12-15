@@ -1,4 +1,5 @@
 import { FixedExpense, RecurrenceType, Transaction } from '../types';
+import { fromCents, toCents } from './currencyMath';
 
 /**
  * Datas de vencimento das despesas fixas pela frequência real.
@@ -226,9 +227,9 @@ export function getPendingFixedTotalInMonth(
   const to = dueDateInMonth(monthKey, 31);
   let cents = 0;
   for (const fe of fixedExpenses) {
-    cents += getPendingDueDates(fe, from, to, launched).length * Math.round(fe.amount * 100);
+    cents += getPendingDueDates(fe, from, to, launched).length * toCents(fe.amount);
   }
-  return cents / 100;
+  return fromCents(cents);
 }
 
 /** Próximo vencimento depois de `after` ("YYYY-MM-DD"), olhando até ~2 anos à frente. */

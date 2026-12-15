@@ -34,6 +34,7 @@ import { TagSelector } from '../TagSelector';
 import { LockedFields, TransactionLockBanner } from './TransactionLock';
 import { describeTransactionLock } from '../../domain/closures';
 import { runWithPressLock } from '../../utils/pressLock';
+import { fromCents } from '../../utils/currencyMath';
 
 interface EditTransactionModalProps {
   visible: boolean;
@@ -334,7 +335,7 @@ const EditTransactionForm: React.FC<{
   };
 
   const saveChanges = async () => {
-    const numericAmount = cents / 100;
+    const numericAmount = fromCents(cents);
     if (numericAmount <= 0) {
       Alert.alert('Valor Obrigatório', 'Informe um valor válido maior que zero.');
       hiddenInputRef.current?.focus();

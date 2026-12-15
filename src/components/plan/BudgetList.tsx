@@ -1,10 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { CategoryBudgetInfo } from '../../types';
+import { Category, CategoryBudgetInfo } from '../../types';
 import { formatCurrency, formatPercentage, maskValue } from '../../utils/formatters';
 import { Card, EmptyState, MoneyText, ProgressBar } from '../ui';
 
@@ -12,10 +12,12 @@ interface BudgetListProps {
   budgets: CategoryBudgetInfo[];
   isPrivacyMode: boolean;
   onDefine: () => void;
+  /** Toque num teto: abre a edição */
+  onEdit: (category: Category) => void;
 }
 
 /** Tetos de gasto por categoria no mês: quanto já foi e quanto resta. */
-export const BudgetList: React.FC<BudgetListProps> = ({ budgets, isPrivacyMode, onDefine }) => {
+export const BudgetList: React.FC<BudgetListProps> = ({ budgets, isPrivacyMode, onDefine, onEdit }) => {
   const money = (value: number) => maskValue(formatCurrency(value), isPrivacyMode);
 
   if (budgets.length === 0) {
@@ -45,11 +47,14 @@ export const BudgetList: React.FC<BudgetListProps> = ({ budgets, isPrivacyMode, 
               ? colors.warning
               : colors.primary;
         return (
-          <View
+          <TouchableOpacity
             key={category.id}
             style={[styles.row, index > 0 && styles.rowDivider]}
-            accessible
+            onPress={() => onEdit(category)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
             accessibilityLabel={`${category.name}: ${money(spent)} de ${money(limit)}, ${formatPercentage(usagePercent, 2)}`}
+            accessibilityHint="Toque para editar o teto"
           >
             <View style={styles.header}>
               <View style={[styles.icon, { backgroundColor: withAlpha(category.color, 0.16) }]}>
@@ -69,7 +74,12 @@ export const BudgetList: React.FC<BudgetListProps> = ({ budgets, isPrivacyMode, 
                 </Text>
               </Text>
             </View>
-            <ProgressBar progress={Math.min(100, usagePercent)} color={barColor} height={6} />
+            <ProgressBar
+              progress={Math.min(100, usagePercent)}
+              color={barColor}
+              trackColor={withAlpha(barColor, 0.18)}
+              height={6}
+            />
             <View style={styles.footer}>
               <Text style={[styles.caption, over && { color: colors.expense }]}>
                 {over ? (
@@ -86,7 +96,7 @@ export const BudgetList: React.FC<BudgetListProps> = ({ budgets, isPrivacyMode, 
                 {formatPercentage(usagePercent, 2)}
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
         );
       })}
     </Card>

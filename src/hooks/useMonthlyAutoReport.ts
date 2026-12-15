@@ -19,7 +19,7 @@ export function useMonthlyAutoReport(): void {
     runMonthlyReportIfDue(db)
       .then((result) => {
         if (result.status === 'done') {
-          console.log(`[Relatório] ${result.fileName} enviado ao Google Drive.`);
+          if (__DEV__) console.log(`[Relatório] ${result.fileName} enviado ao Google Drive.`);
         }
       })
       .catch((err) => console.warn('[Relatório] Envio automático falhou; tenta na próxima abertura:', err));

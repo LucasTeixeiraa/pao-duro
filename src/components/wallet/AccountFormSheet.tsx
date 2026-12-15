@@ -6,6 +6,7 @@ import { swatches } from '../../theme/colors';
 import { Account, AccountType } from '../../types';
 import { Button, Chip, ColorSwatches, Field, ModalSheet, MoneyField, TextField } from '../ui';
 import { errorMessage, sheetStyles } from './sheetStyles';
+import { fromCents } from '../../utils/currencyMath';
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   checking: 'Conta corrente',
@@ -59,7 +60,7 @@ export const AccountFormSheet: React.FC<AccountFormSheetProps> = ({
         await addAccount({
           name: name.trim(),
           type,
-          balance: balanceCents / 100,
+          balance: fromCents(balanceCents),
           color,
           icon: accountTypeIcon(type),
           isFavorite: false,

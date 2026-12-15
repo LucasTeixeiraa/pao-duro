@@ -5,7 +5,7 @@ import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { Button, ModalSheet, MoneyField, MoneyText } from '../ui';
 import { errorMessage, sheetStyles } from '../wallet/sheetStyles';
 
@@ -39,12 +39,12 @@ export const IncomeSheet: React.FC<IncomeSheetProps> = ({ visible, monthKey, par
     setSaving(true);
     try {
       const nextPartnerIncome = partnerTouched
-        ? partnerCents / 100
+        ? fromCents(partnerCents)
         : (settlement?.partnerIncome ?? 0);
       const nextMyOverride = automatic
         ? null
         : myTouched
-          ? (myCents <= 0 ? null : myCents / 100)
+          ? (myCents <= 0 ? null : fromCents(myCents))
           : (settlement?.myOverrideIncome ?? null);
       await updateCoupleSettlement(monthKey, {
         partnerIncome: nextPartnerIncome,

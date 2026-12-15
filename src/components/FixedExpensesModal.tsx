@@ -20,6 +20,7 @@ import { formatCentsToBRL } from '../utils/formatters';
 import { runWithPressLock } from '../utils/pressLock';
 import { getDueLabel, getRecurrenceLabel } from '../utils/recurrence';
 import { RecurrencePicker } from './launch/RecurrencePicker';
+import { fromCents } from '../utils/currencyMath';
 
 interface FixedExpensesModalProps {
   visible: boolean;
@@ -70,7 +71,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
 
     const updated: FixedExpense = {
       ...editingExpense,
-      amount: editAmountCents / 100,
+      amount: fromCents(editAmountCents),
       dueDay: editDueDay,
       recurrence: editRecurrence,
       customIntervalMonths: editRecurrence === 'personalizada' ? editCustomInterval : undefined,

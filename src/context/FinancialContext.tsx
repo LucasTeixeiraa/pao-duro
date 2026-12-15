@@ -529,7 +529,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         );
         return {
           ...pme,
-          color: matched?.color || '#6366F1',
+          color: matched?.color || colors.categories.housing,
           icon: matched?.icon || 'card-outline',
         };
       });
@@ -835,7 +835,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
               title: `${catExp.name} acima da média`,
               message: `Você já gastou +${Math.round(ratio * 100)}% em ${catExp.name} comparado à sua média dos últimos 3 meses.`,
               icon: 'trending-up',
-              color: '#F59E0B',
+              color: colors.warning,
             });
             break;
           }
@@ -850,7 +850,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         title: 'Ritmo de poupança saudável',
         message: `Sua taxa de economia no período está em ${dailySpendingTrend.savingsRate.toFixed(1)}%.`,
         icon: 'sparkles',
-        color: '#10B981',
+        color: colors.primary,
       });
     }
 

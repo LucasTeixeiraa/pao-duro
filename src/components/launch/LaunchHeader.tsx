@@ -10,8 +10,13 @@ import {
 } from '../../utils/formatters';
 import { AppLogo, IconButton, MoneyText, ScreenHeader, Skeleton } from '../ui';
 
-/** Cabeçalho da tela Lançar: marca, atalhos (câmera e privacidade) e o resumo do mês corrente. */
-export const LaunchHeader: React.FC = () => {
+interface LaunchHeaderProps {
+  /** Esconde o resumo do mês (ex.: com o teclado aberto) */
+  compact?: boolean;
+}
+
+/** Cabeçalho da tela Lançar: marca, privacidade e o resumo do mês corrente. */
+export const LaunchHeader: React.FC<LaunchHeaderProps> = ({ compact = false }) => {
   const { currentMonthSummary, isLoading, isPrivacyMode, togglePrivacyMode } = useFinancial();
 
   return (
@@ -24,14 +29,13 @@ export const LaunchHeader: React.FC = () => {
         right={
           <IconButton
             icon={isPrivacyMode ? 'eye-off-outline' : 'eye-outline'}
-            variant="ghost"
-            color={isPrivacyMode ? colors.primary : colors.textPrimary}
+            color={isPrivacyMode ? colors.primary : colors.textSecondary}
             onPress={() => void togglePrivacyMode()}
             accessibilityLabel={isPrivacyMode ? 'Mostrar valores' : 'Ocultar valores'}
           />
         }
       />
-      {isLoading ? (
+      {compact ? null : isLoading ? (
         <View style={styles.strip}>
           <Skeleton width={150} height={14} />
           <Skeleton width={150} height={14} />

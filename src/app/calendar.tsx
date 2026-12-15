@@ -6,13 +6,13 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { MonthSelector } from '../components/MonthSelector';
 import { CalendarDayDetails } from '../components/calendar/CalendarDayDetails';
 import { ScreenContainer } from '../components/ScreenContainer';
+import { ScreenHeader } from '../components/ui';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
-import { layout } from '../theme/spacing';
+import { layout, spacing } from '../theme/spacing';
 
 const weekDayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -45,25 +45,9 @@ export default function FinancialCalendarScreen() {
 
   return (
     <ScreenContainer>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backButton}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Calendário Financeiro</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title="Calendário" subtitle="Contas e faturas do mês" onBack={() => router.back()} style={styles.header} />
 
-      {/* Seletor de Mês */}
-      <MonthSelector
-        currentMonthKey={selectedMonth}
-        onMonthChange={setSelectedMonth}
-      />
+      <MonthSelector currentMonthKey={selectedMonth} onMonthChange={setSelectedMonth} style={styles.monthSelector} />
 
       {/* Grid do Calendário */}
       <View style={styles.calendarCard}>
@@ -151,26 +135,10 @@ export default function FinancialCalendarScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    paddingTop: 8,
+    paddingHorizontal: 0,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
+  monthSelector: {
+    marginBottom: spacing[8],
   },
   calendarCard: {
     backgroundColor: colors.surface,

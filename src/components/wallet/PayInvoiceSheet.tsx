@@ -5,7 +5,7 @@ import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { CreditCard } from '../../types';
 import { InvoiceInfo, formatDayMonth } from '../../utils/billing';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCurrency, formatDateOnlyBR, getTodayDateString, maskValue } from '../../utils/formatters';
 import { DateTimePickerModal } from '../DateTimePickerModal';
 import { Button, Card, FieldRow, ModalSheet, MoneyField, TextField } from '../ui';
@@ -40,7 +40,7 @@ export const PayInvoiceSheet: React.FC<PayInvoiceSheetProps> = ({ visible, targe
   const [saving, setSaving] = useState(false);
 
   const account = activeAccounts.find((a) => a.id === accountId);
-  const amount = cents / 100;
+  const amount = fromCents(cents);
   const shortfall = account ? amount - account.balance : 0;
 
   const handleConfirm = async () => {

@@ -9,6 +9,7 @@ import { Account } from '../../types';
 import { formatCentsToBRL, maskValue } from '../../utils/formatters';
 import { Button, ModalSheet, MoneyField } from '../ui';
 import { errorMessage, sheetStyles } from './sheetStyles';
+import { fromCents } from '../../utils/currencyMath';
 
 interface OpeningBalanceSheetProps {
   visible: boolean;
@@ -39,7 +40,7 @@ export const OpeningBalanceSheet: React.FC<OpeningBalanceSheetProps> = ({
     try {
       // Um ajuste por conta, em sequência (cada um abre a própria transação no banco)
       for (const account of filled) {
-        await adjustAccountBalance(account.id, centsById[account.id] / 100, 'Saldo inicial', true);
+        await adjustAccountBalance(account.id, fromCents(centsById[account.id]), 'Saldo inicial', true);
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onDone();

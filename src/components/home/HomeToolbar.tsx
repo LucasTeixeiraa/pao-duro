@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
@@ -84,8 +84,6 @@ export const HomeQuickActions: React.FC = () => {
     <>
       <IconButton
         icon="ellipsis-horizontal"
-        style={styles.compact}
-        hitSlop={6}
         color={colors.textSecondary}
         loading={isExporting}
         onPress={() => setMenuVisible(true)}
@@ -136,13 +134,3 @@ export const HomeQuickActions: React.FC = () => {
     </>
   );
 };
-
-const COMPACT = 36;
-
-const styles = StyleSheet.create({
-  compact: {
-    width: COMPACT,
-    height: COMPACT,
-    borderRadius: COMPACT / 2,
-  },
-});

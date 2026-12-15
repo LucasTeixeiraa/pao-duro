@@ -15,6 +15,7 @@ import {
   getTodayDateString,
 } from '../utils/formatters';
 import { DateTimePickerModal } from './DateTimePickerModal';
+import { PeriodStepper } from './MonthSelector';
 import { ModalSheet } from './ui/ModalSheet';
 
 interface DashboardPeriodFilterProps {
@@ -126,62 +127,16 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      {/* Barra Principal do Período Selecionado */}
-      <View style={styles.barContainer}>
-        <TouchableOpacity
-          style={styles.arrowBtn}
-          onPress={() =>
-            isMonthNavigation
-              ? handleStepMonth(-1)
-              : handleOpenModal('month_year')
-          }
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Período anterior"
-        >
-          <Ionicons name="chevron-back" size={18} color={colors.textPrimary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.centerPill}
-          onPress={() =>
-            handleOpenModal(
-              period.preset === 'custom' ? 'custom_range' : 'month_year'
-            )
-          }
-          hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
-          activeOpacity={0.75}
-          accessibilityRole="button"
-          accessibilityLabel={`Filtro temporal ativo: ${period.label}`}
-        >
-          <Ionicons
-            name="calendar-outline"
-            size={15}
-            color={colors.primaryLight}
-          />
-          <Text style={styles.periodLabel} numberOfLines={1}>
-            {period.label}
-          </Text>
-          <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.arrowBtn}
-          onPress={() =>
-            isMonthNavigation
-              ? handleStepMonth(1)
-              : handleOpenModal('month_year')
-          }
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Próximo período"
-        >
-          <Ionicons name="chevron-forward" size={18} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
-
+      {/* Barra principal: o seletor de período único do app */}
+      <PeriodStepper
+        label={period.label}
+        onPrev={() => (isMonthNavigation ? handleStepMonth(-1) : handleOpenModal('month_year'))}
+        onNext={() => (isMonthNavigation ? handleStepMonth(1) : handleOpenModal('month_year'))}
+        onPressLabel={() => handleOpenModal(period.preset === 'custom' ? 'custom_range' : 'month_year')}
+        prevLabel="Período anterior"
+        nextLabel="Próximo período"
+        labelAccessibility={`Período: ${period.label}. Toque para escolher`}
+      />
 
       {/* Modal Completo: Seletor Rápido Mês/Ano + Intervalo Personalizado */}
       <ModalSheet
@@ -406,42 +361,6 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
 const styles = StyleSheet.create({
   wrapper: {
     marginBottom: 14,
-  },
-  barContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  arrowBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  centerPill: {
-    flex: 1,
-    marginHorizontal: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  periodLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    flexShrink: 1,
   },
   presetsGrid: {
     flexDirection: 'row',

@@ -6,7 +6,7 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { CoupleGoal } from '../../types';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { useFinancial } from '../../context/FinancialContext';
 import { formatCentsToBRL, formatCurrency, maskValue } from '../../utils/formatters';
 import { Button, ColorSwatches, ModalSheet, MoneyField, SegmentedControl, TextField } from '../ui';
@@ -58,7 +58,7 @@ export const CoupleGoalFormSheet: React.FC<CoupleGoalFormSheetProps> = ({
     }
     setSaving(true);
     try {
-      await onSave({ name, targetAmount: cents / 100, targetDate, color });
+      await onSave({ name, targetAmount: fromCents(cents), targetDate, color });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onClose();
     } catch (err) {
@@ -151,7 +151,7 @@ export const CoupleGoalContributionSheet: React.FC<CoupleGoalContributionSheetPr
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onContribute((mode === 'in' ? cents : -cents) / 100);
+      await onContribute(fromCents(mode === 'in' ? cents : -cents));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onClose();
     } catch (err) {

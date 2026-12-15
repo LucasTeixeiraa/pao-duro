@@ -4,6 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { CoupleSection, CoupleView } from '../../components/couple/CoupleSection';
 import { CoupleSyncPairingModal } from '../../components/couple/CoupleSyncPairingModal';
+import { MonthSelector } from '../../components/MonthSelector';
+import { BudgetLimitSheet } from '../../components/plan/BudgetLimitSheet';
 import { BudgetList } from '../../components/plan/BudgetList';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
@@ -26,7 +28,7 @@ import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { SavingsGoal } from '../../types';
+import { Category, SavingsGoal } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCurrency, getCurrentMonthKey, maskValue } from '../../utils/formatters';
 
@@ -50,6 +52,7 @@ export default function PlanScreen() {
     refreshSharedAccountStatus,
     reloadAllData,
     isPrivacyMode,
+    setSelectedMonth,
   } = useFinancial();
   const tabBarClearance = useTabBarClearance();
   // Ex.: card do casal no Início → /goals?tab=couple&view=settlement&at=<agora>
@@ -65,6 +68,7 @@ export default function PlanScreen() {
     params.view === 'settlement' || params.view === 'summary' ? params.view : undefined;
   const vaultSheet = useSheet<SavingsGoal>();
   const transferSheet = useSheet<TransferPreset>();
+  const budgetSheet = useSheet<Category>();
   const [goalToDelete, setGoalToDelete] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [pairingVisible, setPairingVisible] = useState(false);
@@ -119,7 +123,8 @@ export default function PlanScreen() {
         />
       }
     >
-      <TopHudHeader style={styles.hud} />
+      <TopHudHeader title="Planejar" subtitle="Tetos, metas e a dois" />
+      <MonthSelector currentMonthKey={monthKey} onMonthChange={setSelectedMonth} />
 
       {isSharedAccountActive ? (
         <SegmentedControl options={TABS} value={activeTab} onChange={setTab} accessibilityLabel="Seções do Planejar" />
@@ -141,6 +146,7 @@ export default function PlanScreen() {
               budgets={categoryBudgets}
               isPrivacyMode={isPrivacyMode}
               onDefine={() => router.push('/categories')}
+              onEdit={(category) => budgetSheet.open(category)}
             />
           </View>
 
@@ -205,6 +211,13 @@ export default function PlanScreen() {
         </>
       )}
 
+      <BudgetLimitSheet
+        key={`budget-${budgetSheet.sheetKey}`}
+        visible={budgetSheet.visible}
+        category={budgetSheet.payload}
+        onClose={budgetSheet.close}
+        onMoreOptions={() => router.push('/categories')}
+      />
       <VaultFormSheet
         key={`vault-${vaultSheet.sheetKey}`}
         visible={vaultSheet.visible}
@@ -249,9 +262,6 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: 0,
     gap: layout.cardGap,
-  },
-  hud: {
-    paddingHorizontal: 0,
   },
   section: {
     gap: spacing[4],

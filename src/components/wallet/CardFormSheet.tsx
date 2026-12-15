@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { swatches } from '../../theme/colors';
 import { CreditCard } from '../../types';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { Button, ColorSwatches, ModalSheet, MoneyField, TextField } from '../ui';
 import { AccountChips } from './AccountChips';
 import { errorMessage, sheetStyles } from './sheetStyles';
@@ -44,7 +44,7 @@ export const CardFormSheet: React.FC<CardFormSheetProps> = ({ visible, card, onC
     const fields = {
       name: name.trim(),
       lastDigits: lastDigits.trim() || undefined,
-      limit: limitCents / 100,
+      limit: fromCents(limitCents),
       closingDay: clampDay(closingDay, 25),
       dueDay: clampDay(dueDay, 5),
       color,

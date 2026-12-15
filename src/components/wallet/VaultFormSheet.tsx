@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors, swatches } from '../../theme/colors';
 import { SavingsGoal } from '../../types';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatDateOnlyBR } from '../../utils/formatters';
 import { DateTimePickerModal } from '../DateTimePickerModal';
 import { Button, Card, ColorSwatches, FieldRow, ModalSheet, MoneyField, TextField } from '../ui';
@@ -43,8 +43,8 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
       Alert.alert('Falta o nome', 'Dê um nome para a caixinha (ex.: Reserva, Viagem).');
       return;
     }
-    const target = targetCents / 100;
-    const saved = savedCents / 100;
+    const target = fromCents(targetCents);
+    const saved = fromCents(savedCents);
     const fields = {
       name: name.trim(),
       targetAmount: target,

@@ -6,7 +6,7 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { Account } from '../../types';
-import { toCents } from '../../utils/currencyMath';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCentsToBRL } from '../../utils/formatters';
 import { Button, ModalSheet, MoneyField, TextField } from '../ui';
 import { errorMessage, sheetStyles } from './sheetStyles';
@@ -35,7 +35,7 @@ export const AdjustBalanceSheet: React.FC<AdjustBalanceSheetProps> = ({ visible,
     if (!account) return;
     setSaving(true);
     try {
-      await adjustAccountBalance(account.id, cents / 100, note.trim() || undefined, createTx);
+      await adjustAccountBalance(account.id, fromCents(cents), note.trim() || undefined, createTx);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onClose();
     } catch (err) {

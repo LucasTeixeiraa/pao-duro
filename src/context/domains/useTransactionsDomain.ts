@@ -20,6 +20,7 @@ import {
 } from '../../types';
 import { ParsedBankTransaction } from '../../utils/bankStatementParser';
 import { addMonthsToDateString } from '../../utils/formatters';
+import { fromCents } from '../../utils/currencyMath';
 
 const deleteLocalReceipt = (uri?: string) => {
   if (!uri) return;
@@ -162,7 +163,7 @@ export function useTransactionsDomain(
         itemsToInsert.push({
           ...baseData,
           title: `${baseData.title} (${i + 1}/${count})`,
-          amount: thisCents / 100,
+          amount: fromCents(thisCents),
           date: installmentDate,
           installmentGroupId: groupId,
           installmentNumber: i + 1,

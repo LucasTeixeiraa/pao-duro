@@ -13,7 +13,7 @@ import {
 } from '../types';
 import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/splitRules';
 import { isCreditMethodName as isCreditName } from '../utils/billing';
-import { roundTo2Decimals, toCents } from '../utils/currencyMath';
+import { fromCents, roundTo2Decimals, toCents } from '../utils/currencyMath';
 import { formatCentsToBRL, getTodayDateTimeString, maskValue, monthKeyOfDate } from '../utils/formatters';
 
 export type TransferKind = 'bank_to_bank' | 'bank_to_vault' | 'vault_to_bank';
@@ -359,7 +359,7 @@ export function useLaunchForm() {
 
   /** Salva o lançamento. Devolve a mensagem de sucesso ou lança um Error com texto para o usuário. */
   const save = useCallback(async (): Promise<string> => {
-    const amount = cents / 100;
+    const amount = fromCents(cents);
     // Toast de sucesso respeita o modo privacidade
     const amountLabel = maskValue(formatCentsToBRL(cents), isPrivacyMode);
     if (amount <= 0) throw new Error('Informe um valor maior que zero.');

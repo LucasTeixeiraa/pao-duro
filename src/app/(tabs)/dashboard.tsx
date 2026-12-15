@@ -151,7 +151,7 @@ export default function HomeScreen() {
         />
       }
     >
-      <TopHudHeader style={styles.hud} showMonthPill={false} actions={<HomeQuickActions />} />
+      <TopHudHeader title="Início" actions={<HomeQuickActions />} />
       <HomeToolbar />
       <InboxHomeNotice />
 
@@ -174,7 +174,7 @@ export default function HomeScreen() {
           />
 
           <View style={styles.row}>
-            <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} variant="compact" />
+            <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
           </View>
 
           <MonthCloseCard />
@@ -289,9 +289,6 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: 0,
     gap: layout.cardGap,
-  },
-  hud: {
-    paddingHorizontal: 0,
   },
   row: {
     flexDirection: 'row',
