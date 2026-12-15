@@ -63,9 +63,13 @@ interface ImportBatchSectionProps {
   totalAmount: number;
   category?: { name: string; icon: string; color: string };
   paymentMethod?: { name: string; icon: string; color: string };
+  /** Cartão do extrato (null = extrato de conta). Só aparece se houver cartões. */
+  card: { name: string; icon: string; color: string } | null;
+  showCardPicker: boolean;
   isImporting: boolean;
   onOpenCategory: () => void;
   onOpenPayment: () => void;
+  onOpenCard: () => void;
   onConfirm: () => void;
 }
 
@@ -75,9 +79,12 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
   totalAmount,
   category,
   paymentMethod,
+  card,
+  showCardPicker,
   isImporting,
   onOpenCategory,
   onOpenPayment,
+  onOpenCard,
   onConfirm,
 }) => (
   <View style={styles.section}>
@@ -104,6 +111,23 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
       onPress={onOpenPayment}
       style={{ marginBottom: 14 }}
     />
+
+    {showCardPicker && (
+      <>
+        <Text style={styles.sectionTitle}>É fatura de cartão?</Text>
+        <Text style={styles.sectionSubtitle}>
+          Compras de cartão entram na fatura e não mudam o saldo da conta.
+        </Text>
+        <PickerTrigger
+          label={card?.name || 'Não, é extrato de conta'}
+          icon={card?.icon || 'wallet-outline'}
+          iconFamily="ionicons"
+          color={card?.color}
+          onPress={onOpenCard}
+          style={{ marginBottom: 14 }}
+        />
+      </>
+    )}
 
     {/* Resumo do Lote */}
     <View style={styles.summaryBox}>

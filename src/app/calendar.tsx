@@ -12,6 +12,7 @@ import { CalendarDayDetails } from '../components/calendar/CalendarDayDetails';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
+import { layout } from '../theme/spacing';
 
 const weekDayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -96,6 +97,9 @@ export default function FinancialCalendarScreen() {
                 ]}
                 onPress={() => setSelectedDayNumber(day.dayNumber)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`Dia ${day.dayNumber}${day.items.length ? `, ${day.items.length} ${day.items.length === 1 ? 'item' : 'itens'}` : ''}`}
               >
                 <Text
                   style={[
@@ -197,11 +201,11 @@ const styles = StyleSheet.create({
   },
   dayCellBlank: {
     width: `${100 / 7}%`,
-    height: 44,
+    height: layout.touchTarget,
   },
   dayCell: {
     width: `${100 / 7}%`,
-    height: 44,
+    height: layout.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,

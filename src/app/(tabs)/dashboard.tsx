@@ -16,6 +16,7 @@ import { InsightsWidget } from '../../components/InsightsWidget';
 import { MonthlyHistoryChart } from '../../components/MonthlyHistoryChart';
 import { PaymentMethodsBreakdown } from '../../components/PaymentMethodsBreakdown';
 import { SavingsGoalsWidget } from '../../components/SavingsGoalsWidget';
+import { RepeatUndoToast } from '../../components/RepeatUndoToast';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import { TransactionActionModals } from '../../components/TransactionActionModals';
@@ -138,6 +139,7 @@ export default function HomeScreen() {
 
   return (
     <ScreenContainer
+      overlay={<RepeatUndoToast actions={actions} />}
       paddingHorizontal={layout.screenPadding}
       contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
       refreshControl={

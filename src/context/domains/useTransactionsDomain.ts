@@ -3,6 +3,11 @@ import { File } from 'expo-file-system';
 import { SQLiteDatabase } from 'expo-sqlite';
 import { AchievementRepository } from '../../db/repositories/AchievementRepository';
 import { CategoryRulesRepository } from '../../db/repositories/CategoryRulesRepository';
+import {
+  StatementImportDefaults,
+  StatementImportRepository,
+  StatementImportResult,
+} from '../../db/repositories/StatementImportRepository';
 import { TagRepository } from '../../db/repositories/TagRepository';
 import { TransactionRepository } from '../../db/repositories/TransactionRepository';
 import {
@@ -384,74 +389,17 @@ export function useTransactionsDomain(
   const importBankTransactions = useCallback(
     async (
       items: ParsedBankTransaction[],
-      categoryId: string,
-      categoryName: string,
-      categoryIcon: string,
-      categoryColor: string,
-      paymentMethodId?: string,
-      paymentMethodName?: string,
-      creditCardId?: string
-    ): Promise<{ importedCount: number; duplicateCount: number }> => {
+      defaults: StatementImportDefaults
+    ): Promise<StatementImportResult> => {
       if (!db) throw new Error('Database não inicializado');
 
-      const existingHashes = await TransactionRepository.getAllImportHashes(db);
-      let importedCount = 0;
-      let duplicateCount = 0;
-
-      for (const item of items) {
-        // Linhas sem valor (ex.: saldo informativo do banco) não viram lançamento
-        if (!(item.amount > 0)) continue;
-        if (existingHashes.has(item.importHash)) {
-          duplicateCount++;
-          continue;
-        }
-
-        const matchedRule = await CategoryRulesRepository.match(db, item.title);
-        const resolvedCatId =
-          matchedRule?.categoryId || item.suggestedCategoryId || categoryId;
-        const resolvedCatName =
-          matchedRule?.categoryName || item.suggestedCategoryName || categoryName;
-        const resolvedSub = matchedRule?.subcategory || undefined;
-        const resolvedPmId = matchedRule?.paymentMethodId || paymentMethodId;
-        const resolvedPmName =
-          matchedRule?.paymentMethodName || paymentMethodName;
-
-        await TransactionRepository.insert(db, {
-          title: item.title,
-          description: item.rawDescription,
-          amount: item.amount,
-          date: item.date,
-          classification: item.classification,
-          categoryId: resolvedCatId,
-          categoryName: resolvedCatName,
-          categoryIcon,
-          categoryColor,
-          subcategory: resolvedSub,
-          paymentMethodId: resolvedPmId,
-          paymentMethodName: resolvedPmName,
-          creditCardId,
-          importHash: item.importHash,
-        }, { resolveAccount: false }); // extrato é histórico: não mexe no saldo atual
-
-        await CategoryRulesRepository.learn(
-          db,
-          item.title,
-          resolvedCatId,
-          resolvedCatName,
-          resolvedSub,
-          resolvedPmId,
-          resolvedPmName
-        );
-
-        existingHashes.add(item.importHash);
-        importedCount++;
-      }
+      const result = await StatementImportRepository.importBatch(db, items, defaults);
 
       await reloadTransactionsAndRules();
       await refreshAchievements();
       if (onAfterMutation) void onAfterMutation();
 
-      return { importedCount, duplicateCount };
+      return result;
     },
     [db, reloadTransactionsAndRules, refreshAchievements, onAfterMutation]
   );

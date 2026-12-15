@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -75,18 +75,22 @@ export default function SettingsScreen() {
   );
   const [isResetting, setIsResetting] = useState(false);
 
-  // Estado do backup e do pareamento (relido ao fechar as folhas que mexem neles)
+  // Estado do backup e do pareamento (relido ao fechar as folhas que mexem neles).
+  // Request-ID: uma leitura antiga que termina depois não sobrescreve a mais nova.
+  const metadataRequest = useRef(0);
   const loadMetadata = useCallback((): Promise<void> => {
     if (!db) return Promise.resolve();
+    const requestId = ++metadataRequest.current;
     return Promise.all([
       GoogleDriveService.getCloudBackupMetadata(db),
       CoupleSyncService.getSyncMetadata(db),
     ])
       .then(([cloud, sync]) => {
+        if (requestId !== metadataRequest.current) return;
         setCloudMeta(cloud);
         setSyncMeta(sync);
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => console.warn('[Ajustes] Falha ao ler o estado do backup/sync', err));
   }, [db]);
 
   useEffect(() => {

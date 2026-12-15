@@ -61,7 +61,7 @@ npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.jso
 **Telas** (`src/app/`):
 
 - Abas: Início (`dashboard`), Extrato (`transactions`), Lançar (`index`), Carteira (`cards`) e Planejar (`goals`).
-- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês, regras de divisão, conquistas e scanner.
+- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês, regras de divisão e conquistas.
 
 **Serviços** (`src/services/`):
 

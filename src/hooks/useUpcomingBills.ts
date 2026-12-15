@@ -7,6 +7,8 @@ import { getLaunchedFixedDates, getPendingDueDates, getRecurrenceLabel } from '.
 export interface UpcomingBill {
   id: string;
   kind: 'fixed' | 'invoice';
+  /** Só nas contas fixas: permite lançar direto da lista */
+  fixedExpenseId?: string;
   title: string;
   subtitle: string;
   amount: number;
@@ -44,6 +46,7 @@ export function useUpcomingBills(horizonDays = 30): UpcomingBill[] {
         bills.push({
           id: `fixed-${fe.id}-${dueDate}`,
           kind: 'fixed',
+          fixedExpenseId: fe.id,
           title: fe.title,
           subtitle: `${fe.categoryName} · ${getRecurrenceLabel(fe)}`,
           amount: fe.amount,

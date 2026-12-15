@@ -41,8 +41,14 @@ export type { IconButtonProps } from './IconButton';
 export { FieldRow } from './FieldRow';
 export type { FieldRowProps } from './FieldRow';
 
-export { Field, TextField, MoneyField, ColorSwatches } from './FormFields';
-export type { FieldProps, TextFieldProps, MoneyFieldProps, ColorSwatchesProps } from './FormFields';
+export { Field, TextField, MoneyField, ColorSwatches, ConcealedMoneyButton } from './FormFields';
+export type {
+  FieldProps,
+  TextFieldProps,
+  MoneyFieldProps,
+  ColorSwatchesProps,
+  ConcealedMoneyButtonProps,
+} from './FormFields';
 
 // Nome antigo do logo — remover quando as telas migrarem para AppLogo
 

@@ -32,7 +32,7 @@ export function useCoupleGoals() {
       .then((list) => {
         if (alive) setGoals(list);
       })
-      .catch(() => undefined);
+      .catch((err) => console.warn('[Metas do casal] Falha ao ler as metas', err));
     return () => {
       alive = false;
     };

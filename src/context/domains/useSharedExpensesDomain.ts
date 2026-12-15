@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { SQLiteDatabase } from 'expo-sqlite';
 import { isCoupleLinked } from '../../db/coupleLink';
 import { ClosureRepository } from '../../db/repositories/ClosureRepository';
@@ -25,6 +25,8 @@ export function useSharedExpensesDomain(
   onAfterMutation?: () => void | Promise<void>
 ) {
   const [sharedSummary, setSharedSummary] = useState<SharedExpenseSummary | null>(null);
+  // Guarda de request-ID: trocar de mês rápido não deixa um resumo antigo sobrescrever o novo
+  const summaryRequest = useRef(0);
   const [dashboardCostMode, setDashboardCostMode] = useState<'cash' | 'real_cost'>('cash');
   // Conta compartilhada ativa = dois apps pareados. Sem ela, não existe rateio.
   const [isSharedAccountActive, setIsSharedAccountActive] = useState(false);
@@ -78,11 +80,12 @@ export function useSharedExpensesDomain(
       if (!db) {
         throw new Error('Database not ready');
       }
+      const requestId = ++summaryRequest.current;
       const [summary] = await Promise.all([
         SharedExpenseRepository.getSharedSummary(db, targetMonth),
         refreshSharedAccountStatus(),
       ]);
-      setSharedSummary(summary);
+      if (requestId === summaryRequest.current) setSharedSummary(summary);
       return summary;
     },
     [db, getActiveMonthKey, refreshSharedAccountStatus]

@@ -9,11 +9,11 @@ import { colors } from '../theme/colors';
 interface QuickLaunchSheetProps {
   visible: boolean;
   onClose: () => void;
-  onSelectAction?: (action: 'despesa' | 'receita' | 'transferencia' | 'comprovante') => void;
+  onSelectAction?: (action: 'despesa' | 'receita' | 'transferencia') => void;
 }
 
 interface QuickActionItem {
-  id: 'despesa' | 'receita' | 'transferencia' | 'comprovante';
+  id: 'despesa' | 'receita' | 'transferencia';
   title: string;
   subtitle: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
@@ -46,14 +46,6 @@ const QUICK_ACTIONS: QuickActionItem[] = [
     color: colors.secondary,
     bgTint: colors.secondarySoft,
   },
-  {
-    id: 'comprovante',
-    title: 'Ler Comprovante',
-    subtitle: 'Fotografar nota ou cupom fiscal',
-    icon: 'camera',
-    color: colors.couple,
-    bgTint: colors.coupleSoft,
-  },
 ];
 
 const LAUNCH_MODE = {
@@ -83,11 +75,7 @@ export const QuickLaunchSheet: React.FC<QuickLaunchSheetProps> = ({
       return;
     }
 
-    if (item.id === 'comprovante') {
-      router.push('/scanner');
-    } else {
-      router.push({ pathname: '/(tabs)', params: launchParams(item.id) });
-    }
+    router.push({ pathname: '/(tabs)', params: launchParams(item.id) });
   };
 
   return (

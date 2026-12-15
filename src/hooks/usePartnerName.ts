@@ -13,7 +13,7 @@ export function usePartnerName(): string {
       .then((value) => {
         if (alive) setName(value);
       })
-      .catch(() => undefined);
+      .catch((err) => console.warn('[Casal] Falha ao ler o nome do parceiro', err));
     return () => {
       alive = false;
     };

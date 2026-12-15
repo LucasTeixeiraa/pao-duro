@@ -262,6 +262,9 @@ export const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                         },
                       ]}
                       onPress={() => setNewIcon(ic)}
+                      hitSlop={SWATCH_HIT_SLOP}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: newIcon === ic }}
                     >
                       <Ionicons
                         name={ic as keyof typeof Ionicons.glyphMap}
@@ -279,7 +282,7 @@ export const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.colorPickerRow}
                 >
-                  {PM_COLORS.map((c) => (
+                  {PM_COLORS.map((c, i) => (
                     <TouchableOpacity
                       key={c}
                       style={[
@@ -288,6 +291,10 @@ export const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                         newColor === c && styles.colorChoiceActive,
                       ]}
                       onPress={() => setNewColor(c)}
+                      hitSlop={SWATCH_HIT_SLOP}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Cor ${i + 1}`}
+                      accessibilityState={{ selected: newColor === c }}
                     >
                       {newColor === c && (
                         <Ionicons name="checkmark" size={14} color={colors.onAccent} />
@@ -335,6 +342,9 @@ export const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
     </Modal>
   );
 };
+
+// 40dp + 4dp de cada lado = 48dp, sem sobrepor o vizinho (gap de 8)
+const SWATCH_HIT_SLOP = 4;
 
 const styles = StyleSheet.create({
   backdrop: {
@@ -500,11 +510,14 @@ const styles = StyleSheet.create({
   iconPickerRow: {
     flexDirection: 'row',
     gap: 8,
+    // Folga para o hitSlop: fora dos limites do pai o toque não chega no Android
+    paddingTop: SWATCH_HIT_SLOP,
+    paddingHorizontal: SWATCH_HIT_SLOP,
     paddingBottom: 10,
   },
   iconChoice: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -515,12 +528,14 @@ const styles = StyleSheet.create({
   colorPickerRow: {
     flexDirection: 'row',
     gap: 8,
+    paddingTop: SWATCH_HIT_SLOP,
+    paddingHorizontal: SWATCH_HIT_SLOP,
     paddingBottom: 12,
   },
   colorChoice: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,10 +5,13 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuickLaunchSheet } from '../../components/QuickLaunchSheet';
+import { FixedLaunchHost } from '../../components/launch/FixedLaunchSheet';
 import { OpeningBalanceSheet } from '../../components/wallet/OpeningBalanceSheet';
 import { useForecastAlert } from '../../hooks/useForecastAlert';
 import { useMonthlyAutoReport } from '../../hooks/useMonthlyAutoReport';
 import { useOpeningBalancePrompt } from '../../hooks/useOpeningBalancePrompt';
+import { useReminderResponses } from '../../hooks/useReminderResponses';
+import { useReminderSync } from '../../hooks/useReminderSync';
 import { colors } from '../../theme/colors';
 import { elevation, layout, radius } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -38,6 +41,9 @@ export default function TabLayout() {
   // Aviso da previsão de fim de mês e relatório mensal automático no Drive
   useForecastAlert();
   useMonthlyAutoReport();
+  // Avisos de contas fixas e faturas sempre agendados; tocar no aviso lança a conta
+  useReminderSync();
+  useReminderResponses();
 
   return (
     <View style={styles.root}>
@@ -124,6 +130,7 @@ export default function TabLayout() {
         accounts={openingBalance.accounts}
         onDone={openingBalance.finish}
       />
+      <FixedLaunchHost />
     </View>
   );
 }

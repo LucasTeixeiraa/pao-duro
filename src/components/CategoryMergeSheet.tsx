@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, maskValue } from '../utils/formatters';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -44,7 +44,8 @@ function findSimilarPairs(categories: Category[]): [Category, Category][] {
  * da origem passam para o destino; a origem fica inativa.
  */
 export const CategoryMergeSheet: React.FC<CategoryMergeSheetProps> = ({ visible, onClose }) => {
-  const { categories, mergeCategories, countCategoryTransactions } = useFinancial();
+  const { categories, mergeCategories, countCategoryTransactions, isPrivacyMode } =
+    useFinancial();
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ count: number } | null>(null);
@@ -158,7 +159,7 @@ export const CategoryMergeSheet: React.FC<CategoryMergeSheetProps> = ({ visible,
         description={`${confirm?.count ?? 0} lançamento(s), as despesas fixas, as regras e as subcategorias passam para "${target?.name ?? ''}". "${source?.name ?? ''}" fica inativa.${
           // Mesma regra do repositório: destino sem teto herda o teto da origem
           source?.budgetLimit != null && target?.budgetLimit == null
-            ? ` O teto de ${formatCurrency(source.budgetLimit)} de "${source.name}" passa a valer para "${target?.name ?? ''}".`
+            ? ` O teto de ${maskValue(formatCurrency(source.budgetLimit), isPrivacyMode)} de "${source.name}" passa a valer para "${target?.name ?? ''}".`
             : ''
         } Não dá para desfazer automaticamente.`}
         confirmLabel="Mesclar"

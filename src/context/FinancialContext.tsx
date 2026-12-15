@@ -19,6 +19,10 @@ import { resetDatabaseToDefaults } from '../db/reset';
 import { projectEndBalanceForSplitView } from '../domain/projection';
 import { SharedExpenseRepository } from '../db/repositories/SharedExpenseRepository';
 import type { SplitRuleInput } from '../db/repositories/SplitRuleRepository';
+import type {
+  StatementImportDefaults,
+  StatementImportResult,
+} from '../db/repositories/StatementImportRepository';
 import type { CoupleSplitRule } from '../domain/splitRules';
 import type {
   Closure,
@@ -250,14 +254,8 @@ export interface FinancialContextData {
 
   importBankTransactions: (
     items: ParsedBankTransaction[],
-    categoryId: string,
-    categoryName: string,
-    categoryIcon: string,
-    categoryColor: string,
-    paymentMethodId?: string,
-    paymentMethodName?: string,
-    creditCardId?: string
-  ) => Promise<{ importedCount: number; duplicateCount: number }>;
+    defaults: StatementImportDefaults
+  ) => Promise<StatementImportResult>;
 
   cashFlowDays: CashFlowCalendarDay[];
 
@@ -981,6 +979,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
             amount: fe.amount,
             type: 'fixed_expense',
             isPaidOrLaunched: false,
+            fixedExpenseId: fe.id,
             dueDate: dayStr,
             color: fe.categoryColor,
             icon: fe.categoryIcon,
@@ -1084,12 +1083,8 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     await reloadAllData();
   }, [db, reloadAllData]);
 
-  const updateNotificationPrefs = useCallback(
-    async (prefs: NotificationPreferences) => {
-      await updateDomainNotificationPrefs(prefs, cardsDomain.creditCards);
-    },
-    [updateDomainNotificationPrefs, cardsDomain.creditCards]
-  );
+  // Só grava: quem agenda os avisos é o useReminderSync (montado no _layout)
+  const updateNotificationPrefs = updateDomainNotificationPrefs;
 
   // value estável: sem isso, qualquer render do provider re-renderiza todos os consumidores
   const contextValue = useMemo<FinancialContextData>(

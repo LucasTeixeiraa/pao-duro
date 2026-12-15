@@ -204,3 +204,13 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
   - Visão de extrato consolidado por instituição financeira e importação automática de despesas e receitas para as contas vinculadas.
   - Deduplicação em centavos (`currencyMath`) + janela de data + identificador externo (`external_id`) cruzando tanto **a fila de notificações Android (Item 28)** quanto **lançamentos já salvos** em `transactions`, executando gravações em lote dentro de `withTransactionAsync`.
 
+
+## 30. Leitura de cupom fiscal real (OCR on-device) — 📋 Backlog
+
+- **Contexto:** a tela `scanner.tsx` simulava a leitura: sorteava loja e valor e dizia "Cupom lido com sucesso!". Saiu no PR #6, porque um valor inventado gravado como lançamento é pior que não ter o recurso.
+- **Como funcionaria:** fotografar o cupom ou a nota → OCR no aparelho (Google ML Kit Text Recognition, sem nuvem) → extrair total, data e estabelecimento (CNPJ/nome) → abrir o Lançar preenchido para o usuário conferir e salvar, com a foto anexada como comprovante.
+- **Complexidade técnica:** Média–Alta.
+  - Expo Module local (`modules/`) ou biblioteca compatível com o SDK 58 e a New Architecture; verificar antes de escolher.
+  - Parser do texto do cupom (TOTAL, VALOR A PAGAR, data, CNPJ) em `utils/`, com TDD e amostras sem dados reais.
+  - Pode reaproveitar o fluxo "Lançar preenchido" do item 26 e do PR #6B.
+- **Regras:** nunca salvar sem confirmação; categoria pelas `category_rules`, nunca `categories[0]`; botão Salvar com `pressLock` e desabilitado com valor `<= 0`.

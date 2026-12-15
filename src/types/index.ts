@@ -343,6 +343,8 @@ export interface ScheduledItem {
   amount: number;
   type: 'income' | 'fixed_expense' | 'credit_card_invoice';
   isPaidOrLaunched: boolean;
+  /** Vencimento de conta fixa ainda não lançado: dá para lançar pelo Calendário */
+  fixedExpenseId?: string;
   dueDate: string; // YYYY-MM-DD
   color?: string;
   icon?: string;
