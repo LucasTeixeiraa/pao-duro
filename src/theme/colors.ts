@@ -89,7 +89,13 @@ export const colors = {
     health: '#F43F5E',
     other: '#64748B',
   },
+
+  /** Azul da marca Google: só no botão "Entrar com o Google" do backup. */
+  googleBlue: '#4285F4',
 } as const;
+
+/** Cores extras oferecidas na paleta de categorias. */
+export const categorySwatchExtras = ['#34D399', '#EAB308', '#14B8A6', '#A855F7'] as const;
 
 /** Cores que o usuário pode escolher para contas, caixinhas e cartões. */
 export const swatches = [

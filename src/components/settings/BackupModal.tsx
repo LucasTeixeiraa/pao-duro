@@ -526,7 +526,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <TouchableOpacity
                   style={[
                     styles.gdriveActionButton,
-                    { backgroundColor: '#4285F4' },
+                    { backgroundColor: colors.googleBlue },
                     !isCloudConnected && { opacity: 0.4 },
                   ]}
                   onPress={handleUploadCloudBackup}

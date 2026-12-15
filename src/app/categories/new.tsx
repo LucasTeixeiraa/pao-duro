@@ -23,6 +23,7 @@ import { normalizeText } from '../../utils/text';
 import { colors } from '../../theme/colors';
 import { CategoryClassification } from '../../types';
 import { formatCentsToBRL } from '../../utils/formatters';
+import { fromCents } from '../../utils/currencyMath';
 
 export default function NewCategoryScreen() {
   // Botão Salvar acima da barra de gestos do Android
@@ -89,7 +90,7 @@ export default function NewCategoryScreen() {
         color: selectedColor,
         subcategories: hasSubcategories ? subcategories : [],
         favoriteSubcategory: undefined,
-        budgetLimit: budgetCents > 0 ? budgetCents / 100 : undefined,
+        budgetLimit: budgetCents > 0 ? fromCents(budgetCents) : undefined,
       });
       router.back();
     } catch (err) {

@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../theme/colors';
 import { MonthlyHistoryItem } from '../types';
 import { formatCurrency, maskValue } from '../utils/formatters';
-import { MoneyText } from './ui';
+import { EmptyState, MoneyText } from './ui';
 
 interface MonthlyHistoryChartProps {
   data: MonthlyHistoryItem[];
@@ -24,8 +24,23 @@ export const MonthlyHistoryChart: React.FC<MonthlyHistoryChartProps> = ({
   onSelectMonth,
   isPrivacyMode = false,
 }) => {
-  if (!data || data.length === 0) {
-    return null;
+  // Sem lançamentos no período: mostra o cartão com um aviso em vez de sumir
+  const hasData = data?.some((item) => item.income > 0 || item.expense > 0);
+  if (!hasData) {
+    return (
+      <View style={styles.card}>
+        <View style={styles.titleRow}>
+          <Ionicons name="bar-chart-outline" size={18} color={colors.primaryLight} />
+          <Text style={styles.title}>Evolução Mensal</Text>
+        </View>
+        <EmptyState
+          compact
+          icon="bar-chart-outline"
+          title="Ainda sem histórico"
+          description="Receitas e despesas de cada mês aparecem aqui assim que você lançar."
+        />
+      </View>
+    );
   }
 
   // Encontra o maior valor absoluto para normalizar a altura máxima das barras (120px)

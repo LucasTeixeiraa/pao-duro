@@ -11,6 +11,8 @@ export interface ProgressBarProps {
   progress: number;
   /** Fill colour (hex or rgba) */
   color: string;
+  /** Cor do trilho (padrão: surfaceSubtle). Útil para a barra aparecer em 0% */
+  trackColor?: string;
   /** Track height in dp (default 8) */
   height?: number;
   /** Show percentage label to the right */
@@ -22,6 +24,7 @@ export interface ProgressBarProps {
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   progress,
   color,
+  trackColor,
   height = 8,
   showLabel = false,
 }) => {
@@ -49,7 +52,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.track, { height, borderRadius: radius.full }]}>
+      <View style={[styles.track, { height, borderRadius: radius.full }, trackColor ? { backgroundColor: trackColor } : null]}>
         <Animated.View
           style={[
             styles.fill,

@@ -7,6 +7,7 @@ import { formatCurrency, getTodayDateTimeString, maskValue } from '../../utils/f
 import { Button, Chip, Field, ModalSheet, MoneyField, SegmentedControl, TextField } from '../ui';
 import { AccountChips } from './AccountChips';
 import { errorMessage, sheetStyles } from './sheetStyles';
+import { fromCents } from '../../utils/currencyMath';
 
 export type TransferKind = 'bank_to_bank' | 'bank_to_vault' | 'vault_to_bank';
 
@@ -54,7 +55,7 @@ export const TransferSheet: React.FC<TransferSheetProps> = ({ visible, preset, o
   const money = (value: number) => maskValue(formatCurrency(value), isPrivacyMode);
 
   const handleConfirm = async () => {
-    const amount = cents / 100;
+    const amount = fromCents(cents);
     if (amount <= 0) {
       Alert.alert('Falta o valor', 'Informe um valor maior que zero.');
       return;

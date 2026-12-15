@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFinancial } from '../../context/FinancialContext';
 import { useKeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
-import { colors } from '../../theme/colors';
+import { categorySwatchExtras, colors } from '../../theme/colors';
 import { SubcategoryRename } from '../../db/repositories/CategoryRepository';
 import { Category } from '../../types';
 import { formatCentsToBRL } from '../../utils/formatters';
@@ -24,6 +24,7 @@ import { AccountChips } from '../wallet/AccountChips';
 import { ConcealedMoneyButton } from '../ui';
 import { CategoryIconPicker } from './CategoryIconPicker';
 import { SubcategoryEditor } from './SubcategoryEditor';
+import { fromCents } from '../../utils/currencyMath';
 
 interface CategoryEditModalProps {
   visible: boolean;
@@ -40,12 +41,9 @@ const AVAILABLE_COLORS = [
   colors.secondary,
   colors.categories.shopping,
   colors.primary,
-  '#34D399',
   colors.danger,
   colors.accentBlue,
-  '#EAB308',
-  '#14B8A6',
-  '#A855F7',
+  ...categorySwatchExtras,
 ];
 
 export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
@@ -163,7 +161,7 @@ const CategoryEditForm: React.FC<{
       subcategories,
       // A favorita é mantida (o repositório a acompanha numa renomeação e a limpa se for removida)
       favoriteSubcategory: category.favoriteSubcategory,
-      budgetLimit: budgetCents > 0 ? budgetCents / 100 : undefined,
+      budgetLimit: budgetCents > 0 ? fromCents(budgetCents) : undefined,
       accountId,
     };
 

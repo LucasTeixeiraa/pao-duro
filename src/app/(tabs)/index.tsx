@@ -144,8 +144,9 @@ export default function LaunchScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <LaunchHeader />
-            {isLoading ? null : <LaunchShortcuts form={form} />}
+            {/* Com o teclado aberto, resumo e atalhos saem para sobrar espaço aos campos */}
+            <LaunchHeader compact={keyboardVisible} />
+            {isLoading || keyboardVisible ? null : <LaunchShortcuts form={form} />}
 
             <SegmentedControl
               options={KINDS}
