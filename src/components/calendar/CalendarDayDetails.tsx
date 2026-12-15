@@ -2,6 +2,7 @@ import React from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MoneyText } from '../ui';
+import { LaunchFixedButton } from '../launch/FixedLaunchSheet';
 import { colors } from '../../theme/colors';
 import { CashFlowCalendarDay } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
@@ -113,6 +114,9 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
                 <Text style={styles.launchedBadge}>Registrado</Text>
               )}
             </View>
+            {item.fixedExpenseId && !item.isPaidOrLaunched ? (
+              <LaunchFixedButton fixedExpenseId={item.fixedExpenseId} dueDate={item.dueDate} title={item.title} />
+            ) : null}
           </View>
         )}
       />
@@ -173,6 +177,7 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: 'row',
+    gap: 8,
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 10,

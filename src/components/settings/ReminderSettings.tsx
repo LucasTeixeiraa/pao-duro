@@ -5,6 +5,7 @@ import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { Chip } from '../ui';
+import { requestNotificationPermissions } from '../../services/notifications';
 import { SettingsGroup, SettingsRow } from './SettingsRow';
 
 /** Grupo "Lembretes" de Ajustes: avisos de faturas, contas fixas, lembrete diário e antecedência. */
@@ -14,24 +15,30 @@ export const ReminderSettings: React.FC = () => {
   const setPref = (patch: Partial<typeof notificationPrefs>) =>
     void updateNotificationPrefs({ ...notificationPrefs, ...patch });
 
+  // Ligar um aviso é o momento certo de pedir a permissão (o agendamento é automático)
+  const setSwitch = (patch: Partial<typeof notificationPrefs>, value: boolean) => {
+    setPref(patch);
+    if (value) void requestNotificationPermissions();
+  };
+
   return (
   <SettingsGroup title="Lembretes">
     <SettingsRow
       icon="card-outline"
       color={colors.secondary}
       label="Vencimento de faturas"
-      description="Avisar antes do vencimento dos cartões"
+      description="Avisar quando a fatura estiver para vencer"
       switchValue={notificationPrefs.dueDateRemindersEnabled}
-      onSwitchChange={(value) => setPref({ dueDateRemindersEnabled: value })}
+      onSwitchChange={(value) => setSwitch({ dueDateRemindersEnabled: value }, value)}
       divider
     />
     <SettingsRow
       icon="notifications-outline"
       color={colors.warning}
       label="Contas fixas"
-      description="Avisar antes dos vencimentos do mês"
+      description="Avisar no vencimento; toque no aviso para lançar"
       switchValue={notificationPrefs.fixedExpenseRemindersEnabled}
-      onSwitchChange={(value) => setPref({ fixedExpenseRemindersEnabled: value })}
+      onSwitchChange={(value) => setSwitch({ fixedExpenseRemindersEnabled: value }, value)}
       divider
     />
     <SettingsRow
@@ -39,16 +46,16 @@ export const ReminderSettings: React.FC = () => {
       label="Lembrete diário (21h)"
       description="Convite para registrar os gastos do dia"
       switchValue={notificationPrefs.dailyReminderEnabled}
-      onSwitchChange={(value) => setPref({ dailyReminderEnabled: value })}
+      onSwitchChange={(value) => setSwitch({ dailyReminderEnabled: value }, value)}
       divider
     />
     <View style={styles.daysRow}>
-      <Text style={styles.caption}>Avisar com antecedência de</Text>
+      <Text style={styles.caption}>Quando avisar (de manhã)</Text>
       <View style={styles.chips}>
-        {[1, 2, 3].map((days) => (
+        {[0, 1, 2, 3].map((days) => (
           <Chip
             key={days}
-            label={days === 1 ? '1 dia' : `${days} dias`}
+            label={days === 0 ? 'No dia' : days === 1 ? '1 dia antes' : `${days} dias antes`}
             selected={notificationPrefs.reminderDaysBefore === days}
             onPress={() => setPref({ reminderDaysBefore: days })}
           />
@@ -71,6 +78,7 @@ const styles = StyleSheet.create({
   },
   chips: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing[4],
   },
 });

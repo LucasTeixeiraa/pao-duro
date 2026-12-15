@@ -7,6 +7,7 @@ import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatCurrency, maskValue } from '../../utils/formatters';
 import { Card, EmptyState, MoneyText } from '../ui';
+import { LaunchFixedButton } from '../launch/FixedLaunchSheet';
 
 interface UpcomingBillsCardProps {
   bills: UpcomingBill[];
@@ -81,6 +82,9 @@ export const UpcomingBillsCard: React.FC<UpcomingBillsCardProps> = ({
               <MoneyText value={bill.amount} privacy={isPrivacyMode} style={styles.amount} />
               <Text style={[styles.due, { color: due.color }]}>{due.text}</Text>
             </View>
+            {bill.fixedExpenseId ? (
+              <LaunchFixedButton fixedExpenseId={bill.fixedExpenseId} dueDate={bill.dueDate} title={bill.title} />
+            ) : null}
           </TouchableOpacity>
         );
       })}
