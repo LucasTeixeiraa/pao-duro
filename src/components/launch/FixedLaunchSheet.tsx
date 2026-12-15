@@ -123,7 +123,11 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
 export const FixedLaunchHost: React.FC = () => {
   const request = useFixedLaunchRequest();
   const { fixedExpenses, isLoading } = useFinancial();
-  const fe = request ? fixedExpenses.find((f) => f.id === request.fixedExpenseId) : undefined;
+  // Mantém o conteúdo durante a animação de fechar
+  const [lastRequest, setLastRequest] = useState(request);
+  if (request && request !== lastRequest) setLastRequest(request);
+  const shown = request ?? lastRequest;
+  const fe = shown ? fixedExpenses.find((f) => f.id === shown.fixedExpenseId) : undefined;
 
   // A fixa foi excluída depois do aviso: não há o que lançar
   const orphan = !!request && !fe && !isLoading;
@@ -138,8 +142,8 @@ export const FixedLaunchHost: React.FC = () => {
       title="Lançar conta fixa"
       subtitle={fe?.title}
     >
-      {request && fe ? (
-        <FixedLaunchForm key={`${request.fixedExpenseId}:${request.dueDate}`} request={request} fixedExpense={fe} />
+      {shown && fe ? (
+        <FixedLaunchForm key={`${shown.fixedExpenseId}:${shown.dueDate}`} request={shown} fixedExpense={fe} />
       ) : null}
     </ModalSheet>
   );

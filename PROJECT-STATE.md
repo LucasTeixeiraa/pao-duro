@@ -121,7 +121,7 @@ Pontos de domínio:
 | UI (Lote 2) | `ModalSheet`: Voltar/ESC fecha o teclado antes da folha e a folha sobe com o teclado (KAV `padding`). Chips de conta/atalhos/ícones/períodos quebram linha (sem `ScrollView horizontal`). `usePartnerName()` para o nome do parceiro. `formatMonthShortBR` ("Nov/2026"), `getDaysLeftInMonth` (conta hoje). Notificações não mostram valores. Legenda do gráfico: até 7 + "Outras", 1 casa, soma 100%. |
 | Acerto do casal | `settleMonth` grava `transferencia_interna` (`cat-transferencia`) com um lado só (`accountId` ao pagar, `destinationAccountId` ao receber; opção `coupleSettlement`), não editável (reabrir o mês desfaz). |
 | `CoupleSyncService` | Pareamento por QR Code e sincronização AES-256-GCM (um arquivo cifrado por pessoa). `db/coupleLink.ts` responde se há pareamento e o nome da outra pessoa. |
-| `notifications` | Lembretes de fatura, contas fixas e lembrete diário. |
+| `notifications` | Lembretes de fatura, contas fixas e lembrete diário. `syncScheduledReminders` reconcilia o agendado com o plano de `src/domain/reminders/` (id estável, sem duplicar). |
 | `receipts` | Fotos de comprovante em disco local. |
 
 ## Pendências conhecidas
@@ -282,3 +282,16 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
   - `useRef` no Salvar da edição de lançamento, que também fica desabilitado com valor zero;
   - alvos de 48dp nas setas e no título do mês do seletor de data, nas cores e ícones das formas de pagamento, nas cores da categoria e nas células do Calendário;
   - remover comprovante pede confirmação (`ConfirmActionModal`).
+
+## PR #6B — avisos e lançamento de contas fixas (2026-12-15, branch `fix/pr6b-lembretes-fixas`)
+
+- **Plano puro** (`src/domain/reminders/`, teste em `__tests__/reminders.test.ts`):
+  - `planFixedReminders`: os 2 próximos vencimentos não lançados de cada fixa ativa, id `fixed:<id>:<data>`, às 9h15; se a antecedência já passou, avisa no próprio vencimento;
+  - `planInvoiceReminders`: faturas fechada e aberta com saldo, às 9h;
+  - `describeReminder`: texto sem valor ("Vence hoje/amanhã/em dd/mm. Toque para lançar.");
+  - `fixedLaunch.ts`: `buildFixedOccurrence` (lançamento com `fixed_expense_id`, conta/cartão na ordem do Lançar) e `fixedLaunchDate`.
+- **Agendamento automático:** `useReminderSync` (montado em `(tabs)/_layout.tsx`) replaneja ao abrir, ao voltar ao app e depois de mudanças em fixas, cartões, lançamentos ou preferências (debounce de 1,5 s). Pede permissão sozinho no máximo uma vez por sessão, e só quando há conta a avisar. `updateNotificationPrefs` agora só grava.
+- **Lançar pelo aviso:** `useReminderResponses` trata o toque (também na abertura a frio). Conta fixa abre `FixedLaunchHost` (`components/launch/FixedLaunchSheet.tsx`, aberto por `requestFixedLaunch` de `hooks/fixedLaunchStore.ts`); fatura abre a Carteira. A folha só deixa mudar o valor e bloqueia se o vencimento já foi lançado.
+- **Botão "Lançar"** (`LaunchFixedButton`) nas fixas de "Próximas contas" e do Calendário (`ScheduledItem.fixedExpenseId`, `UpcomingBill.fixedExpenseId`).
+- **Ajustes › Lembretes:** opção "No dia" (antecedência 0, `parseReminderDaysBefore`).
+
