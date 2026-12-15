@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.receiptimport'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.receiptimport"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // OCR no aparelho, com o modelo embutido: funciona offline e nada sai do celular
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

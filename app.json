@@ -37,7 +37,8 @@
           "cameraPermission": "Permita o acesso à câmera para escanear o QR Code de sincronização do casal."
         }
       ],
-      "./plugins/withAndroidShortcuts"
+      "./plugins/withAndroidShortcuts",
+      "./plugins/withReceiptShare"
     ],
     "extra": {
       "router": {
