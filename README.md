@@ -12,6 +12,18 @@ Instalado do zero, o app já traz categorias, contas e formas de pagamento gené
 
 ---
 
+## Baixar e instalar
+
+O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v2.1.0**.
+
+1. No celular Android, baixe o `paoduro-v2.1.0.apk`.
+2. Na primeira vez, o Android pede para permitir a instalação "de fontes desconhecidas" para o navegador ou para o gerenciador de arquivos. Permita só para esse app.
+3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados.
+
+Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v2.1.0.apk`.
+
+---
+
 ## Conceitos
 
 ### Lançamentos e classificações
@@ -41,6 +53,11 @@ Quando duas pessoas pareiam os celulares (QR Code em Ajustes), aparece a seção
 - um lançamento pode ser marcado como **compartilhado**, com a divisão em porcentagem: 50/50, proporcional à renda ou personalizada;
 - as **regras de divisão** pré-preenchem a porcentagem por categoria;
 - o **fechamento do mês** mostra quem deve quanto a quem e registra o acerto.
+
+### Tetos, lembretes e avisos do banco
+- **Tetos do mês:** cada categoria pode ter um limite mensal. No Planejar, um toque no teto abre a edição. Com o **Alerta de teto** ligado (Ajustes › Lembretes), o app avisa quando o gasto da categoria chega a 80% e a 100%. O aviso não mostra valores, porque a tela de bloqueio ignora o Modo Privacidade.
+- **Contas fixas e faturas:** o app avisa antes do vencimento (ou no dia, se você preferir). Tocar no aviso de uma conta fixa abre o lançamento já preenchido; o de uma fatura abre a Carteira.
+- **Avisos do banco (opcional):** com a permissão de acesso às notificações, o app lê os avisos de compra e de Pix dos bancos e os põe numa fila em **Avisos do banco**. Nada é lançado sozinho: você confere, ajusta e confirma, em lote se quiser. Tudo é lido e guardado só no celular.
 
 ### Sincronização e backup
 - **Backup:** um arquivo JSON local (exportar e importar em Ajustes) ou uma pasta visível no Google Drive. O escopo `drive.file` só deixa o app enxergar os arquivos que ele mesmo criou.

@@ -31,6 +31,28 @@ maestro test -e APP_ID=<pacote> .maestro/   # E2E no aparelho (skill maestro-e2e
 npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.json)
 ```
 
+## Roteiro para executar o projeto do zero
+
+Siga na ordem. Cada passo diz como saber que deu certo.
+
+1. **Ambiente:** Node 22.5+, JDK 17 ou 21, Android SDK com um emulador (ou celular com depuração USB) visível em `adb devices`.
+   - No WSL sem Node Linux, chame o `node.exe` do Windows direto nos binários de `node_modules` (veja a skill `wsl-expo-verify`).
+2. **Dependências:** `npm ci`. Nunca `npm install` para "consertar" versões; pacote novo entra com `npx expo install <pacote>`.
+3. **Verificação estática e testes:** `npx tsc --noEmit`, `npx expo lint` e `npm test`. Os três têm de passar antes de qualquer outra coisa. São os mesmos do CI (`.github/workflows/ci.yml`).
+4. **Rodar no aparelho:** `npx expo run:android` compila o *development build* e instala. Depois, `npx expo start` basta para recarregar o JS. O app não roda no Expo Go.
+   - Abrir uma tela direto: `adb shell am start -a android.intent.action.VIEW -d "budgetcontrol:///<rota>" <android.package>`. Rotas: `dashboard`, `transactions`, `cards`, `goals`, `calendar`, `settings`; o Lançar é a raiz (`budgetcontrol:///`).
+   - Conferir visualmente: `adb exec-out screencap -p > tela.png` (skill `adb-visual-test`) e `adb logcat -s ReactNativeJS:E AndroidRuntime:E` sem erros.
+5. **E2E:** `maestro test -e APP_ID=<android.package> .maestro/` (skill `maestro-e2e`). Nunca use `clearState` num aparelho com dados reais.
+6. **APK release:**
+   - **Nuvem:** `npx eas-cli@latest build --profile preview -p android`.
+   - **Local, sem cota do EAS:** skill `local-android-apk-build`. Ela gera o APK pelo Gradle e reassina com a chave do EAS, para instalar por cima do app que já está no celular.
+7. **Publicar uma versão:**
+   1. suba `expo.version` e `android.versionCode` no `app.json` num PR próprio;
+   2. depois do merge, gere o APK a partir da `main`;
+   3. crie a release com o APK e o SHA-256: `gh release create vX.Y.Z paoduro-vX.Y.Z.apk --title "Pão Duro vX.Y.Z" --notes-file notas.md`.
+
+Dados reais nunca entram neste repositório: para testar com volume, restaure um backup em Ajustes › Arquivo local, no aparelho.
+
 ## Mapa da arquitetura
 
 **Bootstrap** (`src/app/_layout.tsx`): `GestureHandlerRootView → DatabaseProvider → FinancialProvider → Stack`.
