@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { describeReminder, PlannedReminder } from '../domain/reminders/planReminders';
+import { BudgetAlert, budgetAlertText } from '../domain/reminders/budgetAlerts';
 
 // Configurar comportamento padrão de notificações
 Notifications.setNotificationHandler({
@@ -173,39 +174,27 @@ export async function cancelScheduledByType(
 }
 
 /**
- * Dispara imediatamente uma notificação de alerta de orçamento.
- * Chamado quando o uso de uma categoria ultrapassa 85%.
- * @param categoryName - Nome da categoria
- * @param usagePercent - Percentual de uso (0-100+)
+ * Dispara na hora o alerta de teto de uma categoria. Não pede permissão: sem ela,
+ * devolve false e o alerta continua pendente para a próxima vez.
+ * O texto não traz valores (a tela de bloqueio ignora o Modo Privacidade).
  */
-export async function scheduleBudgetAlert(
-  categoryName: string,
-  usagePercent: number
-): Promise<void> {
+export async function scheduleBudgetAlert(alert: BudgetAlert): Promise<boolean> {
   try {
-    const hasPermission = await requestNotificationPermissions();
-    if (!hasPermission) return;
-
-    const roundedPercent = Math.round(usagePercent);
-    const isOver = usagePercent >= 100;
-
+    if (!(await hasNotificationPermission())) return false;
+    const { title, body } = budgetAlertText(alert);
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: isOver
-          ? `🚨 Orçamento Excedido — ${categoryName}`
-          : `⚠️ Alerta de Orçamento — ${categoryName}`,
-        body: isOver
-          ? `Você ultrapassou 100% do orçamento de ${categoryName}. Atenção aos gastos!`
-          : `Você usou ${roundedPercent}% do orçamento de ${categoryName} este mês.`,
-        data: { type: 'budget_alert', categoryName, usagePercent },
+        title,
+        body,
+        data: { type: 'budget_alert', categoryId: alert.categoryId, level: alert.level },
         ...(Platform.OS === 'android' && { channelId: 'alerts' }),
       },
       trigger: null, // imediato
     });
-
-    console.log(`[Notifications] Alerta de orçamento disparado para ${categoryName}: ${roundedPercent}%`);
+    return true;
   } catch (error) {
-    console.error('[Notifications] Erro ao disparar alerta de orçamento:', error);
+    console.error('[Notifications] Erro ao disparar alerta de teto:', error);
+    return false;
   }
 }
 

@@ -8,7 +8,7 @@ import { Chip } from '../ui';
 import { requestNotificationPermissions } from '../../services/notifications';
 import { SettingsGroup, SettingsRow } from './SettingsRow';
 
-/** Grupo "Lembretes" de Ajustes: avisos de faturas, contas fixas, lembrete diário e antecedência. */
+/** Grupo "Lembretes" de Ajustes: avisos de faturas, contas fixas, lembrete diário, alerta de teto e antecedência. */
 export const ReminderSettings: React.FC = () => {
   const { notificationPrefs, updateNotificationPrefs } = useFinancial();
 
@@ -47,6 +47,15 @@ export const ReminderSettings: React.FC = () => {
       description="Convite para registrar os gastos do dia"
       switchValue={notificationPrefs.dailyReminderEnabled}
       onSwitchChange={(value) => setSwitch({ dailyReminderEnabled: value }, value)}
+      divider
+    />
+    <SettingsRow
+      icon="speedometer-outline"
+      color={colors.expense}
+      label="Alerta de teto"
+      description="Avisar quando uma categoria chegar a 80% e a 100% do teto do mês"
+      switchValue={notificationPrefs.budgetAlertsEnabled}
+      onSwitchChange={(value) => setSwitch({ budgetAlertsEnabled: value }, value)}
       divider
     />
     <View style={styles.daysRow}>

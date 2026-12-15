@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { SQLiteDatabase } from 'expo-sqlite';
-import { AppSettingsRepository } from '../../db/repositories/AppSettingsRepository';
+import { AppSettingsRepository, SETTING_KEYS } from '../../db/repositories/AppSettingsRepository';
 import { CategoryRepository, SubcategoryRename } from '../../db/repositories/CategoryRepository';
 import { FixedExpenseRepository } from '../../db/repositories/FixedExpenseRepository';
 import { PaymentMethodRepository } from '../../db/repositories/PaymentMethodRepository';
@@ -38,11 +38,12 @@ export function useCategoriesAndFixedDomain(
     fixedExpenseRemindersEnabled: true,
     dailyReminderEnabled: true,
     reminderDaysBefore: 2,
+    budgetAlertsEnabled: true,
   });
 
   const reloadCategoriesAndFixed = useCallback(async () => {
     if (!db) return;
-    const [cats, pms, fes, priv, profName, profEmail, notifDue, notifFixed, notifDaily, notifDays] =
+    const [cats, pms, fes, priv, profName, profEmail, notifDue, notifFixed, notifDaily, notifDays, notifBudget] =
       await Promise.all([
         CategoryRepository.getAll(db),
         PaymentMethodRepository.getAll(db),
@@ -54,6 +55,7 @@ export function useCategoriesAndFixedDomain(
         AppSettingsRepository.getBool(db, 'notif_fixed_expense', true),
         AppSettingsRepository.getBool(db, 'notif_daily', true),
         AppSettingsRepository.get(db, 'notif_days_before'),
+        AppSettingsRepository.getBool(db, SETTING_KEYS.budgetAlertsEnabled, true),
       ]);
 
     setCategories(cats);
@@ -69,6 +71,7 @@ export function useCategoriesAndFixedDomain(
       fixedExpenseRemindersEnabled: notifFixed,
       dailyReminderEnabled: notifDaily,
       reminderDaysBefore: parseReminderDaysBefore(notifDays),
+      budgetAlertsEnabled: notifBudget,
     });
   }, [db]);
 
@@ -317,6 +320,7 @@ export function useCategoriesAndFixedDomain(
         AppSettingsRepository.setBool(db, 'notif_fixed_expense', prefs.fixedExpenseRemindersEnabled),
         AppSettingsRepository.setBool(db, 'notif_daily', prefs.dailyReminderEnabled),
         AppSettingsRepository.set(db, 'notif_days_before', String(prefs.reminderDaysBefore)),
+        AppSettingsRepository.setBool(db, SETTING_KEYS.budgetAlertsEnabled, prefs.budgetAlertsEnabled),
       ]);
       setNotificationPrefs(prefs);
     },

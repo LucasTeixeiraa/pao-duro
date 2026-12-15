@@ -49,6 +49,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   // Gravador de Diagnóstico da captura: registros e interruptor ficam no aparelho que capturou
   SETTING_KEYS.notificationDiagnosticsEnabled,
   SETTING_KEYS.notificationDiagnosticsLog,
+  // Alertas de teto já enviados: um backup de outro aparelho não deve repetir nem calar os deste
+  SETTING_KEYS.budgetAlertsSent,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');

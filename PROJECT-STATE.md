@@ -317,3 +317,17 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
 - **Botão "Lançar"** (`LaunchFixedButton`) nas fixas de "Próximas contas" e do Calendário (`ScheduledItem.fixedExpenseId`, `UpcomingBill.fixedExpenseId`).
 - **Ajustes › Lembretes:** opção "No dia" (antecedência 0, `parseReminderDaysBefore`).
 
+
+## PR #8 — alerta de teto do orçamento (2026-12-15, branch `feat/pr8-alerta-teto`)
+
+- **Domínio puro** `src/domain/reminders/budgetAlerts.ts`:
+  - `planBudgetAlerts` soma em centavos o gasto do mês local por categoria, só com `isExpenseClassification`, e devolve os níveis **80** e **100** de quem tem `budgetLimit`;
+  - quem passa direto dos 100% recebe um aviso só, e o 100 marca também o 80;
+  - `budgetAlertText` não mostra valores, porque a tela de bloqueio ignora o Modo Privacidade.
+- **Disparo:** `runBudgetAlerts` (`src/domain/reminders/runBudgetAlerts.ts`), chamado pelo `useReminderSync` na mesma rodada dos lembretes, se o interruptor estiver ligado.
+  - Dispara com `scheduleBudgetAlert`, que nunca pede permissão. Sem permissão, nada é gravado e o aviso sai depois.
+  - Grava só o que saiu, mesmo se um disparo falhar.
+- **Registro:** `app_settings.budget_alerts_sent` (JSON `{ month, keys: ['categoria:nível'] }`), só no aparelho: o backup não leva e restaurar mantém o deste aparelho. Sem migration.
+- **Preferência:** `app_settings.notif_budget_alert` (padrão ligado; vai no backup), interruptor "Alerta de teto" em Ajustes › Lembretes.
+- **Toque no aviso** (`data.type = 'budget_alert'`) abre o Planejar (`useReminderResponses`).
+- O antigo alerta da previsão (`forecastAlert.ts`) continua à parte: ele olha a soma dos tetos, não cada categoria.

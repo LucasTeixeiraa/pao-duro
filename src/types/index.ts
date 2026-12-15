@@ -407,6 +407,8 @@ export interface NotificationPreferences {
   fixedExpenseRemindersEnabled: boolean;
   dailyReminderEnabled: boolean;
   reminderDaysBefore: number;
+  /** Alerta de teto do orçamento a 80% e 100% (padrão: ligado) */
+  budgetAlertsEnabled: boolean;
 }
 
 export interface UserProfile {
