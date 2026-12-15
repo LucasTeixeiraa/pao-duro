@@ -22,7 +22,7 @@ export const BudgetLimitSheet: React.FC<BudgetLimitSheetProps> = ({
   onClose,
   onMoreOptions,
 }) => {
-  const { updateCategory, isPrivacyMode } = useFinancial();
+  const { updateCategory, isPrivacyMode, notificationPrefs } = useFinancial();
   const currentCents = toCents(category?.budgetLimit ?? 0);
   const [cents, setCents] = useState(currentCents);
   const [saving, setSaving] = useState(false);
@@ -46,7 +46,11 @@ export const BudgetLimitSheet: React.FC<BudgetLimitSheetProps> = ({
       <View style={sheetStyles.form}>
         <MoneyField
           label="Limite mensal"
-          hint="Vale para todos os meses."
+          hint={
+            notificationPrefs.budgetAlertsEnabled
+              ? 'Vale para todos os meses. Você recebe um aviso aos 80% e aos 100%.'
+              : 'Vale para todos os meses.'
+          }
           cents={cents}
           onChangeCents={setCents}
           // Modo Privacidade: o teto atual fica mascarado até tocar no campo

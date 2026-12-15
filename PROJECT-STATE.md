@@ -1,12 +1,12 @@
 # PROJECT-STATE.md
-> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-15 — **PR #5B (tela da captura, branch `feat/pr5b-tela-captura`)**: tela `notification-inbox` com guia de permissão, lote com Desfazer, aviso no Início e Gravador de Diagnóstico (sem migration: chaves em `app_settings`, só no aparelho). Anterior: 2026-12-14 — **PR #5A (captura de notificações, branch `feat/pr5a-captura-notificacoes`)**: migration **v18** (`notification_inbox` + `accounts.institution/modality` + `credit_cards.institution`), domínio puro em `src/domain/notifications/`, `NotificationInboxRepository` e o módulo nativo local `modules/notification-capture/`; a UI da fila fica no PR #5B. Antes, no mesmo dia: repositório preparado para ser clonado: `README.md` (conceitos, como rodar, como criar o próprio app), `AGENTS.md` neutro de ferramenta (o `CLAUDE.md` só importa ele), skill de build local configurável por `scripts/env.sh`, `.agent/` removido; instalação nova nasce com contas genéricas (Conta Corrente `acc-main`, Reserva / Poupança `acc-reserva`, Vale Alimentação / Refeição `acc-voucher`, Dinheiro `acc-cash`) e os lançamentos pessoais saíram do repositório (ficam num repositório privado à parte, restaurados por backup). Telas de `src/app/` todas abaixo de 400 linhas (PR #5). Próximo passo: PR #5A. Anterior: 2026-12-03 — PR #4 (design system OLED, ergonomia e fluidez) pronto para merge na `main`: `tsc`/`eslint`/`jest` verdes e APK local `paoduro-pr4.apk` validado no emulador. Próximo passo: PR #5A. Anterior: 2026-11-25 — PR #3 validado e mesclado na `main` (sync v4, reset atômico, P2 da auditoria; migration v17). Anterior: 2026-11-19 — **refatoração pronta para merge** (Pão Duro v2.0.0 — refatoração + QA + Lotes 1–3 do diagnóstico, pagamento de fatura no Extrato e recorrência real das fixas, migration v11; Lotes 1 e 2 das Baterias A/B: login Google nativo, backup sem credenciais, acerto do casal neutro, migration v12; privacidade completa, teclado em folhas, calendário e UI sem rolagem lateral)
+> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-15 — **release v2.1.0** (`app.json` 2.1.0, versionCode 3): PRs #5A, Etapa 0, #6, #6B, #5B, #7 (polimento visual) e #8 (alerta de teto) mesclados na `main`; APK publicado nas Releases do `pao-duro`. Anterior, no mesmo dia: **PR #5B (tela da captura, branch `feat/pr5b-tela-captura`)**: tela `notification-inbox` com guia de permissão, lote com Desfazer, aviso no Início e Gravador de Diagnóstico (sem migration: chaves em `app_settings`, só no aparelho). Anterior: 2026-12-14 — **PR #5A (captura de notificações, branch `feat/pr5a-captura-notificacoes`)**: migration **v18** (`notification_inbox` + `accounts.institution/modality` + `credit_cards.institution`), domínio puro em `src/domain/notifications/`, `NotificationInboxRepository` e o módulo nativo local `modules/notification-capture/`; a UI da fila fica no PR #5B. Antes, no mesmo dia: repositório preparado para ser clonado: `README.md` (conceitos, como rodar, como criar o próprio app), `AGENTS.md` neutro de ferramenta (o `CLAUDE.md` só importa ele), skill de build local configurável por `scripts/env.sh`, `.agent/` removido; instalação nova nasce com contas genéricas (Conta Corrente `acc-main`, Reserva / Poupança `acc-reserva`, Vale Alimentação / Refeição `acc-voucher`, Dinheiro `acc-cash`) e os lançamentos pessoais saíram do repositório (ficam num repositório privado à parte, restaurados por backup). Telas de `src/app/` todas abaixo de 400 linhas (PR #5). Próximo passo: PR #5A. Anterior: 2026-12-03 — PR #4 (design system OLED, ergonomia e fluidez) pronto para merge na `main`: `tsc`/`eslint`/`jest` verdes e APK local `paoduro-pr4.apk` validado no emulador. Próximo passo: PR #5A. Anterior: 2026-11-25 — PR #3 validado e mesclado na `main` (sync v4, reset atômico, P2 da auditoria; migration v17). Anterior: 2026-11-19 — **refatoração pronta para merge** (Pão Duro v2.0.0 — refatoração + QA + Lotes 1–3 do diagnóstico, pagamento de fatura no Extrato e recorrência real das fixas, migration v11; Lotes 1 e 2 das Baterias A/B: login Google nativo, backup sem credenciais, acerto do casal neutro, migration v12; privacidade completa, teclado em folhas, calendário e UI sem rolagem lateral)
 
 ## Tech Stack
 App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3, React Native 0.88, **Expo Router**, `expo-sqlite`. Nome: **Pão Duro** (pacote npm `equilibra`, slug `budgetControl`, package Android inalterado).
 - Persistência 100% local em SQLite (WAL, foreign keys), SQL assíncrono cru via repositórios tipados.
 - Estado: `FinancialContext` (`useFinancial()`) agrega os domínios de `src/context/domains/` (transações, contas e caixinhas, cartões e faturas, categorias e despesas fixas, despesas divididas).
 - Dinheiro: `src/utils/currencyMath.ts` (centavos inteiros, regra do resto); exibição por `<MoneyText>` (`src/components/ui/MoneyText.tsx`), que centraliza formatação BRL (`src/utils/formatters.ts`), `tabular-nums` e máscara do Modo Privacidade. O banco ainda guarda valores em reais (REAL).
-- Tema escuro OLED em `src/theme/` (`colors`, `withAlpha`, `swatches`, `typography`, `spacing`/`layout`/`radius`). Telas e componentes não usam cor escrita à mão (exceções: paleta de escolha de cor da categoria, azul da marca Google no backup e o HTML do relatório PDF).
+- Tema escuro OLED em `src/theme/` (`colors`, `withAlpha`, `swatches`, `typography`, `spacing`/`layout`/`radius`). Telas e componentes não usam cor escrita à mão (exceção: o HTML do relatório PDF). A paleta extra de categorias e o azul do Google são tokens (`categorySwatchExtras`, `colors.googleBlue`).
 
 ## Regras de produto
 - 4 abas + botão central: **Início, Extrato, + Lançar, Carteira, Planejar**.
@@ -251,12 +251,15 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
   - `847f461`: mesmo ajuste em todos os ScrollViews (inclusive os horizontais) de `EditTransactionModal`, `TransferSheet`, `FixedExpensesModal` e `PaymentMethodsModal`. Regra: todo ScrollView ancestral de um botão de folha precisa de `"handled"`.
   - `c324336`: `EditTransactionModal` sobe com o teclado como o `ModalSheet` (`statusBarTranslucent` + `KeyboardAvoidingView behavior="padding"`); "Excluir / Salvar Alterações" e os seletores ficam alcançáveis acima do teclado e Voltar/ESC fecha o teclado antes do modal.
 
-## ▶ Retomar daqui (ponto de parada 2026-12-15)
+## ▶ Retomar daqui (ponto de parada 2026-12-15, v2.1.0)
 
-- **PR #5B** em `feat/pr5b-tela-captura`: UI da captura. Detalhes no item 28 do `BACKLOG.md` ("Como o PR #5B ficou no código"). Depende do #1 (5A) e do #2 (Etapa 0).
-- **PR #5A** em `feat/pr5a-captura-notificacoes` (repositório `pao-duro`): banco **v18**. Detalhes no item 28 do `BACKLOG.md` ("Como o PR #5A ficou no código").
+- **v2.1.0 publicada:** todos os PRs do roteiro (#5A, Etapa 0, #6, #6B, #5B, #7 e #8) estão na `main`, e o APK `paoduro-v2.1.0.apk` está nas Releases do `pao-duro`.
 - **Testar a captura no emulador:** build com `EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1`, depois `adb shell cmd notification allow_listener com.lucasteixeira.budgetcontrol/expo.modules.notificationcapture.NotificationCaptureService` e `adb shell cmd notification post -t "[nubank] Compra aprovada" t1 "Compra de R$ 12,34 em PADARIA X"`; o resumo da ingestão sai no `logcat` (`ReactNativeJS`, prefixo `[captura]`).
-- **Próximo passo:** PR #7 (polimento visual) e PR #8 (alerta de teto), depois a release v2.1.0. Depois, o item 29.
+- **Próximo passo:** item 29 do `BACKLOG.md`. Sobras da auditoria do PR #7, ainda sem PR:
+  - regra do resto no `InstallmentsSelector` (contábil, pede TDD);
+  - `${color}22` → `withAlpha`;
+  - barras feitas à mão (Conquistas, `FinancialHealthCard`) → `<ProgressBar>`;
+  - itens do Calendário tocáveis para editar ou excluir.
 
 ## Ponto de parada anterior (2026-12-03)
 
@@ -331,3 +334,16 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
 - **Preferência:** `app_settings.notif_budget_alert` (padrão ligado; vai no backup), interruptor "Alerta de teto" em Ajustes › Lembretes.
 - **Toque no aviso** (`data.type = 'budget_alert'`) abre o Planejar (`useReminderResponses`).
 - O antigo alerta da previsão (`forecastAlert.ts`) continua à parte: ele olha a soma dos tetos, não cada categoria.
+
+## PR #7 — polimento visual (2026-12-15, branch `feat/pr7-polimento`, mesclado)
+
+- **Cabeçalho único:** `TopHudHeader` usa o `ScreenHeader`: logo, título e subtítulo, mais os botões de backup, privacidade e ajustes (48dp) e `actions`. O Calendário também usa o `ScreenHeader`.
+- **Seletor de mês único:** `PeriodStepper` em `components/MonthSelector.tsx` (setas de 48dp, pílula central, arrastar e háptico), usado no Início (`DashboardPeriodFilter`), no Planejar e no Calendário. `shiftMonthKey` é exportado.
+- **`DailySafeBudgetCard`:** só uma variante, com o valor ao lado do título. A barra só desenha as fatias com valor; sem renda, fica vazia.
+- **Lançar:** com o teclado aberto, `LaunchShortcuts` some e o `LaunchHeader compact` esconde o resumo do mês.
+- **Planejar:** tocar num teto abre `components/plan/BudgetLimitSheet.tsx` (`updateCategory` com `budgetLimit`; respeita o Modo Privacidade). `ProgressBar` ganhou `trackColor`.
+- **`MonthlyHistoryChart`:** sem histórico, mostra um `EmptyState` em vez de sumir.
+- **Higiene:**
+  - `x / 100` → `fromCents` e `Math.round(x * 100)` → `toCents`;
+  - tokens novos `colors.googleBlue` e `categorySwatchExtras`; a exceção de cor fixa agora é só o HTML do relatório PDF;
+  - o `console.log` do relatório mensal só roda com `__DEV__`.

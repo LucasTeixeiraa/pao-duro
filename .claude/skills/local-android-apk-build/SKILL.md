@@ -97,7 +97,7 @@ cd /mnt/c/pd/android && cmd.exe /c build-local.bat > "$LOG" 2>&1; echo "EXIT $?"
 - **Sucesso:** `BUILD SUCCESSFUL` no log.
 - **Bundle novo:** o Hermes gera bytecode, então não dá para dar grep no conteúdo. Compare a hora de `android/app/build/generated/assets/react/release/index.android.bundle` com a hora atual.
 - O `app-release.apk` sai assinado com a chave **debug** do template. O passo 4 o reassina com a chave do EAS.
-- **versionCode:** vem do `app.json` (hoje 2), porque o EAS usa `appVersionSource: remote`. Se o aparelho tiver um build EAS com versionCode maior, o `install -r` falha com `INSTALL_FAILED_VERSION_DOWNGRADE`. Nesse caso, suba o `versionCode` em `android/app/build.gradle`, que é ignorado pelo Git, e não no `app.json`.
+- **versionCode:** vem do `app.json` (hoje 3), porque o EAS usa `appVersionSource: remote`. Se o aparelho tiver um build EAS com versionCode maior, o `install -r` falha com `INSTALL_FAILED_VERSION_DOWNGRADE`. Nesse caso, suba o `versionCode` em `android/app/build.gradle`, que é ignorado pelo Git, e não no `app.json`.
 
 ## 3. Protocolo de segurança da assinatura (obrigatório)
 
