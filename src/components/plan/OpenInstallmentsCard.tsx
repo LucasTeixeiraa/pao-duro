@@ -24,7 +24,9 @@ export const OpenInstallmentsCard: React.FC<{ isPrivacyMode: boolean }> = ({ isP
       <Text style={styles.overline}>Parcelas em aberto</Text>
       <MoneyText value={fromCents(totalCents)} privacy={isPrivacyMode} style={styles.total} />
       <Text style={styles.caption}>
-        {groups.length === 1 ? '1 compra parcelada' : `${groups.length} compras parceladas`} ainda vão cair nas próximas faturas.
+        {groups.length === 1
+          ? '1 compra parcelada ainda vai cair nas próximas faturas.'
+          : `${groups.length} compras parceladas ainda vão cair nas próximas faturas.`}
       </Text>
       <View style={styles.months}>
         {shown.map((m) => (
