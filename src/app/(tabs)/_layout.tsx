@@ -1,3 +1,4 @@
+import { useSharedReceipt } from '../../hooks/useSharedReceipt';
 import React, { useState } from 'react';
 import { ColorValue, GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
@@ -44,6 +45,8 @@ export default function TabLayout() {
   // Avisos de contas fixas e faturas sempre agendados; tocar no aviso lança a conta
   useReminderSync();
   useReminderResponses();
+  // Comprovante compartilhado de outro app abre o Lançar preenchido
+  useSharedReceipt();
 
   return (
     <View style={styles.root}>

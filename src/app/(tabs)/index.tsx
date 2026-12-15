@@ -9,6 +9,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
+import { useReceiptPrefill } from '../../hooks/useReceiptPrefill';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -75,6 +76,8 @@ export default function LaunchScreen() {
   const form = useLaunchForm();
   const tabBarClearance = useTabBarClearance();
   const { selectClassification, refreshDateToNow } = form;
+  // Comprovante compartilhado: preenche o formulário e avisa se já foi lançado
+  useReceiptPrefill(form);
 
   const amountRef = useRef<AmountInputHandle>(null);
   const [picker, setPicker] = useState<LaunchPicker>(null);
