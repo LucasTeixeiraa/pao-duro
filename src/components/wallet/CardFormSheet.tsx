@@ -22,7 +22,7 @@ interface CardFormSheetProps {
 
 /** Criar ou editar um cartão de crédito. */
 export const CardFormSheet: React.FC<CardFormSheetProps> = ({ visible, card, onClose }) => {
-  const { activeAccounts, addCreditCard, updateCreditCard } = useFinancial();
+  const { activeAccounts, addCreditCard, updateCreditCard, isPrivacyMode } = useFinancial();
   const [name, setName] = useState(card?.name ?? '');
   const [lastDigits, setLastDigits] = useState(card?.lastDigits ?? '');
   const [limitCents, setLimitCents] = useState(toCents(card?.limit ?? 0));
@@ -92,7 +92,12 @@ export const CardFormSheet: React.FC<CardFormSheetProps> = ({ visible, card, onC
             maxLength={4}
           />
         </View>
-        <MoneyField label="Limite total" cents={limitCents} onChangeCents={setLimitCents} />
+        <MoneyField
+          label="Limite total"
+          cents={limitCents}
+          onChangeCents={setLimitCents}
+          concealed={isPrivacyMode && !!card}
+        />
         <View style={sheetStyles.row}>
           <TextField
             label="Dia do fechamento"

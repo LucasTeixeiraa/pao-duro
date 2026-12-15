@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -13,10 +13,11 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useFinancial } from '../context/FinancialContext';
-import { ConfirmActionModal, MoneyText } from './ui';
+import { ConcealedMoneyButton, ConfirmActionModal, MoneyText } from './ui';
 import { colors, withAlpha } from '../theme/colors';
 import { DurationMode, FixedExpense, RecurrenceType } from '../types';
 import { formatCentsToBRL } from '../utils/formatters';
+import { runWithPressLock } from '../utils/pressLock';
 import { getDueLabel, getRecurrenceLabel } from '../utils/recurrence';
 import { RecurrencePicker } from './launch/RecurrencePicker';
 
@@ -48,9 +49,14 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
   const [editDurationMode, setEditDurationMode] =
     useState<DurationMode>('indeterminada');
   const [editDurationMonths, setEditDurationMonths] = useState<number>(6);
+  // Modo Privacidade: o valor atual fica mascarado até o toque
+  const [amountRevealed, setAmountRevealed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
 
   const startEdit = (expense: FixedExpense) => {
     setEditingExpense(expense);
+    setAmountRevealed(false);
     setEditAmountCents(Math.round(expense.amount * 100));
     setEditDueDay(expense.dueDay);
     setEditRecurrence(expense.recurrence);
@@ -59,12 +65,8 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
     setEditDurationMonths(expense.durationMonths || 6);
   };
 
-  const handleSaveEdit = async () => {
-    if (!editingExpense) return;
-    if (editAmountCents <= 0) {
-      Alert.alert('Valor Obrigatório', 'Informe um valor maior que zero.');
-      return;
-    }
+  const saveEdit = async () => {
+    if (!editingExpense || editAmountCents <= 0) return;
 
     const updated: FixedExpense = {
       ...editingExpense,
@@ -77,9 +79,22 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
         editDurationMode === 'meses' ? editDurationMonths : undefined,
     };
 
-    await updateFixedExpense(updated);
-    setEditingExpense(null);
+    setSaving(true);
+    try {
+      await updateFixedExpense(updated);
+      setEditingExpense(null);
+    } catch (err) {
+      Alert.alert('Não foi possível salvar', err instanceof Error ? err.message : 'Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  /** Trava síncrona: dois toques no mesmo frame não gravam duas vezes. */
+  const handleSaveEdit = () => {
+    void runWithPressLock(saveLock, saveEdit);
+  };
+  const canSave = editAmountCents > 0 && !saving;
 
   const handleDelete = (id: string, title: string) => {
     setToDelete({ id, title });
@@ -143,15 +158,24 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
 
                 {/* Valor */}
                 <Text style={styles.fieldLabel}>Valor da Despesa</Text>
-                <TextInput
-                  style={styles.textInput}
-                  value={formatCentsToBRL(editAmountCents)}
-                  keyboardType="number-pad"
-                  onChangeText={(text) => {
-                    const clean = text.replace(/\D/g, '');
-                    setEditAmountCents(clean ? parseInt(clean, 10) : 0);
-                  }}
-                />
+                {isPrivacyMode && !amountRevealed ? (
+                  <ConcealedMoneyButton
+                    label="Valor da Despesa"
+                    onReveal={() => setAmountRevealed(true)}
+                  />
+                ) : (
+                  <TextInput
+                    style={styles.textInput}
+                    value={formatCentsToBRL(editAmountCents)}
+                    keyboardType="number-pad"
+                    autoFocus={amountRevealed}
+                    accessibilityLabel="Valor da Despesa"
+                    onChangeText={(text) => {
+                      const clean = text.replace(/\D/g, '');
+                      setEditAmountCents(clean ? parseInt(clean, 10) : 0);
+                    }}
+                  />
+                )}
 
                 {/* Dia do Vencimento */}
                 <Text style={styles.fieldLabel}>
@@ -271,10 +295,13 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                     <Text style={styles.cancelEditBtnText}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={styles.saveEditBtn}
+                    style={[styles.saveEditBtn, !canSave && styles.saveEditBtnDisabled]}
                     onPress={handleSaveEdit}
+                    disabled={!canSave}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !canSave }}
                   >
-                    <Text style={styles.saveEditBtnText}>Salvar</Text>
+                    <Text style={styles.saveEditBtnText}>{saving ? 'Salvando…' : 'Salvar'}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -759,6 +786,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
+  },
+  saveEditBtnDisabled: {
+    opacity: 0.45,
   },
   saveEditBtnText: {
     color: colors.onAccent,

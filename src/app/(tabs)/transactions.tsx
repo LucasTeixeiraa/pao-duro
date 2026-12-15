@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react
 import { FlashList } from '@shopify/flash-list';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MonthSelector } from '../../components/MonthSelector';
+import { RepeatUndoToast } from '../../components/RepeatUndoToast';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { DayHeader } from '../../components/statement/DayHeader';
 import {
@@ -239,7 +240,12 @@ export default function StatementScreen() {
   );
 
   return (
-    <ScreenContainer scrollable={false} paddingHorizontal={0} contentContainerStyle={styles.container}>
+    <ScreenContainer
+      scrollable={false}
+      paddingHorizontal={0}
+      contentContainerStyle={styles.container}
+      overlay={<RepeatUndoToast actions={actions} />}
+    >
       <FlashList
         data={isInitialLoading || error ? [] : items}
         keyExtractor={(item) => item.id}

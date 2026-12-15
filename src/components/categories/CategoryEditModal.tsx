@@ -21,6 +21,7 @@ import { Category } from '../../types';
 import { formatCentsToBRL } from '../../utils/formatters';
 import { normalizeText } from '../../utils/text';
 import { AccountChips } from '../wallet/AccountChips';
+import { ConcealedMoneyButton } from '../ui';
 import { CategoryIconPicker } from './CategoryIconPicker';
 import { SubcategoryEditor } from './SubcategoryEditor';
 
@@ -93,7 +94,10 @@ const CategoryEditForm: React.FC<{
   const { containerRef, scrollRef, onScroll, keyboardInsetAnim, scrollToFocused } =
     useKeyboardAwareForm();
   // Conta padrão: lançamentos nesta categoria já vêm com ela preenchida
-  const { activeAccounts } = useFinancial();
+  const { activeAccounts, isPrivacyMode } = useFinancial();
+  // Modo Privacidade: o teto atual fica mascarado até o toque (sem tocar, não muda)
+  const [budgetRevealed, setBudgetRevealed] = useState(false);
+  const budgetHidden = isPrivacyMode && budgetCents > 0 && !budgetRevealed;
   const [accountId, setAccountId] = useState<string | undefined>(category.accountId);
 
   // Reordenar subcategorias (segurar e arrastar)
@@ -232,17 +236,25 @@ const CategoryEditForm: React.FC<{
                       <Text style={styles.optionalBadgeText}>Opcional</Text>
                     </View>
                   </View>
-                  <TextInput
-                    style={styles.textInput}
-                    value={budgetCents > 0 ? formatCentsToBRL(budgetCents) : ''}
-                    placeholder="Ex: R$ 800,00 (Deixe vazio para sem teto)"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="number-pad"
-                    onChangeText={(text) => {
-                      const clean = text.replace(/\D/g, '');
-                      setBudgetCents(clean ? parseInt(clean, 10) : 0);
-                    }}
-                  />
+                  {budgetHidden ? (
+                    <ConcealedMoneyButton
+                      label="Teto de Gastos Mensal"
+                      onReveal={() => setBudgetRevealed(true)}
+                    />
+                  ) : (
+                    <TextInput
+                      style={styles.textInput}
+                      value={budgetCents > 0 ? formatCentsToBRL(budgetCents) : ''}
+                      placeholder="Ex: R$ 800,00 (Deixe vazio para sem teto)"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      autoFocus={budgetRevealed}
+                      onChangeText={(text) => {
+                        const clean = text.replace(/\D/g, '');
+                        setBudgetCents(clean ? parseInt(clean, 10) : 0);
+                      }}
+                    />
+                  )}
                 </View>
 
                 {/* Conta padrão da categoria */}
@@ -291,6 +303,10 @@ const CategoryEditForm: React.FC<{
                             isSel && styles.colorChoiceSelected,
                           ]}
                           onPress={() => setColor(c)}
+                          hitSlop={COLOR_HIT_SLOP}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Cor ${AVAILABLE_COLORS.indexOf(c) + 1}`}
+                          accessibilityState={{ selected: isSel }}
                         >
                           {isSel && (
                             <Ionicons name="checkmark" size={16} color={colors.onAccent} />
@@ -361,6 +377,9 @@ const CategoryEditForm: React.FC<{
     </Modal>
   );
 };
+
+// 38dp + 5dp de cada lado = 48dp, sem sobrepor o vizinho (gap de 10)
+const COLOR_HIT_SLOP = 5;
 
 const styles = StyleSheet.create({
   flex: {
@@ -458,7 +477,9 @@ const styles = StyleSheet.create({
   colorsRow: {
     flexDirection: 'row',
     gap: 10,
-    paddingBottom: 6,
+    // Folga para o hitSlop: fora dos limites do pai o toque não chega no Android
+    paddingVertical: 5,
+    paddingHorizontal: 5,
   },
   colorChoice: {
     width: 38,

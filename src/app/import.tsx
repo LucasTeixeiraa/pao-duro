@@ -23,12 +23,16 @@ export default function ImportStatementScreen() {
     totalAmount,
     selectedCategory,
     selectedPaymentMethod,
+    selectedCard,
     categoryOptions,
     paymentOptions,
+    cardOptions,
+    hasCards,
     activePicker,
     setActivePicker,
     setSelectedCategoryId,
     setSelectedPaymentMethodId,
+    setSelectedCardId,
     handlePickDocument,
     handleConfirmImport,
   } = useStatementImport();
@@ -99,9 +103,12 @@ export default function ImportStatementScreen() {
           totalAmount={totalAmount}
           category={selectedCategory}
           paymentMethod={selectedPaymentMethod}
+          card={selectedCard}
+          showCardPicker={hasCards}
           isImporting={isImporting}
           onOpenCategory={() => setActivePicker('category')}
           onOpenPayment={() => setActivePicker('payment')}
+          onOpenCard={() => setActivePicker('card')}
           onConfirm={handleConfirmImport}
         />
       )}
@@ -128,6 +135,16 @@ export default function ImportStatementScreen() {
         searchable={paymentOptions.length > 6}
         searchPlaceholder="Buscar forma de pagamento..."
         onSelect={(opt) => setSelectedPaymentMethodId(opt.value)}
+      />
+
+      <OptionPickerModal
+        visible={activePicker === 'card'}
+        onClose={() => setActivePicker(null)}
+        title="Fatura de cartão"
+        subtitle="Compras de cartão entram na fatura"
+        options={cardOptions}
+        selectedValue={selectedCard?.id ?? ''}
+        onSelect={(opt) => setSelectedCardId(opt.value || null)}
       />
     </ScreenContainer>
   );

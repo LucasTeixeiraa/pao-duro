@@ -11,6 +11,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { saveReceiptLocally } from '../services/receipts';
+import { ConfirmActionModal } from './ui';
 import { colors, withAlpha } from '../theme/colors';
 
 interface ReceiptAttachmentBoxProps {
@@ -26,6 +27,7 @@ export const ReceiptAttachmentBox: React.FC<ReceiptAttachmentBoxProps> = ({
   inlinePreview = false,
 }) => {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const handlePickFromGallery = async () => {
     try {
@@ -97,7 +99,9 @@ export const ReceiptAttachmentBox: React.FC<ReceiptAttachmentBoxProps> = ({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.actionChip, styles.removeChip]}
-                onPress={() => onChangeReceipt(undefined)}
+                onPress={() => setConfirmRemove(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Remover comprovante"
               >
                 <Ionicons
                   name="trash-outline"
@@ -179,6 +183,20 @@ export const ReceiptAttachmentBox: React.FC<ReceiptAttachmentBoxProps> = ({
           </View>
         </Modal>
       ) : null}
+
+      <ConfirmActionModal
+        visible={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        onConfirm={() => {
+          setConfirmRemove(false);
+          setIsPreviewVisible(false);
+          onChangeReceipt(undefined);
+        }}
+        title="Remover comprovante?"
+        description="A foto deixa de ficar ligada a este lançamento. A remoção só vale quando você salvar."
+        confirmLabel="Remover"
+        icon="document-attach-outline"
+      />
     </View>
   );
 };

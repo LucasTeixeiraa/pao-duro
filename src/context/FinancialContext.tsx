@@ -19,6 +19,10 @@ import { resetDatabaseToDefaults } from '../db/reset';
 import { projectEndBalanceForSplitView } from '../domain/projection';
 import { SharedExpenseRepository } from '../db/repositories/SharedExpenseRepository';
 import type { SplitRuleInput } from '../db/repositories/SplitRuleRepository';
+import type {
+  StatementImportDefaults,
+  StatementImportResult,
+} from '../db/repositories/StatementImportRepository';
 import type { CoupleSplitRule } from '../domain/splitRules';
 import type {
   Closure,
@@ -250,14 +254,8 @@ export interface FinancialContextData {
 
   importBankTransactions: (
     items: ParsedBankTransaction[],
-    categoryId: string,
-    categoryName: string,
-    categoryIcon: string,
-    categoryColor: string,
-    paymentMethodId?: string,
-    paymentMethodName?: string,
-    creditCardId?: string
-  ) => Promise<{ importedCount: number; duplicateCount: number }>;
+    defaults: StatementImportDefaults
+  ) => Promise<StatementImportResult>;
 
   cashFlowDays: CashFlowCalendarDay[];
 

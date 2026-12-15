@@ -36,7 +36,7 @@ src/
 │   ├── settings.tsx          # Ajustes
 │   ├── split-rules.tsx       # Regras de divisão do casal (v14)
 │   ├── categories/           # Lista/edição e criação de categorias
-│   └── achievements.tsx, calendar.tsx, import.tsx, scanner.tsx
+│   └── achievements.tsx, calendar.tsx, import.tsx
 ├── components/
 │   ├── ui/                   # Primitivos: Button, Card, CardDivider, Badge, Chip, IconButton, FieldRow,
 │   │                         # MoneyText, SegmentedControl, ProgressBar, ModalSheet, ConfirmActionModal,
@@ -117,7 +117,7 @@ Pontos de domínio:
 | `month-close.tsx` | Fechar o mês | 3 etapas (Escopo → Prévia + checklist acionável de 6 itens → Confirmação e resumo), `useMonthClose`, componentes em `components/monthClose/`. Mês já fechado mostra o resumo e "Desfazer fechamento". Param `month=YYYY-MM`. |
 | `settings.tsx` | Ajustes | Perfil, organização (categorias, fixas, formas de pagamento), ferramentas, fechamento do mês (`MonthCloseSettings`: dia padrão e "Fechar um mês"), lembretes, exibição, backup e conta compartilhada, restaurar dados iniciais. |
 | `categories/*` | Categorias | Nome, ícone, cor, teto, conta padrão e subcategorias (renomear no lugar). Ativas com setas de ordem (trocam com a vizinha visível) e seção "Inativas". Lógica em `hooks/useCategoryManager.ts`. |
-| `calendar.tsx`, `import.tsx`, `scanner.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV, leitura de comprovante, conquistas. |
+| `calendar.tsx`, `import.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV (atômica, opcionalmente como fatura de cartão), conquistas. A leitura de cupom simulada saiu no PR #6 (item 30 do BACKLOG). |
 
 ## Services
 | Serviço | Papel |
@@ -286,3 +286,18 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
 - `df8eb66` P2: Ajustar saldo nasce vazio com privacidade ligada; botão e toast do Lançar mascarados; `domain/projection.ts` corrige a projeção da visão rateada; request-ID em `reloadAnalytics` e `useSettlementPreview` (totais em centavos, "hoje" atualiza no foco/retorno do app); despesa fixa começa no mês da data escolhida; `getLocalDateISO`/`monthKeyOfDate` em `formatters.ts` (backup e OFX com data local); limpeza de timer no scanner e de effect no `DateTimePickerModal`.
 - `781bc21` docs. Validado no `emulator-5554` (APK `paoduro-pr3.apk`, `logcat` limpo) e **mesclado na `main`** em 2026-11-25. Banco atual **v17**. Próximo: PR #4 (ver "Retomar daqui").
 
+
+## PR #6 — correções (2026-12-14, branch `fix/pr6-correcoes`)
+
+- **Importação de extrato atômica:** `StatementImportRepository.importBatch` (`src/db/repositories/`) grava o lote num único `withTransactionAsync`, com `insertWithinTransaction` e aprendizagem de regras dentro dele. Ícone e cor vêm da categoria que a regra escolheu. A importação aceita cartão ("É fatura de cartão?"). Teste: `src/db/__tests__/statementImport.test.ts`.
+- **Scanner de cupom removido** (`scanner.tsx`, `ScannerResultCard`, entradas no Lançar e no lançamento rápido): o OCR era simulado. A leitura real ficou no item 30 do `BACKLOG.md`.
+- **Modo Privacidade nas folhas de edição:** `MoneyField` ganhou `concealed`, e o novo `ConcealedMoneyButton` (`ui/FormFields.tsx`) mostra a máscara até um toque. Sem toque, o valor salvo não muda. Aplicado em caixinha, limite do cartão, teto da categoria, meta do casal e despesas fixas.
+- **"Repetir hoje"** só em receita e despesa comuns (`canRepeatToday` em `utils/classification.ts`), com trava e toast "Desfazer" de 5 s (`RepeatUndoToast`, via a nova prop `overlay` do `ScreenContainer`).
+- **Guardas e erros visíveis:**
+  - request-ID em `loadSharedSummary` e em `settings.tsx`;
+  - `useMonthClose` expõe `loadError` e `retryLoad`, e o Fechamento mostra erro com "Tentar de novo" em vez de um mês vazio;
+  - leituras que falhavam em silêncio agora chamam `console.warn`.
+- **Travas e ergonomia:**
+  - `useRef` no Salvar da edição de lançamento, que também fica desabilitado com valor zero;
+  - alvos de 48dp nas setas e no título do mês do seletor de data, nas cores e ícones das formas de pagamento, nas cores da categoria e nas células do Calendário;
+  - remover comprovante pede confirmação (`ConfirmActionModal`).

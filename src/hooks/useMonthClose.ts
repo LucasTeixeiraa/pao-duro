@@ -59,6 +59,9 @@ export function useMonthClose(monthKey: string) {
   } = useFinancial();
   const [setting] = useMonthCloseDay();
   const [loaded, setLoaded] = useState<{ key: string; items: Transaction[] } | null>(null);
+  // Falha na leitura do mês: mostrada como erro, nunca como um mês vazio
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [backup, setBackup] = useState<{ connected: boolean; lastDay: string | null }>({
     connected: false,
     lastDay: null,
@@ -76,15 +79,24 @@ export function useMonthClose(monthKey: string) {
     let cancelled = false;
     void fetchPaginatedTransactions({ startDate: monthStart, endDate: monthEnd, limit: 5000 })
       .then((res) => {
-        if (!cancelled) setLoaded({ key: monthKey, items: res.items });
+        if (cancelled) return;
+        setLoadError(null);
+        setLoaded({ key: monthKey, items: res.items });
       })
-      .catch(() => {
-        if (!cancelled) setLoaded({ key: monthKey, items: [] });
+      .catch((err) => {
+        if (cancelled) return;
+        console.warn('[Fechamento] Falha ao ler os lançamentos do mês', err);
+        setLoadError(monthKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [fetchPaginatedTransactions, monthKey, monthStart, monthEnd, transactions]);
+  }, [fetchPaginatedTransactions, monthKey, monthStart, monthEnd, transactions, reloadTick]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setReloadTick((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!db) return;
@@ -93,7 +105,7 @@ export function useMonthClose(monthKey: string) {
       .then((meta) => {
         if (!cancelled) setBackup({ connected: !!meta.connectedEmail, lastDay: localDay(meta.lastBackupDate) });
       })
-      .catch(() => undefined);
+      .catch((err) => console.warn('[Fechamento] Falha ao ler o estado do backup', err));
     return () => {
       cancelled = true;
     };
@@ -108,7 +120,7 @@ export function useMonthClose(monthKey: string) {
         // Uma marcação feita antes da leitura terminar prevalece
         setChecklists((prev) => (prev[monthKey] ? prev : { ...prev, [monthKey]: parseMonthCloseChecklist(raw) }));
       })
-      .catch(() => undefined);
+      .catch((err) => console.warn('[Fechamento] Falha ao ler o checklist do mês', err));
     return () => {
       cancelled = true;
     };
@@ -229,7 +241,9 @@ export function useMonthClose(monthKey: string) {
   return {
     setting,
     closeDate,
-    isLoading: !monthTx,
+    isLoading: !monthTx && loadError !== monthKey,
+    loadError: loadError === monthKey && !monthTx,
+    retryLoad,
     preview,
     pendingFixed,
     invoicesToPay,

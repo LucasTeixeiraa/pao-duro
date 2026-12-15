@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, swatches } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { formatCentsToBRL } from '../../utils/formatters';
+import { formatCentsToBRL, maskValue } from '../../utils/formatters';
 
 // ─── Rótulo + conteúdo ───────────────────────────────────────────────────────
 
@@ -54,12 +54,47 @@ export interface MoneyFieldProps {
   /** Aceita valor negativo (ex.: saldo de conta no vermelho) com um botão +/− */
   allowNegative?: boolean;
   autoFocus?: boolean;
+  /**
+   * Modo Privacidade: mostra a máscara até o usuário tocar no campo. O valor não muda
+   * enquanto o campo não for revelado (salvar sem tocar mantém o valor atual).
+   */
+  concealed?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 const MAX_CENTS = 99999999999;
 /** Duração aproximada do slide de abertura do Modal no Android/iOS. */
 const MODAL_SLIDE_MS = 350;
+
+export interface ConcealedMoneyButtonProps {
+  /** Nome do campo, para o leitor de tela */
+  label: string;
+  onReveal: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Campo de valor mascarado pelo Modo Privacidade: mostra "R$ ••••••" e só revela
+ * (e deixa editar) depois do toque. Use no lugar do campo enquanto não for revelado.
+ */
+export const ConcealedMoneyButton: React.FC<ConcealedMoneyButtonProps> = ({
+  label,
+  onReveal,
+  style,
+}) => (
+  <TouchableOpacity
+    style={[styles.input, styles.concealedInput, style]}
+    onPress={onReveal}
+    activeOpacity={0.75}
+    accessibilityRole="button"
+    accessibilityLabel={`${label}: valor oculto. Toque para mostrar`}
+  >
+    <Text style={[styles.moneyInput, styles.concealedText]}>
+      {maskValue(formatCentsToBRL(0), true)}
+    </Text>
+    <Ionicons name="eye-outline" size={layout.iconMd} color={colors.textMuted} />
+  </TouchableOpacity>
+);
 
 /** Valor em reais digitado da direita para a esquerda (1, 2, 3 → R$ 1,23). */
 export const MoneyField: React.FC<MoneyFieldProps> = ({
@@ -69,22 +104,37 @@ export const MoneyField: React.FC<MoneyFieldProps> = ({
   onChangeCents,
   allowNegative = false,
   autoFocus,
+  concealed = false,
   style,
 }) => {
   const negative = cents < 0;
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [revealed, setRevealed] = useState(false);
+  const hidden = concealed && !revealed;
   // autoFocus nativo dentro de folha (Modal com slide) foca sem abrir o teclado:
   // foca depois que a animação de abertura termina
   useEffect(() => {
-    if (!autoFocus) return;
+    if (!autoFocus || hidden) return;
     const timer = setTimeout(() => inputRef.current?.focus(), MODAL_SLIDE_MS);
     return () => clearTimeout(timer);
-  }, [autoFocus]);
+  }, [autoFocus, hidden]);
+  // Revelado pelo toque: abre o teclado no campo que acabou de aparecer
+  useEffect(() => {
+    if (revealed) inputRef.current?.focus();
+  }, [revealed]);
   const handleChange = (text: string) => {
     const digits = text.replace(/\D/g, '');
     const value = Math.min(MAX_CENTS, digits ? parseInt(digits, 10) : 0);
     onChangeCents(negative ? -value : value);
   };
+
+  if (hidden) {
+    return (
+      <Field label={label} hint="Toque para mostrar e editar" style={style}>
+        <ConcealedMoneyButton label={label} onReveal={() => setRevealed(true)} />
+      </Field>
+    );
+  }
 
   return (
     <Field label={label} hint={hint} style={style}>
@@ -170,6 +220,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     color: colors.textPrimary,
     ...typography.text.body,
+  },
+  concealedInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  concealedText: {
+    color: colors.textSecondary,
   },
   moneyRow: {
     flexDirection: 'row',
