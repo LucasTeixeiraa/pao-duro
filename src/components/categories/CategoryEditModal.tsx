@@ -303,6 +303,10 @@ const CategoryEditForm: React.FC<{
                             isSel && styles.colorChoiceSelected,
                           ]}
                           onPress={() => setColor(c)}
+                          hitSlop={COLOR_HIT_SLOP}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Cor ${AVAILABLE_COLORS.indexOf(c) + 1}`}
+                          accessibilityState={{ selected: isSel }}
                         >
                           {isSel && (
                             <Ionicons name="checkmark" size={16} color={colors.onAccent} />
@@ -373,6 +377,9 @@ const CategoryEditForm: React.FC<{
     </Modal>
   );
 };
+
+// 38dp + 5dp de cada lado = 48dp, sem sobrepor o vizinho (gap de 10)
+const COLOR_HIT_SLOP = 5;
 
 const styles = StyleSheet.create({
   flex: {
@@ -470,7 +477,9 @@ const styles = StyleSheet.create({
   colorsRow: {
     flexDirection: 'row',
     gap: 10,
-    paddingBottom: 6,
+    // Folga para o hitSlop: fora dos limites do pai o toque não chega no Android
+    paddingVertical: 5,
+    paddingHorizontal: 5,
   },
   colorChoice: {
     width: 38,

@@ -16,6 +16,7 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../theme/colors';
+import { layout } from '../theme/spacing';
 
 interface DateTimePickerModalProps {
   visible: boolean;
@@ -698,6 +699,8 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
 
                     <TouchableOpacity
                       style={styles.monthTitleBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${MONTH_NAMES[viewMonth]} de ${viewYear}. Escolher mês e ano`}
                       onPress={() => {
                         setIsJumpPickerOpen((prev) => !prev);
                         Haptics.selectionAsync().catch(() => {});
@@ -1242,9 +1245,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    borderRadius: layout.touchTarget / 2,
     backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1561,6 +1564,7 @@ const styles = StyleSheet.create({
   monthTitleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: layout.touchTarget,
     gap: 4,
     paddingVertical: 4,
     paddingHorizontal: 8,
