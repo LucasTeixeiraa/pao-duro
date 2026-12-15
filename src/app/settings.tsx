@@ -179,6 +179,14 @@ export default function SettingsScreen() {
           divider
         />
         <SettingsRow
+          icon="notifications-outline"
+          color={colors.income}
+          label="Notificações do banco"
+          description="Avisos de compra, Pix e entrada viram lançamentos"
+          onPress={() => router.push('/notification-inbox')}
+          divider
+        />
+        <SettingsRow
           icon="calendar-outline"
           color={colors.secondary}
           label="Calendário de contas"

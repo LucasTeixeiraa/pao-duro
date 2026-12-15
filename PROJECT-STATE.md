@@ -1,5 +1,5 @@
 # PROJECT-STATE.md
-> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-14 — **PR #5A (captura de notificações, branch `feat/pr5a-captura-notificacoes`)**: migration **v18** (`notification_inbox` + `accounts.institution/modality` + `credit_cards.institution`), domínio puro em `src/domain/notifications/`, `NotificationInboxRepository` e o módulo nativo local `modules/notification-capture/`; a UI da fila fica no PR #5B. Antes, no mesmo dia: repositório preparado para ser clonado: `README.md` (conceitos, como rodar, como criar o próprio app), `AGENTS.md` neutro de ferramenta (o `CLAUDE.md` só importa ele), skill de build local configurável por `scripts/env.sh`, `.agent/` removido; instalação nova nasce com contas genéricas (Conta Corrente `acc-main`, Reserva / Poupança `acc-reserva`, Vale Alimentação / Refeição `acc-voucher`, Dinheiro `acc-cash`) e os lançamentos pessoais saíram do repositório (ficam num repositório privado à parte, restaurados por backup). Telas de `src/app/` todas abaixo de 400 linhas (PR #5). Próximo passo: PR #5A. Anterior: 2026-12-03 — PR #4 (design system OLED, ergonomia e fluidez) pronto para merge na `main`: `tsc`/`eslint`/`jest` verdes e APK local `paoduro-pr4.apk` validado no emulador. Próximo passo: PR #5A. Anterior: 2026-11-25 — PR #3 validado e mesclado na `main` (sync v4, reset atômico, P2 da auditoria; migration v17). Anterior: 2026-11-19 — **refatoração pronta para merge** (Pão Duro v2.0.0 — refatoração + QA + Lotes 1–3 do diagnóstico, pagamento de fatura no Extrato e recorrência real das fixas, migration v11; Lotes 1 e 2 das Baterias A/B: login Google nativo, backup sem credenciais, acerto do casal neutro, migration v12; privacidade completa, teclado em folhas, calendário e UI sem rolagem lateral)
+> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-15 — **PR #5B (tela da captura, branch `feat/pr5b-tela-captura`)**: tela `notification-inbox` com guia de permissão, lote com Desfazer, aviso no Início e Gravador de Diagnóstico (sem migration: chaves em `app_settings`, só no aparelho). Anterior: 2026-12-14 — **PR #5A (captura de notificações, branch `feat/pr5a-captura-notificacoes`)**: migration **v18** (`notification_inbox` + `accounts.institution/modality` + `credit_cards.institution`), domínio puro em `src/domain/notifications/`, `NotificationInboxRepository` e o módulo nativo local `modules/notification-capture/`; a UI da fila fica no PR #5B. Antes, no mesmo dia: repositório preparado para ser clonado: `README.md` (conceitos, como rodar, como criar o próprio app), `AGENTS.md` neutro de ferramenta (o `CLAUDE.md` só importa ele), skill de build local configurável por `scripts/env.sh`, `.agent/` removido; instalação nova nasce com contas genéricas (Conta Corrente `acc-main`, Reserva / Poupança `acc-reserva`, Vale Alimentação / Refeição `acc-voucher`, Dinheiro `acc-cash`) e os lançamentos pessoais saíram do repositório (ficam num repositório privado à parte, restaurados por backup). Telas de `src/app/` todas abaixo de 400 linhas (PR #5). Próximo passo: PR #5A. Anterior: 2026-12-03 — PR #4 (design system OLED, ergonomia e fluidez) pronto para merge na `main`: `tsc`/`eslint`/`jest` verdes e APK local `paoduro-pr4.apk` validado no emulador. Próximo passo: PR #5A. Anterior: 2026-11-25 — PR #3 validado e mesclado na `main` (sync v4, reset atômico, P2 da auditoria; migration v17). Anterior: 2026-11-19 — **refatoração pronta para merge** (Pão Duro v2.0.0 — refatoração + QA + Lotes 1–3 do diagnóstico, pagamento de fatura no Extrato e recorrência real das fixas, migration v11; Lotes 1 e 2 das Baterias A/B: login Google nativo, backup sem credenciais, acerto do casal neutro, migration v12; privacidade completa, teclado em folhas, calendário e UI sem rolagem lateral)
 
 ## Tech Stack
 App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3, React Native 0.88, **Expo Router**, `expo-sqlite`. Nome: **Pão Duro** (pacote npm `equilibra`, slug `budgetControl`, package Android inalterado).
@@ -52,13 +52,15 @@ src/
 │   ├── plan/                 # BudgetList (tetos por categoria)
 │   ├── couple/               # CoupleSection, IncomeSheet, SharedExpenseList, SplitRuleSheet
 │   ├── settings/             # SettingsRow/SettingsGroup, ProfileSheet
-│   ├── notifications/        # NotificationCaptureBridge (liga a captura ao banco; não desenha nada)
+│   ├── notifications/        # NotificationCaptureBridge (liga a captura ao banco; não desenha nada),
+│   │                         # CapturePermissionGuide, InboxItemRow/Sheet, UndoBanner, DiagnosticsSection
 │   └── *.tsx                 # TopHudHeader, QuickLaunchSheet, TransactionItem, TransactionActionModals,
 │                             # EditTransactionModal, CategoryEditModal, FixedExpensesModal, PaymentMethodsModal,
 │                             # BackupModal, CoupleSyncPairingModal, SharedSettlementModal, DateTimePickerModal…
 ├── hooks/                    # useLaunchForm, useStatementList, useTransactionActions, useUpcomingBills,
 │                             # useSheet (folha com remontagem por chave), useTabBarClearance,
-│                             # useNotificationCapture (drain do buffer nativo → fila, ao abrir/voltar ao app)
+│                             # useNotificationCapture (drain do buffer nativo → fila, ao abrir/voltar ao app),
+│                             # useNotificationInbox/usePendingInboxCount (tela da fila e aviso do Início)
 ├── context/                  # FinancialContext + domains/
 ├── db/                       # database.ts, schema.ts (baseline v8), migrations/index.ts, coupleLink.ts,
 │                             # backupRestore.ts, repositories/
@@ -249,11 +251,12 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
   - `847f461`: mesmo ajuste em todos os ScrollViews (inclusive os horizontais) de `EditTransactionModal`, `TransferSheet`, `FixedExpensesModal` e `PaymentMethodsModal`. Regra: todo ScrollView ancestral de um botão de folha precisa de `"handled"`.
   - `c324336`: `EditTransactionModal` sobe com o teclado como o `ModalSheet` (`statusBarTranslucent` + `KeyboardAvoidingView behavior="padding"`); "Excluir / Salvar Alterações" e os seletores ficam alcançáveis acima do teclado e Voltar/ESC fecha o teclado antes do modal.
 
-## ▶ Retomar daqui (ponto de parada 2026-12-14)
+## ▶ Retomar daqui (ponto de parada 2026-12-15)
 
+- **PR #5B** em `feat/pr5b-tela-captura`: UI da captura. Detalhes no item 28 do `BACKLOG.md` ("Como o PR #5B ficou no código"). Depende do #1 (5A) e do #2 (Etapa 0).
 - **PR #5A** em `feat/pr5a-captura-notificacoes` (repositório `pao-duro`): banco **v18**. Detalhes no item 28 do `BACKLOG.md` ("Como o PR #5A ficou no código").
 - **Testar a captura no emulador:** build com `EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1`, depois `adb shell cmd notification allow_listener com.lucasteixeira.budgetcontrol/expo.modules.notificationcapture.NotificationCaptureService` e `adb shell cmd notification post -t "[nubank] Compra aprovada" t1 "Compra de R$ 12,34 em PADARIA X"`; o resumo da ingestão sai no `logcat` (`ReactNativeJS`, prefixo `[captura]`).
-- **Próximo passo:** PR #5B (tela da fila, guia de permissão, Gravador de Diagnóstico). Depois, o item 29.
+- **Próximo passo:** PR #7 (polimento visual) e PR #8 (alerta de teto), depois a release v2.1.0. Depois, o item 29.
 
 ## Ponto de parada anterior (2026-12-03)
 

@@ -14,6 +14,7 @@ Particularidades da sua máquina (WSL, caminhos do Windows, emulador, cache de b
   - `local-android-apk-build`: APK assinado sem cota do EAS. Configure os caminhos em `scripts/env.sh`;
   - `adb-visual-test` e `wsl-expo-verify`;
   - `maestro-e2e`: fluxos E2E em `.maestro/` (também como servidor MCP, pelo `.mcp.json`);
+  - `novo-parser-de-banco`: banco novo ou formato que mudou na captura de notificações, a partir do Gravador de Diagnóstico;
   - `map-project-memory`: atualiza o `PROJECT-STATE.md`;
   - auditorias: `accounting-perf-security-audit` (contas, SQLite, privacidade) e `ux-ui-ergonomics-audit`;
   - `fintech-product-ideation`: novas funcionalidades, avaliadas por impacto e esforço;

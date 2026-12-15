@@ -8,6 +8,7 @@ import { FinancialHealthCard } from '../../components/FinancialHealthCard';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
 import { HomeQuickActions, HomeToolbar } from '../../components/home/HomeToolbar';
+import { InboxHomeNotice } from '../../components/home/InboxHomeNotice';
 import { MonthCloseCard } from '../../components/home/MonthCloseCard';
 import { MonthForecastCard } from '../../components/home/MonthForecastCard';
 import { UpcomingBillsCard } from '../../components/home/UpcomingBillsCard';
@@ -152,6 +153,7 @@ export default function HomeScreen() {
     >
       <TopHudHeader style={styles.hud} showMonthPill={false} actions={<HomeQuickActions />} />
       <HomeToolbar />
+      <InboxHomeNotice />
 
       {isLoading ? (
         <EmptyState variant="loading" title="Carregando seus dados" />

@@ -12,6 +12,10 @@ export const SETTING_KEYS = {
   monthlyReportExportedMonth: 'monthly_report_exported_month',
   /** Mostrar o saldo do Início já descontando as faturas a pagar (padrão: não) */
   discountInvoicesFromBalance: 'discount_invoices_from_balance',
+  /** Gravador de Diagnóstico da captura de notificações ligado (padrão: não; só do aparelho) */
+  notificationDiagnosticsEnabled: 'notification_diagnostics_enabled',
+  /** Registros do Gravador de Diagnóstico, já mascarados (JSON; só do aparelho) */
+  notificationDiagnosticsLog: 'notification_diagnostics_log',
 } as const;
 
 export const AppSettingsRepository = {

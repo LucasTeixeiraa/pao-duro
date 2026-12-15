@@ -7,9 +7,11 @@ import {
   setAllowedPackages,
 } from '../../modules/notification-capture';
 import { useDatabase } from '../db/DatabaseContext';
-import { NotificationInboxRepository } from '../db/repositories';
+import { NotificationDiagnosticsRepository, NotificationInboxRepository } from '../db/repositories';
+import { diagnose } from '../domain/notifications/diagnostics';
 import { allowedPackages } from '../domain/notifications/institutions';
 import type { RawNotification } from '../domain/notifications/types';
+import { emitInboxChanged } from './notificationInboxEvents';
 
 /**
  * Modo de teste: aceita notificações do `adb shell cmd notification post`
@@ -19,9 +21,9 @@ export const NOTIFICATION_TEST_MODE =
   __DEV__ || process.env.EXPO_PUBLIC_NOTIFICATION_SHELL_TEST === '1';
 
 /**
- * Ponte mínima do PR #5A: esvazia o buffer nativo e manda para a fila
- * (`notification_inbox`) ao abrir o app, ao voltar para ele e a cada captura
- * com o app aberto. A UI da fila fica no PR #5B.
+ * Esvazia o buffer nativo e manda para a fila (`notification_inbox`) ao abrir o
+ * app, ao voltar para ele e a cada captura com o app aberto. Com o Gravador de
+ * Diagnóstico ligado, cada notificação lida também é registrada (mascarada).
  */
 export function useNotificationCapture(): void {
   const { db, isReady } = useDatabase();
@@ -35,6 +37,17 @@ export function useNotificationCapture(): void {
     let active = true;
     setAllowedPackages(allowedPackages(NOTIFICATION_TEST_MODE));
 
+    /** O gravador nunca derruba a captura: falha nele só vira aviso no log. */
+    const recordDiagnostics = async (fresh: RawNotification[]) => {
+      if (fresh.length === 0) return;
+      try {
+        if (!(await NotificationDiagnosticsRepository.isEnabled(db))) return;
+        await NotificationDiagnosticsRepository.record(db, diagnose(fresh, NOTIFICATION_TEST_MODE));
+      } catch (error) {
+        console.warn('[captura] falha no Gravador de Diagnóstico:', error);
+      }
+    };
+
     const run = async () => {
       // Uma ingestão por vez: withTransactionAsync não aninha.
       if (running.current) {
@@ -45,7 +58,9 @@ export function useNotificationCapture(): void {
       try {
         do {
           rerun.current = false;
-          const raws = [...carry.current, ...(await drain())];
+          const fresh = await drain();
+          await recordDiagnostics(fresh);
+          const raws = [...carry.current, ...fresh];
           carry.current = [];
           if (raws.length === 0 || !active) {
             carry.current = raws;
@@ -58,6 +73,7 @@ export function useNotificationCapture(): void {
             if (NOTIFICATION_TEST_MODE) {
               console.log('[captura] fila de notificações:', JSON.stringify(summary));
             }
+            if (summary.inserted > 0 || summary.merged > 0) emitInboxChanged();
           } catch (error) {
             carry.current = raws;
             console.warn('[captura] falha ao gravar notificações na fila:', error);

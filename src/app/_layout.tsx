@@ -66,6 +66,13 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="notification-inbox"
+                options={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
                 name="categories/new"
                 options={{
                   presentation: 'modal',

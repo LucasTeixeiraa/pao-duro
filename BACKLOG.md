@@ -136,7 +136,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
 
 Itens estruturados de automação financeira *local-first* a custo operacional **R$ 0**, preservando privacidade e controle de credenciais no aparelho.
 
-## 28. Captura de Notificações Android + Fila de Aprovação — 🎯 PR #5 (5A feito; falta o 5B)
+## 28. Captura de Notificações Android + Fila de Aprovação — ✅ PR #5 (5A e 5B feitos; falta confirmar os textos reais de cada banco)
 
 - **Objetivo:** interceptar localmente notificações de compras, PIX e movimentações bancárias no Android e enfileirá-las para revisão e lançamento com 1 toque, eliminando o atrito de digitação manual.
 - **Módulo nativo Android (Kotlin, 100% local e offline, custo R$ 0):**
@@ -181,7 +181,16 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
 - **Vínculo:** `matchAccount.ts`. Crédito liga a um cartão da instituição (com mais de um, os 4 dígitos desempatam); débito/PIX ligam à conta da instituição com modalidade `conta` (ou vazia). Carteira só liga pelos 4 dígitos, e só se um cartão bater. Sem candidato único, o item fica sem conta e pede escolha na aprovação.
 - **Captura nativa:** `modules/notification-capture/` (Expo Module local, Kotlin). O manifest da biblioteca declara o `NotificationListenerService`, então não foi preciso config plugin. Allowlist em `SharedPreferences` (o JS manda a lista de `institutions.ts`); com o modo de teste (`__DEV__` ou `EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1`) aceita também `com.android.shell`, com o banco no prefixo do título: `[nubank] Compra aprovada`.
 - **Fila:** tabela `notification_inbox` (v18), só no aparelho: fora do backup e do sync do casal, e limpa ao restaurar ou resetar. `NotificationInboxRepository`: `ingest`, `listPending`, `updateSuggestion`, `approve` (lote atômico com `batchId`), `undoBatch` e `dismiss`.
-- **Ainda não feito (5B):** tela da fila, guia de permissão (incluindo "Configurações restritas" do Android 13+), Gravador de Diagnóstico e confirmação dos textos reais de cada banco (os parsers usam formatos conhecidos, marcados como "a confirmar").
+- **Ficou para o 5B (feito abaixo):** tela da fila, guia de permissão (incluindo "Configurações restritas" do Android 13+), Gravador de Diagnóstico e confirmação dos textos reais de cada banco (os parsers usam formatos conhecidos, marcados como "a confirmar").
+
+### Como o PR #5B ficou no código (2026-12-15, branch `feat/pr5b-tela-captura`)
+
+- **Tela:** `src/app/notification-inbox.tsx` (Ajustes › Ferramentas › Notificações do banco). Guia de permissão (`CapturePermissionGuide`, com o passo das "Configurações restritas" só no Android 13+), lista com seleção dos prontos, "Lançar N selecionados" num lote atômico e faixa com `Desfazer` (`undoBatch`).
+- **Estado de cada aviso:** `domain/notifications/inboxView.ts`. "Registre na Carteira" (transferência própria e pagamento de fatura: nunca lançados pela fila), "Escolha a categoria", "Escolha a conta" (entrada sem conta), "Confira a divisão" (casal) e "Pronto". Só os prontos entram no lote.
+- **Revisão um por vez:** `approve(db, [id], { reviewed: true })` aprova um item que pedia revisão; com mais de um id lança erro. A folha (`InboxItemSheet`) troca categoria, subcategoria e conta ou cartão (`updateLink`: entrada não vai para cartão; conta/cartão inativo é recusado).
+- **Início:** `components/home/InboxHomeNotice.tsx`, uma pílula com a contagem (`countPending`), que some com a fila vazia.
+- **Gravador de Diagnóstico:** `domain/notifications/diagnostics.ts` + `NotificationDiagnosticsRepository`. Desligado por padrão; guarda até 100 registros com dígitos, nomes e e-mails mascarados; as chaves ficam só no aparelho (`DEVICE_ONLY_SETTING_KEYS`). "Compartilhar como casos de teste" gera blocos `it(...)` para a skill `novo-parser-de-banco`.
+- **E2E:** `.maestro/captura-notificacao.yaml` (aviso falso pelo `adb`, sai da fila sem virar lançamento).
 
 - **Open Finance fica fora do PR #5:** segue como item 29 (BYOK / Meu Pluggy), já especificado abaixo, e reaproveita a deduplicação contra a fila deste item.
 
