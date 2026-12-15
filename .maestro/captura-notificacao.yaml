@@ -12,6 +12,10 @@
 appId: ${APP_ID}
 ---
 - launchApp
+# O link só navega depois que o app terminou de carregar
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
 - openLink: "budgetcontrol:///notification-inbox"
 - extendedWaitUntil:
     visible: "Notificações do banco"
@@ -19,7 +23,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*TESTE MAESTRO.*"
     timeout: 15000
-- tapOn: ".*TESTE MAESTRO.*"
+- tapOn: "Abrir TESTE MAESTRO"
 - assertVisible: "Tirar da fila"
 - tapOn: "Tirar da fila"
 - assertVisible: "Tirar da fila\\?"

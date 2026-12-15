@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFinancial } from '../../context/FinancialContext';
+import { maskAmountsInText } from '../../utils/formatters';
 import { INSTITUTION_LABELS } from '../../domain/notifications/institutions';
 import { InboxItemState } from '../../domain/notifications/inboxView';
 import type { InboxItem } from '../../domain/notifications/types';
@@ -45,7 +46,7 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
   onApprove,
   onDismiss,
 }) => {
-  const { categories, accounts, creditCards } = useFinancial();
+  const { categories, accounts, creditCards, isPrivacyMode } = useFinancial();
   const [picker, setPicker] = useState<Picker>(null);
   const [error, setError] = useState<string | null>(null);
   const isIncome = item?.intent === 'entrada';
@@ -168,7 +169,7 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
         ) : null}
 
         <Text style={styles.raw} numberOfLines={4}>
-          {item.rawText}
+          {maskAmountsInText(item.rawText, isPrivacyMode)}
         </Text>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}

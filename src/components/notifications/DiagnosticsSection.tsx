@@ -70,7 +70,7 @@ export const DiagnosticsSection: React.FC = () => {
         icon="bug-outline"
         color={colors.textSecondary}
         label="Gravar notificações lidas"
-        description="Para criar o suporte a um banco novo. Fica só neste aparelho, com valores e nomes mascarados."
+        description="Para dar suporte a um banco novo. Só neste aparelho, sem valores nem nomes."
         switchValue={enabled}
         onSwitchChange={(v) => void toggle(v)}
         divider={log.length > 0}

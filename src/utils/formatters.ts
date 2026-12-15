@@ -27,6 +27,10 @@ export const maskValue = (formattedValue: string, isPrivacy: boolean): string =>
   return 'R$ ••••••';
 };
 
+/** Texto livre (ex.: notificação do banco) com cada valor em reais mascarado no Modo Privacidade. */
+export const maskAmountsInText = (text: string, isPrivacy: boolean): string =>
+  isPrivacy ? text.replace(/R\$[\s\u00A0]*-?\d[\d.]*(,\d{1,2})?/g, 'R$ ••••••') : text;
+
 export function formatPercentage(value: number, maxDecimals: number = 2): string {
   if (!Number.isFinite(value) || Number.isNaN(value)) return '0%';
   const rounded = Number(Math.round(Number(value + 'e' + maxDecimals)) + 'e-' + maxDecimals);

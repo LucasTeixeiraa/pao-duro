@@ -1,5 +1,5 @@
 import { formatMoneyDisplay } from '../moneyDisplay';
-import { formatCurrency } from '../formatters';
+import { formatCurrency, maskAmountsInText } from '../formatters';
 
 // O Intl usa espaço não separável entre "R$" e o número; comparamos contra o próprio formatCurrency
 const brl = (value: number) => formatCurrency(value);
@@ -35,5 +35,18 @@ describe('formatMoneyDisplay', () => {
   it('trata NaN e Infinity como zero', () => {
     expect(formatMoneyDisplay({ value: Number.NaN })).toBe(brl(0));
     expect(formatMoneyDisplay({ value: Number.POSITIVE_INFINITY, signed: true })).toBe(brl(0));
+  });
+});
+
+describe('maskAmountsInText', () => {
+  it('com o Modo Privacidade, troca todo valor em reais do texto pela máscara', () => {
+    expect(maskAmountsInText('Compra de R$ 1.234,56 em LOJA e R$9,90 de taxa', true)).toBe(
+      `Compra de ${MASK} em LOJA e ${MASK} de taxa`
+    );
+    expect(maskAmountsInText('Pix de R$ 150,00 enviado', true)).toBe(`Pix de ${MASK} enviado`);
+  });
+
+  it('sem o Modo Privacidade, devolve o texto como veio', () => {
+    expect(maskAmountsInText('Compra de R$ 52,90', false)).toBe('Compra de R$ 52,90');
   });
 });
