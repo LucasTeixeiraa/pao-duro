@@ -979,6 +979,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
             amount: fe.amount,
             type: 'fixed_expense',
             isPaidOrLaunched: false,
+            fixedExpenseId: fe.id,
             dueDate: dayStr,
             color: fe.categoryColor,
             icon: fe.categoryIcon,
@@ -1082,12 +1083,8 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     await reloadAllData();
   }, [db, reloadAllData]);
 
-  const updateNotificationPrefs = useCallback(
-    async (prefs: NotificationPreferences) => {
-      await updateDomainNotificationPrefs(prefs, cardsDomain.creditCards);
-    },
-    [updateDomainNotificationPrefs, cardsDomain.creditCards]
-  );
+  // Só grava: quem agenda os avisos é o useReminderSync (montado no _layout)
+  const updateNotificationPrefs = updateDomainNotificationPrefs;
 
   // value estável: sem isso, qualquer render do provider re-renderiza todos os consumidores
   const contextValue = useMemo<FinancialContextData>(

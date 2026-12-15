@@ -4,17 +4,9 @@ import { AppSettingsRepository } from '../../db/repositories/AppSettingsReposito
 import { CategoryRepository, SubcategoryRename } from '../../db/repositories/CategoryRepository';
 import { FixedExpenseRepository } from '../../db/repositories/FixedExpenseRepository';
 import { PaymentMethodRepository } from '../../db/repositories/PaymentMethodRepository';
-import { getTodayDateString } from '../../utils/formatters';
-import { getNextDueDate as getNextFixedDueDate } from '../../utils/recurrence';
-import {
-  cancelScheduledByType,
-  scheduleDailyReminder,
-  scheduleDueDateReminder,
-  scheduleFixedExpenseReminder,
-} from '../../services/notifications';
+import { parseReminderDaysBefore } from '../../domain/reminders/planReminders';
 import {
   Category,
-  CreditCard,
   FixedExpense,
   NotificationPreferences,
   PaymentMethod,
@@ -76,7 +68,7 @@ export function useCategoriesAndFixedDomain(
       dueDateRemindersEnabled: notifDue,
       fixedExpenseRemindersEnabled: notifFixed,
       dailyReminderEnabled: notifDaily,
-      reminderDaysBefore: Math.max(1, Math.min(7, parseInt(notifDays || '2', 10) || 2)),
+      reminderDaysBefore: parseReminderDaysBefore(notifDays),
     });
   }, [db]);
 
@@ -316,82 +308,19 @@ export function useCategoriesAndFixedDomain(
     [db]
   );
 
+  /** Só grava as preferências: o agendamento fica com `useReminderSync`, que reage a elas. */
   const updateNotificationPrefs = useCallback(
-    async (prefs: NotificationPreferences, activeCards: CreditCard[] = []) => {
+    async (prefs: NotificationPreferences) => {
       if (!db) return;
       await Promise.all([
-        AppSettingsRepository.setBool(
-          db,
-          'notif_due_date',
-          prefs.dueDateRemindersEnabled
-        ),
-        AppSettingsRepository.setBool(
-          db,
-          'notif_fixed_expense',
-          prefs.fixedExpenseRemindersEnabled
-        ),
-        AppSettingsRepository.setBool(
-          db,
-          'notif_daily',
-          prefs.dailyReminderEnabled
-        ),
-        AppSettingsRepository.set(
-          db,
-          'notif_days_before',
-          String(prefs.reminderDaysBefore)
-        ),
+        AppSettingsRepository.setBool(db, 'notif_due_date', prefs.dueDateRemindersEnabled),
+        AppSettingsRepository.setBool(db, 'notif_fixed_expense', prefs.fixedExpenseRemindersEnabled),
+        AppSettingsRepository.setBool(db, 'notif_daily', prefs.dailyReminderEnabled),
+        AppSettingsRepository.set(db, 'notif_days_before', String(prefs.reminderDaysBefore)),
       ]);
       setNotificationPrefs(prefs);
-
-      await cancelScheduledByType([
-        'due_date_reminder',
-        'fixed_expense_reminder',
-        'daily_reminder',
-      ]);
-
-      const now = new Date();
-      const getNextDueDate = (dayOfMonth: number): Date => {
-        const clamped = Math.max(1, Math.min(28, dayOfMonth));
-        const candidate = new Date(now.getFullYear(), now.getMonth(), clamped);
-        if (candidate <= now) {
-          candidate.setMonth(candidate.getMonth() + 1);
-        }
-        return candidate;
-      };
-
-      if (prefs.dailyReminderEnabled) {
-        await scheduleDailyReminder();
-      }
-      if (prefs.dueDateRemindersEnabled) {
-        for (const card of activeCards) {
-          if (card.isActive) {
-            await scheduleDueDateReminder(
-              card.name,
-              getNextDueDate(card.dueDay),
-              0,
-              prefs.reminderDaysBefore
-            );
-          }
-        }
-      }
-      if (prefs.fixedExpenseRemindersEnabled) {
-        // Próximo vencimento pela frequência real (semanal, trimestral, anual…)
-        const today = getTodayDateString();
-        for (const fe of fixedExpenses) {
-          if (!fe.active) continue;
-          const next = getNextFixedDueDate(fe, today);
-          if (!next) continue;
-          const [y, m, d] = next.split('-').map(Number);
-          await scheduleFixedExpenseReminder(
-            fe.title,
-            new Date(y, m - 1, d),
-            fe.amount,
-            prefs.reminderDaysBefore
-          );
-        }
-      }
     },
-    [db, fixedExpenses]
+    [db]
   );
 
   return {
