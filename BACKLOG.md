@@ -136,7 +136,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
 
 Itens estruturados de automação financeira *local-first* a custo operacional **R$ 0**, preservando privacidade e controle de credenciais no aparelho.
 
-## 28. Captura de Notificações Android + Fila de Aprovação — 🎯 PR #5 (especificação fechada)
+## 28. Captura de Notificações Android + Fila de Aprovação — 🎯 PR #5 (5A feito; falta o 5B)
 
 - **Objetivo:** interceptar localmente notificações de compras, PIX e movimentações bancárias no Android e enfileirá-las para revisão e lançamento com 1 toque, eliminando o atrito de digitação manual.
 - **Módulo nativo Android (Kotlin, 100% local e offline, custo R$ 0):**
@@ -174,6 +174,15 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
     - tabela da fila com migration > 8, `schema.ts` e `backupRestore.ts`;
     - parsers, classificação das 5 intenções, dedup/coalescência e filtros de ruído, tudo com TDD (`Red → Green → Refactor`).
   - **PRs seguintes (#5B…):** a UI da fila (Híbrida Calma, lote com `Desfazer`), o guia de permissões e o Gravador de Diagnóstico na interface.
+### Como o PR #5A ficou no código (2026-12-14, branch `feat/pr5a-captura-notificacoes`)
+
+- **As 5 intenções:** `compra`, `saida_pix_ted`, `entrada`, `transferencia_propria` (guardar/resgatar em caixinha) e `pagamento_fatura` (`classifyIntent.ts`). Só as três primeiras podem ser aprovadas direto; as outras duas entram na fila com `requires_review` e ficam para a UI do 5B.
+- **Swile:** duas contas comuns, ligadas por `accounts.institution = 'swile'` e `accounts.modality` `voucher` ou `total`. O parser escolhe a modalidade pelo texto ("Swile Total" → `total`; o resto → `voucher`).
+- **Vínculo:** `matchAccount.ts`. Crédito liga a um cartão da instituição (com mais de um, os 4 dígitos desempatam); débito/PIX ligam à conta da instituição com modalidade `conta` (ou vazia). Carteira só liga pelos 4 dígitos, e só se um cartão bater. Sem candidato único, o item fica sem conta e pede escolha na aprovação.
+- **Captura nativa:** `modules/notification-capture/` (Expo Module local, Kotlin). O manifest da biblioteca declara o `NotificationListenerService`, então não foi preciso config plugin. Allowlist em `SharedPreferences` (o JS manda a lista de `institutions.ts`); com o modo de teste (`__DEV__` ou `EXPO_PUBLIC_NOTIFICATION_SHELL_TEST=1`) aceita também `com.android.shell`, com o banco no prefixo do título: `[nubank] Compra aprovada`.
+- **Fila:** tabela `notification_inbox` (v18), só no aparelho: fora do backup e do sync do casal, e limpa ao restaurar ou resetar. `NotificationInboxRepository`: `ingest`, `listPending`, `updateSuggestion`, `approve` (lote atômico com `batchId`), `undoBatch` e `dismiss`.
+- **Ainda não feito (5B):** tela da fila, guia de permissão (incluindo "Configurações restritas" do Android 13+), Gravador de Diagnóstico e confirmação dos textos reais de cada banco (os parsers usam formatos conhecidos, marcados como "a confirmar").
+
 - **Open Finance fica fora do PR #5:** segue como item 29 (BYOK / Meu Pluggy), já especificado abaixo, e reaproveita a deduplicação contra a fila deste item.
 
 ## 29. Open Finance + Extrato Automático por Banco via BYOK / Meu Pluggy — 📋 Backlog Futuro (especificação fechada, depois do PR #5)

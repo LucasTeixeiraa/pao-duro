@@ -1,3 +1,5 @@
+import type { Institution, Modality } from '../domain/notifications/types';
+
 export type CategoryClassification =
   | 'receita'
   | 'despesa_fixa'
@@ -31,6 +33,10 @@ export interface Account {
   isActive: boolean;
   order: number;
   createdAt: number;
+  /** v18: emissor, para a captura de notificações achar a conta */
+  institution?: Institution;
+  /** v18: `conta` (ou vazio) recebe débito e Pix; o Swile tem `voucher` e `total` */
+  modality?: Modality;
 }
 
 export interface Category {
@@ -175,6 +181,8 @@ export interface CreditCard {
   accountId?: string; // Conta bancária debitada no pagamento da fatura
   isActive: boolean;
   createdAt: number;
+  /** v18: emissor, para a notificação de compra no crédito achar o cartão */
+  institution?: Institution;
 }
 
 // IMPORTANT: Credit card spending deducts from real balance immediately.

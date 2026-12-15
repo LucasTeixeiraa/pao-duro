@@ -1,0 +1,25 @@
+# Exclui todo lançamento "Teste Maestro" (também limpa sobras de execuções que falharam).
+appId: ${APP_ID}
+---
+# Reabre o app (sem clearState) para partir de um estado conhecido
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+- hideKeyboard
+- tapOn: "Extrato"
+- tapOn: "Buscar lançamentos"
+- inputText: "Teste Maestro"
+- hideKeyboard
+- repeat:
+    while:
+      visible: "Teste Maestro, .*"
+    commands:
+      - tapOn: "Teste Maestro, .*"
+      - scrollUntilVisible:
+          element: "Excluir lançamento"
+          direction: DOWN
+      - tapOn: "Excluir lançamento"
+      - tapOn: "Excluir|Confirmar Exclusão"
+- assertNotVisible: "Teste Maestro, .*"
+- tapOn: "Limpar busca"

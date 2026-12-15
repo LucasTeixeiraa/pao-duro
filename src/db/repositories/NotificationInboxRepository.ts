@@ -1,0 +1,579 @@
+import { SQLiteDatabase } from 'expo-sqlite';
+import { CategoryRule, TransactionClassification } from '../../types';
+import { isExpenseClassification } from '../../utils/classification';
+import { fromCents } from '../../utils/currencyMath';
+import { getLocalDateISO } from '../../utils/formatters';
+import { normalizeText } from '../../utils/text';
+import { CoupleSplitRule } from '../../domain/splitRules';
+import { COALESCE_WINDOW_MS, CoalesceCandidate, findCoalescePartner } from '../../domain/notifications/coalesce';
+import { INSTITUTION_LABELS, WALLET_INSTITUTIONS } from '../../domain/notifications/institutions';
+import { AccountLink, CardLink, matchAccount } from '../../domain/notifications/matchAccount';
+import { findSavedDuplicate } from '../../domain/notifications/matchSaved';
+import { parseNotification } from '../../domain/notifications/parseNotification';
+import { MerchantHistory, resolveReview, suggestCategory } from '../../domain/notifications/suggest';
+import {
+  DiscardReason,
+  InboxItem,
+  InboxStatus,
+  Institution,
+  Modality,
+  NotificationIntent,
+  ParsedNotification,
+  RawNotification,
+} from '../../domain/notifications/types';
+import { isCoupleLinked } from '../coupleLink';
+import { SplitRuleRepository } from './SplitRuleRepository';
+import { TransactionRepository } from './TransactionRepository';
+
+interface InboxRow {
+  id: string;
+  raw_hash: string;
+  source_package: string;
+  institution: string;
+  modality: string | null;
+  intent: string;
+  amount_cents: number;
+  merchant: string;
+  merchant_norm: string;
+  last_digits: string | null;
+  occurred_at: number;
+  raw_text: string;
+  status: string;
+  account_id: string | null;
+  credit_card_id: string | null;
+  category_id: string | null;
+  subcategory: string | null;
+  is_shared: number;
+  requires_review: number;
+  duplicate_of_tx_id: string | null;
+  merged_into_id: string | null;
+  transaction_id: string | null;
+  approval_batch_id: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+const mapRow = (r: InboxRow): InboxItem => ({
+  id: r.id,
+  rawHash: r.raw_hash,
+  sourcePackage: r.source_package,
+  institution: r.institution as Institution,
+  modality: r.modality as Modality | null,
+  intent: r.intent as NotificationIntent,
+  amountCents: r.amount_cents,
+  merchant: r.merchant,
+  merchantNorm: r.merchant_norm,
+  lastDigits: r.last_digits,
+  occurredAt: r.occurred_at,
+  rawText: r.raw_text,
+  status: r.status as InboxStatus,
+  accountId: r.account_id,
+  creditCardId: r.credit_card_id,
+  categoryId: r.category_id,
+  subcategory: r.subcategory,
+  isShared: r.is_shared === 1,
+  requiresReview: r.requires_review === 1,
+  duplicateOfTxId: r.duplicate_of_tx_id,
+  mergedIntoId: r.merged_into_id,
+  transactionId: r.transaction_id,
+  approvalBatchId: r.approval_batch_id,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+export interface IngestSummary {
+  /** Itens novos na fila (pendentes). */
+  inserted: number;
+  /** Notificações de carteira fundidas com a do emissor. */
+  merged: number;
+  /** Notificações que já estavam na fila (mesmo raw_hash). */
+  repeated: number;
+  discarded: Partial<Record<DiscardReason, number>>;
+}
+
+/** Só estas intenções viram lançamento direto; as outras exigem revisão (PR #5B). */
+const APPROVABLE_INTENTS: ReadonlySet<NotificationIntent> = new Set(['compra', 'saida_pix_ted', 'entrada']);
+
+const DAY_MS = 86_400_000;
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const pad = (n: number) => String(n).padStart(2, '0');
+/** "YYYY-MM-DDTHH:mm" no fuso do aparelho. */
+const localDateTime = (ms: number): string => {
+  const d = new Date(ms);
+  return `${getLocalDateISO(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ');
+
+/** Tudo o que vínculo, sugestão e duplicado precisam, lido uma vez por ingestão. */
+interface IngestContext {
+  accounts: AccountLink[];
+  cards: CardLink[];
+  rules: CategoryRule[];
+  history: MerchantHistory[];
+  classes: Map<string, string>;
+  coupleLinked: boolean;
+  splitRules: CoupleSplitRule[];
+  savedTxs: { id: string; amount: number; date: string; classification: string }[];
+}
+
+async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Promise<IngestContext> {
+  const times = items.map((i) => i.occurredAt);
+  const from = getLocalDateISO(new Date(Math.min(...times) - DAY_MS));
+  const to = getLocalDateISO(new Date(Math.max(...times) + DAY_MS));
+
+  const [accounts, cards, rules, historyRows, categories, coupleLinked, splitRules, savedTxs] = await Promise.all([
+    db.getAllAsync<{ id: string; institution: string | null; modality: string | null; is_active: number }>(
+      'SELECT id, institution, modality, is_active FROM accounts'
+    ),
+    db.getAllAsync<{ id: string; institution: string | null; last_digits: string | null; is_active: number }>(
+      'SELECT id, institution, last_digits, is_active FROM credit_cards'
+    ),
+    db.getAllAsync<{
+      id: string;
+      pattern: string;
+      category_id: string;
+      category_name: string;
+      subcategory: string | null;
+      match_count: number;
+      last_used_at: number;
+    }>('SELECT * FROM category_rules ORDER BY match_count DESC, last_used_at DESC'),
+    // O histórico do estabelecimento são os lançamentos com o mesmo título (inclui os aprovados da fila)
+    db.getAllAsync<{ title: string; category_id: string; subcategory: string | null; n: number }>(
+      `SELECT title, category_id, subcategory, COUNT(*) AS n FROM transactions
+       WHERE classification IN ('receita', 'despesa_fixa', 'despesa_variavel')
+       GROUP BY title, category_id, subcategory`
+    ),
+    db.getAllAsync<{ id: string; classification: string }>(
+      'SELECT id, classification FROM categories WHERE is_active = 1'
+    ),
+    isCoupleLinked(db),
+    SplitRuleRepository.getAll(db),
+    db.getAllAsync<{ id: string; amount: number; date: string; classification: string }>(
+      'SELECT id, amount, date, classification FROM transactions WHERE substr(date, 1, 10) BETWEEN ? AND ?',
+      [from, to]
+    ),
+  ]);
+
+  const history = new Map<string, MerchantHistory>();
+  for (const row of historyRows) {
+    const merchantNorm = normalizeText(row.title);
+    if (!merchantNorm) continue;
+    const key = `${merchantNorm}|${row.category_id}|${row.subcategory ?? ''}`;
+    const entry = history.get(key);
+    if (entry) entry.count += row.n;
+    else history.set(key, { merchantNorm, categoryId: row.category_id, subcategory: row.subcategory, count: row.n });
+  }
+
+  return {
+    accounts: accounts.map((a) => ({
+      id: a.id,
+      institution: a.institution as Institution | null,
+      modality: a.modality as Modality | null,
+      isActive: a.is_active === 1,
+    })),
+    cards: cards.map((c) => ({
+      id: c.id,
+      institution: c.institution as Institution | null,
+      lastDigits: c.last_digits,
+      isActive: c.is_active === 1,
+    })),
+    rules: rules.map((r) => ({
+      id: r.id,
+      pattern: r.pattern,
+      categoryId: r.category_id,
+      categoryName: r.category_name,
+      subcategory: r.subcategory ?? undefined,
+      matchCount: r.match_count,
+      lastUsedAt: r.last_used_at,
+    })),
+    history: [...history.values()],
+    classes: new Map(categories.map((c) => [c.id, c.classification])),
+    coupleLinked,
+    splitRules,
+    savedTxs,
+  };
+}
+
+interface Suggestions {
+  accountId: string | null;
+  creditCardId: string | null;
+  categoryId: string | null;
+  subcategory: string | null;
+  isShared: boolean;
+  requiresReview: boolean;
+  duplicateOfTxId: string | null;
+}
+
+function suggestFor(
+  ctx: IngestContext,
+  item: {
+    institution: Institution;
+    modality: Modality | null;
+    lastDigits: string | null;
+    merchantNorm: string;
+    intent: NotificationIntent;
+    amountCents: number;
+    occurredAt: number;
+  }
+): Suggestions {
+  const link = matchAccount(item, ctx.accounts, ctx.cards);
+  const category = suggestCategory(item, ctx.rules, ctx.history, ctx.classes);
+  const review = resolveReview({
+    intent: item.intent,
+    categoryId: category?.categoryId ?? null,
+    subcategory: category?.subcategory ?? null,
+    coupleLinked: ctx.coupleLinked,
+    splitRules: ctx.splitRules,
+  });
+  return {
+    ...link,
+    categoryId: category?.categoryId ?? null,
+    subcategory: category?.subcategory ?? null,
+    ...review,
+    duplicateOfTxId: findSavedDuplicate(item, ctx.savedTxs),
+  };
+}
+
+const toCandidate = (r: InboxRow): CoalesceCandidate => ({
+  id: r.id,
+  institution: r.institution as Institution,
+  amountCents: r.amount_cents,
+  occurredAt: r.occurred_at,
+  merchantNorm: r.merchant_norm,
+});
+
+async function insertItem(
+  db: SQLiteDatabase,
+  p: ParsedNotification,
+  merchant: string,
+  lastDigits: string | null,
+  s: Suggestions,
+  status: InboxStatus,
+  mergedIntoId: string | null,
+  now: number
+): Promise<string> {
+  const id = newId('ntf');
+  await db.runAsync(
+    `INSERT OR IGNORE INTO notification_inbox
+       (id, raw_hash, source_package, institution, modality, intent, amount_cents, merchant, merchant_norm,
+        last_digits, occurred_at, raw_text, status, account_id, credit_card_id, category_id, subcategory,
+        is_shared, requires_review, duplicate_of_tx_id, merged_into_id, created_at, updated_at)
+     VALUES (${placeholders(23)})`,
+    [
+      id,
+      p.rawHash,
+      p.sourcePackage,
+      p.institution,
+      p.modality,
+      p.intent,
+      p.amountCents,
+      merchant,
+      normalizeText(merchant),
+      lastDigits,
+      p.occurredAt,
+      p.rawText,
+      status,
+      s.accountId,
+      s.creditCardId,
+      s.categoryId,
+      s.subcategory,
+      s.isShared ? 1 : 0,
+      s.requiresReview ? 1 : 0,
+      s.duplicateOfTxId,
+      mergedIntoId,
+      now,
+      now,
+    ]
+  );
+  return id;
+}
+
+const NO_SUGGESTIONS: Suggestions = {
+  accountId: null,
+  creditCardId: null,
+  categoryId: null,
+  subcategory: null,
+  isShared: false,
+  requiresReview: false,
+  duplicateOfTxId: null,
+};
+
+/**
+ * A Wallet chegou depois do emissor: o item do emissor ganha o estabelecimento e
+ * os dígitos que faltavam. Vínculo e categoria só são preenchidos se estavam vazios.
+ */
+async function completeIssuer(
+  db: SQLiteDatabase,
+  ctx: IngestContext,
+  issuer: InboxRow,
+  wallet: ParsedNotification,
+  now: number
+): Promise<void> {
+  const merchant = issuer.merchant || wallet.merchant;
+  const lastDigits = issuer.last_digits ?? wallet.lastDigits ?? null;
+  if (merchant === issuer.merchant && lastDigits === issuer.last_digits) return;
+
+  const s = suggestFor(ctx, {
+    institution: issuer.institution as Institution,
+    modality: issuer.modality as Modality | null,
+    lastDigits,
+    merchantNorm: normalizeText(merchant),
+    intent: issuer.intent as NotificationIntent,
+    amountCents: issuer.amount_cents,
+    occurredAt: issuer.occurred_at,
+  });
+  const noLink = !issuer.account_id && !issuer.credit_card_id;
+  const noCategory = !issuer.category_id;
+  await db.runAsync(
+    `UPDATE notification_inbox SET
+       merchant = ?, merchant_norm = ?, last_digits = ?,
+       account_id = ?, credit_card_id = ?,
+       category_id = ?, subcategory = ?, is_shared = ?, requires_review = ?,
+       duplicate_of_tx_id = ?, updated_at = ?
+     WHERE id = ?`,
+    [
+      merchant,
+      normalizeText(merchant),
+      lastDigits,
+      noLink ? s.accountId : issuer.account_id,
+      noLink ? s.creditCardId : issuer.credit_card_id,
+      noCategory ? s.categoryId : issuer.category_id,
+      noCategory ? s.subcategory : issuer.subcategory,
+      noCategory ? (s.isShared ? 1 : 0) : issuer.is_shared,
+      noCategory ? (s.requiresReview ? 1 : 0) : issuer.requires_review,
+      issuer.duplicate_of_tx_id ?? s.duplicateOfTxId,
+      now,
+      issuer.id,
+    ]
+  );
+}
+
+async function getByIds(db: SQLiteDatabase, ids: string[]): Promise<InboxRow[]> {
+  if (ids.length === 0) return [];
+  return db.getAllAsync<InboxRow>(`SELECT * FROM notification_inbox WHERE id IN (${placeholders(ids.length)})`, ids);
+}
+
+/** Motivo para o item ainda não poder virar lançamento, ou null se está pronto. */
+function notReadyReason(r: InboxRow): string | null {
+  if (r.status !== 'pending') return 'Só itens pendentes da fila podem ser aprovados.';
+  if (r.requires_review === 1 || !APPROVABLE_INTENTS.has(r.intent as NotificationIntent)) {
+    return 'Há itens que precisam de revisão antes de aprovar.';
+  }
+  if (!r.category_id) return 'Escolha a categoria de todos os itens antes de aprovar.';
+  if (!r.account_id && !r.credit_card_id) return 'Escolha a conta ou o cartão de todos os itens antes de aprovar.';
+  if (r.intent === 'entrada' && !r.account_id) return 'Escolha a conta que recebeu o dinheiro.';
+  return null;
+}
+
+/**
+ * Fila de notificações capturadas (v18). Estado só do aparelho: fora do backup e
+ * do sync do casal. Toda escrita de várias linhas roda numa única transação.
+ */
+export const NotificationInboxRepository = {
+  /**
+   * Interpreta notificações cruas (do buffer nativo) e as coloca na fila:
+   * descarte com motivo, deduplicação por raw_hash, fusão Wallet ↔ emissor,
+   * vínculo de conta/cartão, sugestão de categoria, revisão e possível duplicado.
+   */
+  async ingest(
+    db: SQLiteDatabase,
+    raws: RawNotification[],
+    options: { testMode: boolean; now?: number }
+  ): Promise<IngestSummary> {
+    const summary: IngestSummary = { inserted: 0, merged: 0, repeated: 0, discarded: {} };
+    const parsed: ParsedNotification[] = [];
+    for (const raw of raws) {
+      const result = parseNotification(raw, { testMode: options.testMode });
+      if (result.ok) parsed.push(result.item);
+      else summary.discarded[result.reason] = (summary.discarded[result.reason] ?? 0) + 1;
+    }
+    if (parsed.length === 0) return summary;
+    parsed.sort((a, b) => a.occurredAt - b.occurredAt);
+    const now = options.now ?? Date.now();
+
+    await db.withTransactionAsync(async () => {
+      const ctx = await loadContext(db, parsed);
+      for (const p of parsed) {
+        const existing = await db.getFirstAsync<{ id: string }>(
+          'SELECT id FROM notification_inbox WHERE raw_hash = ?',
+          [p.rawHash]
+        );
+        if (existing) {
+          summary.repeated++;
+          continue;
+        }
+
+        const nearby = await db.getAllAsync<InboxRow>(
+          `SELECT * FROM notification_inbox
+           WHERE status = 'pending' AND amount_cents = ? AND occurred_at BETWEEN ? AND ?`,
+          [p.amountCents, p.occurredAt - COALESCE_WINDOW_MS, p.occurredAt + COALESCE_WINDOW_MS]
+        );
+        const merchantNorm = normalizeText(p.merchant);
+        const partnerId = findCoalescePartner(
+          { id: '', institution: p.institution, amountCents: p.amountCents, occurredAt: p.occurredAt, merchantNorm },
+          nearby.map(toCandidate)
+        )?.id;
+        const partner = nearby.find((r) => r.id === partnerId);
+
+        if (partner && WALLET_INSTITUTIONS.has(p.institution)) {
+          // A compra já está na fila pelo emissor: a Wallet só completa
+          await insertItem(db, p, p.merchant, p.lastDigits ?? null, NO_SUGGESTIONS, 'merged', partner.id, now);
+          await completeIssuer(db, ctx, partner, p, now);
+          summary.merged++;
+          continue;
+        }
+
+        const merchant = p.merchant || partner?.merchant || '';
+        const lastDigits = p.lastDigits ?? partner?.last_digits ?? null;
+        const s = suggestFor(ctx, { ...p, merchantNorm: normalizeText(merchant), lastDigits });
+        const id = await insertItem(db, p, merchant, lastDigits, s, 'pending', null, now);
+        summary.inserted++;
+
+        if (partner) {
+          // A Wallet chegou antes: vira parte do item do emissor
+          await db.runAsync(
+            "UPDATE notification_inbox SET status = 'merged', merged_into_id = ?, updated_at = ? WHERE id = ?",
+            [id, now, partner.id]
+          );
+          summary.merged++;
+        }
+      }
+    });
+    return summary;
+  },
+
+  /** Itens aguardando decisão, do mais antigo para o mais novo. */
+  async listPending(db: SQLiteDatabase): Promise<InboxItem[]> {
+    const rows = await db.getAllAsync<InboxRow>(
+      "SELECT * FROM notification_inbox WHERE status = 'pending' ORDER BY occurred_at ASC, id ASC"
+    );
+    return rows.map(mapRow);
+  },
+
+  /**
+   * O usuário escolheu (ou trocou) a categoria de um item pendente. A divisão do
+   * casal e a revisão são recalculadas pela nova categoria.
+   */
+  async updateSuggestion(
+    db: SQLiteDatabase,
+    id: string,
+    choice: { categoryId: string; subcategory: string | null }
+  ): Promise<void> {
+    const [row] = await getByIds(db, [id]);
+    if (!row || row.status !== 'pending') throw new Error('Item não está mais pendente na fila.');
+    const review = resolveReview({
+      intent: row.intent as NotificationIntent,
+      categoryId: choice.categoryId,
+      subcategory: choice.subcategory,
+      coupleLinked: await isCoupleLinked(db),
+      splitRules: await SplitRuleRepository.getAll(db),
+    });
+    await db.runAsync(
+      `UPDATE notification_inbox
+       SET category_id = ?, subcategory = ?, is_shared = ?, requires_review = ?, updated_at = ?
+       WHERE id = ?`,
+      [choice.categoryId, choice.subcategory, review.isShared ? 1 : 0, review.requiresReview ? 1 : 0, Date.now(), id]
+    );
+  },
+
+  /**
+   * Aprova os itens num único lote atômico: ou todos viram lançamento (com o
+   * saldo ajustado pelas regras de sempre), ou nada muda. Devolve o id do lote,
+   * usado para desfazer.
+   */
+  async approve(db: SQLiteDatabase, ids: string[]): Promise<string> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) throw new Error('Nenhum item selecionado.');
+    const batchId = newId('batch');
+
+    await db.withTransactionAsync(async () => {
+      const items = await getByIds(db, unique);
+      if (items.length !== unique.length) throw new Error('Algum item não está mais na fila.');
+      // Revisão primeiro: é o motivo que o usuário precisa ver antes da categoria
+      const reasons = items.map(notReadyReason).filter((r): r is string => r !== null);
+      const reason = reasons.find((r) => r.includes('revisão')) ?? reasons[0];
+      if (reason) throw new Error(reason);
+
+      const categories = await db.getAllAsync<{
+        id: string;
+        name: string;
+        icon: string;
+        color: string;
+        classification: string;
+      }>(
+        `SELECT id, name, icon, color, classification FROM categories WHERE id IN (${placeholders(items.length)})`,
+        items.map((i) => i.category_id as string)
+      );
+      const byId = new Map(categories.map((c) => [c.id, c]));
+      const now = Date.now();
+
+      for (const item of items.sort((a, b) => a.occurred_at - b.occurred_at)) {
+        const category = byId.get(item.category_id as string);
+        if (!category) throw new Error('A categoria de um dos itens não existe mais.');
+        const isIncome = item.intent === 'entrada';
+        const classification = category.classification as TransactionClassification;
+        if (isIncome ? classification !== 'receita' : !isExpenseClassification(classification)) {
+          throw new Error(`A categoria "${category.name}" não combina com o tipo do item.`);
+        }
+
+        const tx = await TransactionRepository.insertWithinTransaction(
+          db,
+          {
+            title: item.merchant || INSTITUTION_LABELS[item.institution as Institution],
+            amount: fromCents(item.amount_cents),
+            date: localDateTime(item.occurred_at),
+            classification,
+            categoryId: category.id,
+            categoryName: category.name,
+            categoryIcon: category.icon,
+            categoryColor: category.color,
+            subcategory: item.subcategory ?? undefined,
+            accountId: item.credit_card_id ? undefined : (item.account_id ?? undefined),
+            creditCardId: item.credit_card_id ?? undefined,
+            isShared: item.is_shared === 1,
+          },
+          { resolveAccount: false }
+        );
+        await db.runAsync(
+          `UPDATE notification_inbox
+           SET status = 'approved', transaction_id = ?, approval_batch_id = ?, updated_at = ?
+           WHERE id = ?`,
+          [tx.id, batchId, now, item.id]
+        );
+      }
+    });
+    return batchId;
+  },
+
+  /** Desfaz um lote: apaga os lançamentos (revertendo saldos) e devolve os itens à fila. */
+  async undoBatch(db: SQLiteDatabase, batchId: string): Promise<void> {
+    await db.withTransactionAsync(async () => {
+      const items = await db.getAllAsync<{ id: string; transaction_id: string | null }>(
+        "SELECT id, transaction_id FROM notification_inbox WHERE approval_batch_id = ? AND status = 'approved'",
+        [batchId]
+      );
+      if (items.length === 0) throw new Error('Este lote já foi desfeito ou não existe.');
+      const now = Date.now();
+      for (const item of items) {
+        if (item.transaction_id) await TransactionRepository.deleteWithinTransaction(db, item.transaction_id);
+        await db.runAsync(
+          `UPDATE notification_inbox
+           SET status = 'pending', transaction_id = NULL, approval_batch_id = NULL, updated_at = ?
+           WHERE id = ?`,
+          [now, item.id]
+        );
+      }
+    });
+  },
+
+  /** Tira itens pendentes da fila sem criar lançamento. */
+  async dismiss(db: SQLiteDatabase, ids: string[]): Promise<void> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return;
+    await db.runAsync(
+      `UPDATE notification_inbox SET status = 'dismissed', updated_at = ?
+       WHERE status = 'pending' AND id IN (${placeholders(unique.length)})`,
+      [Date.now(), ...unique]
+    );
+  },
+};

@@ -8,6 +8,7 @@ import * as v14 from './v14_couple_split_rules';
 import * as v15 from './v15_closures';
 import * as v16 from './v16_legacy_settlement_net';
 import * as v17 from './v17_couple_sync_v4';
+import * as v18 from './v18_notification_inbox';
 
 export interface Migration {
   version: number;
@@ -34,6 +35,7 @@ export const migrations: Migration[] = [
   { version: v15.version, up: v15.up },
   { version: v16.version, up: v16.up },
   { version: v17.version, up: v17.up },
+  { version: v18.version, up: v18.up },
 ];
 
 export const getAppliedMigrationVersions = async (

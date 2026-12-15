@@ -33,6 +33,47 @@ export async function addColumnIfNotExists(
   }
 }
 
+/**
+ * Captura de notificações (v18): fila de notificações interpretadas aguardando
+ * aprovação. Estado só do aparelho: fora do backup e do sync do casal, limpa em
+ * reset/restauração. Valores em centavos inteiros; horários em ms.
+ */
+export const NOTIFICATION_INBOX_TABLE_SQL = `
+    CREATE TABLE IF NOT EXISTS notification_inbox (
+      id TEXT PRIMARY KEY,
+      raw_hash TEXT NOT NULL UNIQUE,
+      source_package TEXT NOT NULL,
+      institution TEXT NOT NULL,
+      modality TEXT,
+      intent TEXT NOT NULL,
+      amount_cents INTEGER NOT NULL,
+      merchant TEXT NOT NULL DEFAULT '',
+      merchant_norm TEXT NOT NULL DEFAULT '',
+      last_digits TEXT,
+      occurred_at INTEGER NOT NULL,
+      raw_text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'dismissed', 'merged')),
+      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+      credit_card_id TEXT REFERENCES credit_cards(id) ON DELETE SET NULL,
+      category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+      subcategory TEXT,
+      is_shared INTEGER NOT NULL DEFAULT 0,
+      requires_review INTEGER NOT NULL DEFAULT 0,
+      duplicate_of_tx_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,
+      merged_into_id TEXT,
+      transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,
+      approval_batch_id TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+`;
+
+export const NOTIFICATION_INBOX_INDEXES_SQL = `
+    CREATE INDEX IF NOT EXISTS idx_inbox_status_occurred ON notification_inbox(status, occurred_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_inbox_occurred ON notification_inbox(occurred_at);
+    CREATE INDEX IF NOT EXISTS idx_inbox_batch ON notification_inbox(approval_batch_id) WHERE approval_batch_id IS NOT NULL;
+`;
+
 /** Tabelas do schema atual (sem índices/triggers). Fonte das colunas reparadas por `ensureSchemaColumns`. */
 export const TABLES_SQL = `
     -- Contas bancárias, vouchers e dinheiro físico
@@ -46,7 +87,10 @@ export const TABLES_SQL = `
       is_favorite INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       display_order INTEGER NOT NULL DEFAULT 0,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      -- v18: vínculo da captura de notificações (nubank, itau, swile…; conta/voucher/total)
+      institution TEXT,
+      modality TEXT
     );
 
     -- Categorias. account_id = conta padrão da categoria (saldo automático no lançamento)
@@ -96,7 +140,9 @@ export const TABLES_SQL = `
       account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
       -- legado, sem uso: o app não lê nem grava (a fatura usa cat-fatura). Fica porque o
       -- SQLite não remove coluna com REFERENCES sem reconstruir a tabela.
-      payment_category_id TEXT REFERENCES categories(id) ON DELETE SET NULL
+      payment_category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+      -- v18: emissor, para a notificação de compra no crédito achar o cartão
+      institution TEXT
     );
 
     -- Caixinhas / metas, vinculadas a uma conta
@@ -324,7 +370,7 @@ export const TABLES_SQL = `
       id TEXT PRIMARY KEY,
       deleted_at INTEGER NOT NULL
     );
-`;
+${NOTIFICATION_INBOX_TABLE_SQL}`;
 
 export interface SchemaColumn {
   name: string;
@@ -480,6 +526,7 @@ export async function createSchema(db: SQLiteDatabase): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_closures_kind_status ON closures(kind, status, period_end);
     CREATE INDEX IF NOT EXISTS idx_transactions_shared_open ON transactions(is_shared, settlement_id, date);
     CREATE INDEX IF NOT EXISTS idx_transactions_closure ON transactions(closure_id) WHERE closure_id IS NOT NULL;
+${NOTIFICATION_INBOX_INDEXES_SQL}
   `);
 
   // ─── Triggers: mantêm os dados desnormalizados em sincronia ────────────────
