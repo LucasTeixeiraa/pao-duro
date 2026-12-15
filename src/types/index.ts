@@ -345,6 +345,8 @@ export interface ScheduledItem {
   isPaidOrLaunched: boolean;
   /** Vencimento de conta fixa ainda não lançado: dá para lançar pelo Calendário */
   fixedExpenseId?: string;
+  /** Lançamento real: tocar no item abre a edição */
+  transactionId?: string;
   dueDate: string; // YYYY-MM-DD
   color?: string;
   icon?: string;

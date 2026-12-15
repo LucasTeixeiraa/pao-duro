@@ -93,7 +93,7 @@ export const SavingsGoalsWidget: React.FC<SavingsGoalsWidgetProps> = ({
             >
               <View style={styles.goalTop}>
                 <View style={styles.goalLeft}>
-                  <View style={[styles.iconCircle, { backgroundColor: `${goalColor}22` }]}>
+                  <View style={[styles.iconCircle, { backgroundColor: withAlpha(goalColor, 0.13) }]}>
                     <Ionicons
                       name={
                         goal.icon && goal.icon in Ionicons.glyphMap

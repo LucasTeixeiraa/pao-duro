@@ -20,6 +20,8 @@ export const SETTING_KEYS = {
   budgetAlertsEnabled: 'notif_budget_alert',
   /** Alertas de teto já enviados no mês (JSON: mês e chaves `categoria:nível`; só do aparelho) */
   budgetAlertsSent: 'budget_alerts_sent',
+  /** Pedir digital/PIN do aparelho ao abrir o app (padrão: não; só do aparelho) */
+  appLockEnabled: 'app_lock_enabled',
 } as const;
 
 export const AppSettingsRepository = {

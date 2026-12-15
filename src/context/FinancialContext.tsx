@@ -1025,6 +1025,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
           amount: tx.amount,
           type: tx.classification === 'receita' ? 'income' : 'fixed_expense',
           isPaidOrLaunched: true,
+          transactionId: tx.id,
           dueDate: dayStr,
           color: tx.categoryColor,
           icon: tx.categoryIcon,

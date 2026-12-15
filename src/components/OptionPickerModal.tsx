@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { colors, withAlpha } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import { ModalSheet } from './ui/ModalSheet';
 
@@ -120,7 +120,7 @@ export const OptionPickerContent: React.FC<OptionPickerContentProps> = ({
                   <View
                     style={[
                       styles.iconCircle,
-                      { backgroundColor: `${accent}22` },
+                      { backgroundColor: withAlpha(accent, 0.13) },
                     ]}
                   >
                     {item.iconFamily === 'material' ? (

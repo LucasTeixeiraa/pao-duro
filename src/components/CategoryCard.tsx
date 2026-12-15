@@ -76,7 +76,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
           <View
             style={[
               styles.iconWrapper,
-              { backgroundColor: `${category.color}22` },
+              { backgroundColor: withAlpha(category.color, 0.13) },
             ]}
           >
             <MaterialIcons

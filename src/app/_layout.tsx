@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DatabaseGate } from '../components/DatabaseGate';
+import { AppLockGate } from '../components/security/AppLockGate';
 import { NotificationCaptureBridge } from '../components/notifications/NotificationCaptureBridge';
 import { FinancialProvider } from '../context/FinancialContext';
 import { DatabaseProvider } from '../db/DatabaseContext';
@@ -81,6 +82,7 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
+            <AppLockGate />
           </ThemeProvider>
         </FinancialProvider>
         </DatabaseGate>

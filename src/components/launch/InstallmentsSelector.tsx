@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { fromCents } from '../../utils/currencyMath';
+import { fromCents, splitInstallmentCents } from '../../utils/currencyMath';
 import { Chip, MoneyText } from '../ui';
 
 const OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
@@ -14,6 +14,23 @@ interface InstallmentsSelectorProps {
   onChange: (count: number) => void;
 }
 
+/** Mostra o valor de cada parcela; se houver resto, a 1ª parcela aparece à parte. */
+const InstallmentsPreview: React.FC<{ cents: number; count: number }> = ({ cents, count }) => {
+  const [first, rest] = splitInstallmentCents(cents, count);
+  if (first === rest) {
+    return (
+      <Text style={styles.preview}>
+        {count}x de <MoneyText value={fromCents(rest)} />
+      </Text>
+    );
+  }
+  return (
+    <Text style={styles.preview}>
+      1x de <MoneyText value={fromCents(first)} /> + {count - 1}x de <MoneyText value={fromCents(rest)} />
+    </Text>
+  );
+};
+
 /** Número de parcelas de uma compra no cartão de crédito. */
 export const InstallmentsSelector: React.FC<InstallmentsSelectorProps> = ({
   cents,
@@ -23,11 +40,7 @@ export const InstallmentsSelector: React.FC<InstallmentsSelectorProps> = ({
   <View>
     <View style={styles.header}>
       <Text style={styles.label}>Parcelas</Text>
-      {value > 1 && cents > 0 ? (
-        <Text style={styles.preview}>
-          {value}x de <MoneyText value={fromCents(Math.round(cents / value))} />
-        </Text>
-      ) : null}
+      {value > 1 && cents > 0 ? <InstallmentsPreview cents={cents} count={value} /> : null}
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
       {OPTIONS.map((count) => (

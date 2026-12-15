@@ -192,20 +192,9 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
 - **Gravador de Diagnóstico:** `domain/notifications/diagnostics.ts` + `NotificationDiagnosticsRepository`. Desligado por padrão; guarda até 100 registros com dígitos, nomes e e-mails mascarados; as chaves ficam só no aparelho (`DEVICE_ONLY_SETTING_KEYS`). "Compartilhar como casos de teste" gera blocos `it(...)` para a skill `novo-parser-de-banco`.
 - **E2E:** `.maestro/captura-notificacao.yaml` (aviso falso pelo `adb`, sai da fila sem virar lançamento).
 
-- **Open Finance fica fora do PR #5:** segue como item 29 (BYOK / Meu Pluggy), já especificado abaixo, e reaproveita a deduplicação contra a fila deste item.
+- **Open Finance fica fora:** o item 29 (Meu Pluggy) foi descartado em 2026-12-15.
 
-## 29. Open Finance + Extrato Automático por Banco via BYOK / Meu Pluggy — 📋 Backlog Futuro (especificação fechada, depois do PR #5)
-
-- **Objetivo:** consolidar extratos bancários e importar despesas e receitas automaticamente via Open Finance mantendo **custo R$ 0** e sem expor chaves compartilhadas no código-fonte ou no APK.
-- **Arquitetura BYOK (*Bring Your Own Key*) a R$ 0 via `meu.pluggy.ai`:**
-  - Cada usuário (uso próprio ou amigos) conecta suas próprias instituições no portal gratuito `meu.pluggy.ai` (**Nubank, Itaú, Banco do Brasil, Caixa, BTG Pactual**) e informa no app seu próprio par `Client ID` / `Client Secret`.
-  - Credenciais salvas **exclusivamente** no `expo-secure-store` do aparelho (fora de backups exportados e de `coupleSyncService`), ou opcionalmente mediadas por um template pessoal gratuito de **Cloudflare Worker** na conta do próprio usuário — **sem nenhuma credencial no GitHub ou embutida no APK**.
-- **Extrato consolidado e importação com deduplicação:**
-  - Visão de extrato consolidado por instituição financeira e importação automática de despesas e receitas para as contas vinculadas.
-  - Deduplicação em centavos (`currencyMath`) + janela de data + identificador externo (`external_id`) cruzando tanto **a fila de notificações Android (Item 28)** quanto **lançamentos já salvos** em `transactions`, executando gravações em lote dentro de `withTransactionAsync`.
-
-
-## 30. Leitura de cupom fiscal real (OCR on-device) — 📋 Backlog
+## 30. Leitura de cupom fiscal real (OCR on-device) — 📋 Backlog (junta-se ao #26: ver "Comprovante → lançamento")
 
 - **Contexto:** a tela `scanner.tsx` simulava a leitura: sorteava loja e valor e dizia "Cupom lido com sucesso!". Saiu no PR #6, porque um valor inventado gravado como lançamento é pior que não ter o recurso.
 - **Como funcionaria:** fotografar o cupom ou a nota → OCR no aparelho (Google ML Kit Text Recognition, sem nuvem) → extrair total, data e estabelecimento (CNPJ/nome) → abrir o Lançar preenchido para o usuário conferir e salvar, com a foto anexada como comprovante.
@@ -214,3 +203,33 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
   - Parser do texto do cupom (TOTAL, VALOR A PAGAR, data, CNPJ) em `utils/`, com TDD e amostras sem dados reais.
   - Pode reaproveitar o fluxo "Lançar preenchido" do item 26 e do PR #6B.
 - **Regras:** nunca salvar sem confirmação; categoria pelas `category_rules`, nunca `categories[0]`; botão Salvar com `pressLock` e desabilitado com valor `<= 0`.
+
+---
+
+# Roteiro aprovado em 2026-12-15 (v2.2 → v3.0)
+
+O item 29 (Open Finance / Meu Pluggy) foi **descartado**. Ordem dos próximos PRs:
+
+1. **v2.2, base sólida (PR #9):** regra do resto nas parcelas, `withAlpha`, `<ProgressBar>`, Calendário tocável, dependências sem uso removidas, bloqueio com digital, gerador de dados fictícios para o emulador e fluxo Maestro do alerta de teto.
+2. **Motor único de casamento** (`src/domain/matching/`) e `transactions.external_id`. Hoje há dois motores de deduplicação: o `importHash` da importação e a coalescência da fila de notificações. Toda entrada nova (comprovante, conciliação) passa por ele.
+3. **Comprovante → lançamento (#26 + #30):**
+   - No Android, "Compartilhar" com o Pão Duro funciona para imagem, PDF ou texto.
+   - Imagem e PDF passam pelo OCR no aparelho (ML Kit); texto vai direto ao parser.
+   - O Lançar abre preenchido e a pessoa confere; nunca salva sozinho.
+   - Dentro do app, um botão "Fotografar cupom".
+4. **Fluxo de caixa projetado (60 dias):** a linha do tempo do saldo por dia mostra "seu dia mais apertado é…". Reaproveita `forecast.ts`, `projection.ts`, `recurrence.ts` e `billing.ts`.
+5. **Fixas detectadas (#18, reformulado):** as assinaturas aparecem dentro das Fixas, e não num card separado, com alerta de aumento de preço. Vem junto o card **"Parcelas em aberto"** (#23 sem CDI na primeira versão).
+6. **Depois:**
+   - conciliação de extrato (#17): a importação já existe, falta a revisão e o ajuste de saldo;
+   - lançar por voz offline;
+   - aporte programado (#24), só com valor fixo;
+   - **despesas anuais provisionadas**, que substituem os envelopes do #25.
+
+**Ideias para a v3.0:**
+- widget "Para gastar hoje";
+- Pix do acerto do casal (BR Code estático gerado no aparelho);
+- inflação pessoal;
+- revisão semanal de 2 minutos, com gastos fora do padrão;
+- modo Evento/Viagem;
+- selo de saúde dos dados (backup e conciliação);
+- metas do casal com aporte proporcional à renda.

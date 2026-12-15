@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../components/ScreenContainer';
+import { ProgressBar } from '../components/ui';
 import { useFinancial } from '../context/FinancialContext';
 import { colors, withAlpha } from '../theme/colors';
 
@@ -58,15 +59,7 @@ export default function AchievementsScreen() {
 
         {/* Barra de Progresso Geral */}
         <View style={styles.track}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${progressPercent}%`,
-                backgroundColor: colors.accentYellow,
-              },
-            ]}
-          />
+          <ProgressBar progress={progressPercent} color={colors.accentYellow} />
         </View>
 
         {/* Streak Indicator */}
@@ -209,16 +202,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   track: {
-    width: '100%',
-    height: 8,
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: 4,
-    overflow: 'hidden',
+    alignSelf: 'stretch',
     marginBottom: 14,
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 4,
   },
   streakRow: {
     flexDirection: 'row',

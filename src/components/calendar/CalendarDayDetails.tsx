@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MoneyText } from '../ui';
 import { LaunchFixedButton } from '../launch/FixedLaunchSheet';
@@ -12,6 +12,8 @@ interface CalendarDayDetailsProps {
   /** Partes de AAAA-MM do mês exibido ([ano, mês]) */
   parts: string[];
   isPrivacyMode: boolean;
+  /** Toque num lançamento real (abre edição/exclusão) */
+  onPressTransaction?: (transactionId: string) => void;
 }
 
 /** Detalhes do dia selecionado no calendário: saldo líquido e itens previstos/lançados. */
@@ -19,6 +21,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
   selectedDay,
   parts,
   isPrivacyMode,
+  onPressTransaction,
 }) => {
   const dayNetCents =
     toCents(selectedDay.totalScheduledIncome) - toCents(selectedDay.totalScheduledExpense);
@@ -66,7 +69,13 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
         keyExtractor={(item) => item.id}
         scrollEnabled={false}
         renderItem={({ item }) => (
-          <View style={styles.itemRow}>
+          <Pressable
+            style={({ pressed }) => [styles.itemRow, pressed && item.transactionId ? styles.itemPressed : null]}
+            disabled={!item.transactionId || !onPressTransaction}
+            onPress={() => item.transactionId && onPressTransaction?.(item.transactionId)}
+            accessibilityRole={item.transactionId ? 'button' : undefined}
+            accessibilityHint={item.transactionId ? 'Abre o lançamento para editar ou excluir' : undefined}
+          >
             <View style={styles.itemLeft}>
               <View
                 style={[
@@ -117,7 +126,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
             {item.fixedExpenseId && !item.isPaidOrLaunched ? (
               <LaunchFixedButton fixedExpenseId={item.fixedExpenseId} dueDate={item.dueDate} title={item.title} />
             ) : null}
-          </View>
+          </Pressable>
         )}
       />
     ) : (
@@ -183,6 +192,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.pressed,
+    minHeight: 48,
+  },
+  itemPressed: {
+    backgroundColor: colors.pressed,
   },
   itemLeft: {
     flexDirection: 'row',
