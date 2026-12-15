@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "maestro": {
+      "command": "bash",
+      "args": [".claude/skills/maestro-e2e/scripts/maestro.sh", "mcp"]
+    }
+  }
+}

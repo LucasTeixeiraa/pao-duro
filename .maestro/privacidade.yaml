@@ -1,0 +1,27 @@
+# Com o Modo Privacidade ligado, nenhuma aba mostra "R$" seguido de dígitos.
+# O campo de valor do Lançar fica de fora: ele mostra o que você está digitando.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000
+- hideKeyboard
+- runFlow:
+    when:
+      visible: "Ocultar valores"
+    commands:
+      - tapOn: "Ocultar valores"
+- assertVisible: "Mostrar valores"
+- tapOn: "Início"
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
+- scroll
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
+- tapOn: "Extrato"
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
+- tapOn: "Carteira"
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
+- scroll
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
+- tapOn: "Planejar"
+- assertNotVisible: ".*R\\$[\\s\\u00A0]?-?\\d.*"
