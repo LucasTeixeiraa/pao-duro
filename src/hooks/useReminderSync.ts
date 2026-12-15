@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFinancial } from '../context/FinancialContext';
+import { useDatabase } from '../db/DatabaseContext';
 import { planFixedReminders, planInvoiceReminders } from '../domain/reminders/planReminders';
-import { syncScheduledReminders } from '../services/notifications';
+import { runBudgetAlerts } from '../domain/reminders/runBudgetAlerts';
+import { scheduleBudgetAlert, syncScheduledReminders } from '../services/notifications';
 import { getLaunchedFixedDates } from '../utils/recurrence';
 
 /** Espera as mudanças assentarem (lançar várias contas seguidas gera um só replanejamento). */
@@ -21,10 +23,12 @@ let askedPermissionThisSession = false;
 /**
  * Mantém os avisos agendados em dia: ao abrir o app, ao voltar para ele e
  * depois de qualquer mudança em fixas, cartões, lançamentos ou preferências.
+ * Na mesma rodada, dispara o alerta de teto das categorias (80% e 100%).
  * Montado uma vez, no layout das abas.
  */
 export function useReminderSync(): void {
-  const { isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs } =
+  const { db } = useDatabase();
+  const { isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, categories } =
     useFinancial();
   const [tick, setTick] = useState(0);
   // Um replanejamento por vez: o seguinte espera o anterior terminar
@@ -68,8 +72,14 @@ export function useReminderSync(): void {
         } catch (error) {
           console.warn('[Lembretes] Não foi possível agendar os avisos:', error);
         }
+        if (!db || !notificationPrefs.budgetAlertsEnabled) return;
+        try {
+          await runBudgetAlerts(db, { categories, transactions, now: new Date(), fire: scheduleBudgetAlert });
+        } catch (error) {
+          console.warn('[Lembretes] Não foi possível verificar os tetos:', error);
+        }
       });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, tick]);
+  }, [db, isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, categories, tick]);
 }

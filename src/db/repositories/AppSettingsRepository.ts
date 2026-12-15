@@ -16,6 +16,10 @@ export const SETTING_KEYS = {
   notificationDiagnosticsEnabled: 'notification_diagnostics_enabled',
   /** Registros do Gravador de Diagnóstico, já mascarados (JSON; só do aparelho) */
   notificationDiagnosticsLog: 'notification_diagnostics_log',
+  /** Alerta de teto do orçamento a 80% e 100% (padrão: sim) */
+  budgetAlertsEnabled: 'notif_budget_alert',
+  /** Alertas de teto já enviados no mês (JSON: mês e chaves `categoria:nível`; só do aparelho) */
+  budgetAlertsSent: 'budget_alerts_sent',
 } as const;
 
 export const AppSettingsRepository = {
