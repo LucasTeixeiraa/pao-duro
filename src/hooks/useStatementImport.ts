@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -10,6 +10,7 @@ import {
   parseCSV,
   parseOFX,
 } from '../utils/bankStatementParser';
+import { runWithPressLock } from '../utils/pressLock';
 
 /** Lê o conteúdo do arquivo como OFX ou CSV, pela extensão ou, sem ela, pelo conteúdo. */
 const parseStatementContent = (
@@ -27,7 +28,8 @@ const parseStatementContent = (
 /** Estado e ações da tela Importar Extrato (escolha do arquivo, padrões do lote e confirmação). */
 export function useStatementImport() {
   const router = useRouter();
-  const { categories, paymentMethods, importBankTransactions } = useFinancial();
+  const { categories, paymentMethods, creditCards, importBankTransactions } = useFinancial();
+  const importLock = useRef(false);
 
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -39,13 +41,39 @@ export function useStatementImport() {
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<
     string | undefined
   >(paymentMethods[0]?.id);
-  const [activePicker, setActivePicker] = useState<'category' | 'payment' | null>(null);
+  /** Extrato de cartão: as compras entram na fatura (null = extrato de conta). */
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [activePicker, setActivePicker] = useState<'category' | 'payment' | 'card' | null>(
+    null
+  );
 
   const selectedCategory =
     categories.find((c) => c.id === selectedCategoryId) || categories[0];
   const selectedPaymentMethod =
     paymentMethods.find((pm) => pm.id === selectedPaymentMethodId) ||
     paymentMethods[0];
+
+  const activeCards = useMemo(() => creditCards.filter((c) => c.isActive), [creditCards]);
+  const selectedCard = activeCards.find((c) => c.id === selectedCardId) ?? null;
+
+  const cardOptions: PickerOption[] = useMemo(
+    () => [
+      {
+        value: '',
+        label: 'Não, é extrato de conta',
+        icon: 'wallet-outline',
+        iconFamily: 'ionicons',
+      },
+      ...activeCards.map((card) => ({
+        value: card.id,
+        label: card.lastDigits ? `${card.name} •••• ${card.lastDigits}` : card.name,
+        icon: card.icon || 'card-outline',
+        iconFamily: 'ionicons' as const,
+        color: card.color,
+      })),
+    ],
+    [activeCards]
+  );
 
   const categoryOptions: PickerOption[] = useMemo(
     () =>
@@ -113,20 +141,20 @@ export function useStatementImport() {
     }
   };
 
-  const handleConfirmImport = async () => {
+  const confirmImport = async () => {
     if (parsedItems.length === 0 || !selectedCategory) return;
 
     try {
       setIsImporting(true);
-      const result = await importBankTransactions(
-        parsedItems,
-        selectedCategory.id,
-        selectedCategory.name,
-        selectedCategory.icon,
-        selectedCategory.color,
-        selectedPaymentMethod?.id,
-        selectedPaymentMethod?.name
-      );
+      const result = await importBankTransactions(parsedItems, {
+        categoryId: selectedCategory.id,
+        categoryName: selectedCategory.name,
+        categoryIcon: selectedCategory.icon,
+        categoryColor: selectedCategory.color,
+        paymentMethodId: selectedPaymentMethod?.id,
+        paymentMethodName: selectedPaymentMethod?.name,
+        creditCardId: selectedCard?.id,
+      });
 
       Alert.alert(
         'Importação Concluída! 🎉',
@@ -144,10 +172,15 @@ export function useStatementImport() {
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao salvar transações';
-      Alert.alert('Erro', msg);
+      Alert.alert('Nada foi importado', `${msg}\nO extrato não foi gravado pela metade: tente de novo.`);
     } finally {
       setIsImporting(false);
     }
+  };
+
+  /** Trava síncrona: dois toques no mesmo frame não importam o lote duas vezes. */
+  const handleConfirmImport = () => {
+    void runWithPressLock(importLock, confirmImport);
   };
 
   const totalAmount = parsedItems.reduce((acc, it) => acc + it.amount, 0);
@@ -161,12 +194,16 @@ export function useStatementImport() {
     totalAmount,
     selectedCategory,
     selectedPaymentMethod,
+    selectedCard,
     categoryOptions,
     paymentOptions,
+    cardOptions,
+    hasCards: activeCards.length > 0,
     activePicker,
     setActivePicker,
     setSelectedCategoryId,
     setSelectedPaymentMethodId,
+    setSelectedCardId,
     handlePickDocument,
     handleConfirmImport,
   };
