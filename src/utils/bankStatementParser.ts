@@ -1,4 +1,5 @@
 import { getTodayDateString } from './formatters';
+import { toCents } from './currencyMath';
 
 export interface ParsedBankTransaction {
   id: string;
@@ -227,4 +228,13 @@ export const parseCSV = (content: string): ParsedBankTransaction[] => {
   }
 
   return transactions;
+};
+
+/** Saldo final do extrato OFX (`<LEDGERBAL><BALAMT>`), em centavos; null se não vier. */
+export const parseOFXBalance = (content: string): number | null => {
+  const block = /<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|$)/i.exec(content);
+  const amt = block ? /<BALAMT>\s*([-+]?[\d.,]+)/i.exec(block[1]) : null;
+  if (!amt) return null;
+  const value = Number(amt[1].replace(',', '.'));
+  return Number.isFinite(value) ? toCents(value) : null;
 };

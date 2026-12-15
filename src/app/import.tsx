@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ImportBatchSection } from '../components/import/ImportBatchSection';
+import { ReconcileCard } from '../components/import/ReconcileCard';
 import { OptionPickerModal } from '../components/OptionPickerModal';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { useStatementImport } from '../hooks/useStatementImport';
@@ -20,7 +21,13 @@ export default function ImportStatementScreen() {
     isImporting,
     fileName,
     parsedItems,
+    itemsToImport,
     totalAmount,
+    reconcileAccount,
+    reconciliation,
+    onlyInAppTransactions,
+    statementBalanceCents,
+    handleAdjustBalance,
     selectedCategory,
     selectedPaymentMethod,
     selectedCard,
@@ -98,8 +105,18 @@ export default function ImportStatementScreen() {
 
       {/* Configurações padrão para o lote */}
       {parsedItems.length > 0 && (
+        <ReconcileCard
+          account={reconcileAccount}
+          result={reconciliation}
+          onlyInApp={onlyInAppTransactions}
+          statementBalanceCents={statementBalanceCents}
+          onAdjustBalance={handleAdjustBalance}
+        />
+      )}
+
+      {parsedItems.length > 0 && (
         <ImportBatchSection
-          parsedItems={parsedItems}
+          parsedItems={itemsToImport}
           totalAmount={totalAmount}
           category={selectedCategory}
           paymentMethod={selectedPaymentMethod}

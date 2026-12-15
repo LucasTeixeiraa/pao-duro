@@ -22,7 +22,7 @@ const FAVORITES_WINDOW_DAYS = 90;
  * repetidas nos últimos 90 dias). Um toque preenche tipo, título, categoria,
  * subcategoria, forma de pagamento e valor; a data continua "agora".
  */
-export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
+export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> = ({ form, compact = false }) => {
   const { db } = useDatabase();
   const { allCategories, paymentMethods, isPrivacyMode, transactionsVersion } = useFinancial();
   const [last, setLast] = useState<Transaction | null>(null);
@@ -79,7 +79,8 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
   };
 
   // No máximo 3 favoritos: com quebra de linha, mais que isso empurra o formulário
-  const favorites = frequent.filter((tx) => tx.id !== last?.id).slice(0, 3);
+  // Com o teclado aberto (compacto) ficam só cupom e "Repetir último", numa linha
+  const favorites = compact ? [] : frequent.filter((tx) => tx.id !== last?.id).slice(0, 3);
   if (!last && favorites.length === 0 && !camera.available) return null;
 
   const label = (tx: Transaction) =>
@@ -87,7 +88,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
 
   return (
     // Quebra linha em vez de rolar para o lado: nenhum atalho fica escondido/cortado
-    <View style={styles.row} accessibilityLabel="Atalhos de lançamento">
+    <View style={[styles.row, compact && styles.compactRow]} accessibilityLabel="Atalhos de lançamento">
       {camera.available ? (
         <Chip
           label={camera.reading ? 'Lendo cupom…' : 'Fotografar cupom'}
@@ -97,7 +98,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm }> = ({ form }) => {
         />
       ) : null}
       {last ? (
-        <Chip label={`Repetir último · ${label(last)}`} icon="repeat" color={colors.secondary} onPress={() => apply(last)} />
+        <Chip label={compact ? 'Repetir último' : `Repetir último · ${label(last)}`} icon="repeat" color={colors.secondary} onPress={() => apply(last)} />
       ) : null}
       {favorites.map((tx) => (
         <Chip key={tx.id} label={label(tx)} icon="star-outline" color={colors.warning} onPress={() => apply(tx)} />
@@ -112,4 +113,5 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing[4],
   },
+  compactRow: { flexWrap: 'nowrap', marginBottom: spacing[2] },
 });

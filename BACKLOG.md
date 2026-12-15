@@ -2,17 +2,15 @@
 
 Itens aprovados para depois dos Lotes 1–3 (ver `PROJECT-STATE.md` › Roteiro aprovado). Numeração do diagnóstico visual de 2026-11-18.
 
-## 17. Conciliação inteligente de extrato (OFX/CSV)
+## 17. Conciliação de extrato (OFX/CSV) — ✅ PR #16
 
-**Objetivo:** importar o extrato do banco e conciliar com os lançamentos existentes, sem duplicar.
+**Ficha:** impacto Alto (fecha o mês com o banco sem conferir linha a linha) · complexidade Média (sem migration: `external_id` já existe desde o PR #10) · riscos: casar errado dois gastos iguais na mesma semana (casamento 1-para-1, o de maior score primeiro) e ajuste de saldo indevido (sempre confirmado pelo usuário).
 
-- **Entrada:** arquivo OFX (tags `STMTTRN`: `DTPOSTED`, `TRNAMT`, `MEMO`, `FITID`) ou CSV (mapeamento de colunas data/descrição/valor salvo por banco). Seleção via `expo-document-picker`; leitura com `expo-file-system`.
-- **Conta alvo:** o usuário escolhe a conta (`accounts`) antes de conciliar.
-- **Casamento:** mesmo valor em centavos (`currencyMath`), data ±3 dias, mesma conta; desempate por similaridade de texto (`normalizeText`). Lançamentos já conciliados guardam o `FITID`/hash da linha para não casar de novo.
-- **Tela de revisão:** três grupos — ✅ conciliados, ➕ faltando no app (sugerir categoria pelas `category_rules` / histórico do mesmo texto), ⚠️ só no app (possível duplicado ou não compensado). Ações em lote: criar, ignorar, vincular manualmente.
-- **Saldo:** se o saldo final do extrato divergir do saldo da conta, oferecer um `ajuste_saldo` com a diferença.
-- **Schema:** migration nova (> 9) com `transactions.external_id` (índice por conta) e tabela `import_profiles` (mapeamento CSV por banco); incluir no `schema.ts` e em `backupRestore.ts`.
-- **Regras:** tudo dentro de `withTransactionAsync` (`insertWithinTransaction`); valores ≤ 0 ou inválidos são pulados e listados.
+- **Conta alvo:** a conta da forma de pagamento escolhida no lote. Extrato de cartão segue o fluxo de antes, sem conciliação.
+- **Casamento:** `reconcileStatement` em `src/domain/reconciliation/` usa `findMatches` (valor em centavos, mesmo sentido, ±3 dias, mesma conta, sem exigir texto, porque o banco escreve diferente). Primeiro casa por `FITID`.
+- **Revisão em três grupos:** "Já no app", "Faltando no app" (só esses são importados) e "Só no app" (lançamentos da conta no período do extrato sem par no banco: possível duplicado ou ainda não compensado; só aviso).
+- **Saldo:** se o OFX trouxer `LEDGERBAL`, compara com o saldo da conta e oferece "Ajustar saldo" (`ajuste_saldo`, via `adjustAccountBalance`).
+- **Fora deste PR:** perfis de CSV por banco (`import_profiles`) e vínculo manual.
 
 ## 18. Detector de assinaturas recorrentes e aumento de preço
 
