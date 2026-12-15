@@ -83,6 +83,18 @@ describe('detectRecurringIncomes', () => {
     const events = detectRecurringIncomes(txs, '2026-12-15', '2027-01-31');
     expect(events.map((e) => e.date)).toEqual(['2027-01-05']);
   });
+
+  it('projeta cada entrada do mês mais recente quando o mesmo nome entra várias vezes', () => {
+    const r = (amount: number, date: string) => tx({ title: 'Salário', amount, date, classification: 'receita' });
+    const txs = [
+      r(6000, '2026-11-06'), r(700, '2026-11-05'), r(400, '2026-11-05'),
+      r(6500, '2026-12-05'), r(750, '2026-12-05'), r(477, '2026-12-05'),
+    ];
+    const events = detectRecurringIncomes(txs, '2026-12-15', '2027-01-31');
+    expect(events.map((e) => [e.date, e.cents])).toEqual([
+      ['2027-01-05', 650000], ['2027-01-05', 75000], ['2027-01-05', 47700],
+    ]);
+  });
 });
 
 describe('buildCashFlowEvents', () => {

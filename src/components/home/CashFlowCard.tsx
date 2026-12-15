@@ -60,19 +60,15 @@ export const CashFlowCard: React.FC<CashFlowCardProps> = ({ data, isPrivacyMode 
 
         <View style={styles.metrics}>
           <View style={styles.metric}>
-            <Text style={styles.caption}>Saldo nesse dia</Text>
+            <Text style={styles.caption}>Hoje</Text>
+            <MoneyText value={fromCents(data.startBalanceCents)} privacy={isPrivacyMode} style={styles.value} />
+          </View>
+          <View style={styles.metric}>
+            <Text style={styles.caption}>No dia mais apertado</Text>
             <MoneyText
               value={fromCents(data.lowest.balanceCents)}
               privacy={isPrivacyMode}
               style={[styles.value, { color: data.lowest.balanceCents < 0 ? colors.expense : colors.textPrimary }]}
-            />
-          </View>
-          <View style={styles.metric}>
-            <Text style={styles.caption}>Em {formatDayMonth(data.points[data.points.length - 1].date)}</Text>
-            <MoneyText
-              value={fromCents(data.points[data.points.length - 1].balanceCents)}
-              privacy={isPrivacyMode}
-              style={styles.value}
             />
           </View>
         </View>
