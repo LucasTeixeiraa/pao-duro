@@ -264,6 +264,7 @@ export async function exportDatabaseToBackupJSON(
       is_fixed: number;
       fixed_expense_id: string | null;
       import_hash: string | null;
+      external_id?: string | null;
       receipt_uri: string | null;
       installment_group_id: string | null;
       installment_number: number | null;
@@ -383,6 +384,7 @@ export async function exportDatabaseToBackupJSON(
     isFixed: tx.is_fixed === 1,
     fixedExpenseId: tx.fixed_expense_id ?? undefined,
     importHash: tx.import_hash ?? undefined,
+    externalId: tx.external_id ?? undefined,
     // Termos Proibitivos: Comprovantes/fotos não trafegam na nuvem
     receiptUri: options?.includeReceiptUris ? (tx.receipt_uri ?? undefined) : undefined,
     installmentGroupId: tx.installment_group_id ?? undefined,
@@ -974,11 +976,11 @@ export async function replaceDatabaseDataFromBackup(
       `INSERT INTO transactions (
         id, title, description, amount, date, classification, category_id,
         category_name, category_icon, category_color, subcategory, payment_method_id,
-        payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash,
+        payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
         is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, closure_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const tx of data.transactions) {
@@ -1024,6 +1026,7 @@ export async function replaceDatabaseDataFromBackup(
           tx.isFixed ? 1 : 0,
           tx.fixedExpenseId ?? null,
           tx.importHash ?? null,
+          tx.externalId ?? null,
           tx.receiptUri ?? null,
           tx.installmentGroupId ?? null,
           tx.installmentNumber ?? null,

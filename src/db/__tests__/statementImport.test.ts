@@ -6,7 +6,7 @@
 import { CategoryRulesRepository } from '../repositories/CategoryRulesRepository';
 import { StatementImportRepository } from '../repositories/StatementImportRepository';
 import { TransactionRepository } from '../repositories/TransactionRepository';
-import { ParsedBankTransaction } from '../../utils/bankStatementParser';
+import { ParsedBankTransaction, parseOFX } from '../../utils/bankStatementParser';
 import { createBootstrappedDatabase, TestDatabase } from './support/sqliteSimulator';
 
 let db: TestDatabase;
@@ -130,5 +130,18 @@ describe('StatementImportRepository.importBatch', () => {
     );
     expect(row!.credit_card_id).toBe('cc-1');
     expect(await sumBalances()).toBe(balancesBefore);
+  });
+
+  it('OFX: o FITID vira external_id e o mesmo FITID nunca entra duas vezes, mesmo com hash diferente', async () => {
+    const ofx = `<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261105<TRNAMT>-45.90<FITID>ABC123<MEMO>Padaria Central</STMTTRN></OFX>`;
+    const [parsed] = parseOFX(ofx);
+    expect(parsed.externalId).toBe('ABC123');
+
+    await StatementImportRepository.importBatch(db, [parsed], defaults);
+    const again = await StatementImportRepository.importBatch(db, [{ ...parsed, importHash: 'outro-hash' }], defaults);
+
+    expect(again).toEqual({ importedCount: 0, duplicateCount: 1 });
+    const row = await db.getFirstAsync<{ external_id: string }>('SELECT external_id FROM transactions WHERE import_hash IS NOT NULL');
+    expect(row?.external_id).toBe('ABC123');
   });
 });

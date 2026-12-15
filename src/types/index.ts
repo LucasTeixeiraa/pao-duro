@@ -130,6 +130,8 @@ export interface Transaction {
   isFixed?: boolean;
   fixedExpenseId?: string;
   importHash?: string;
+  /** Id na origem (FITID do OFX, comprovante…), para o motor de casamento. */
+  externalId?: string;
   receiptUri?: string;
   installmentGroupId?: string;
   installmentNumber?: number;

@@ -33,6 +33,7 @@ interface TransactionRow {
   is_fixed: number;
   fixed_expense_id: string | null;
   import_hash?: string | null;
+  external_id?: string | null;
   receipt_uri?: string | null;
   installment_group_id?: string | null;
   installment_number?: number | null;
@@ -111,6 +112,7 @@ const mapRowToTransaction = (r: TransactionRow): Transaction => ({
   isFixed: r.is_fixed === 1,
   fixedExpenseId: r.fixed_expense_id ?? undefined,
   importHash: r.import_hash ?? undefined,
+  externalId: r.external_id ?? undefined,
   receiptUri: r.receipt_uri ?? undefined,
   installmentGroupId: r.installment_group_id ?? undefined,
   installmentNumber: r.installment_number ?? undefined,
@@ -1348,6 +1350,7 @@ export const TransactionRepository = {
       isFixed: tx.isFixed ?? false,
       fixedExpenseId: tx.fixedExpenseId,
       importHash: tx.importHash,
+      externalId: tx.externalId,
       receiptUri: tx.receiptUri,
       installmentGroupId: tx.installmentGroupId,
       installmentNumber: tx.installmentNumber,
@@ -1360,11 +1363,11 @@ export const TransactionRepository = {
       `INSERT INTO transactions (
         id, title, description, amount, date, classification, category_id,
         category_name, category_icon, category_color, subcategory, payment_method_id,
-        payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash,
+        payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
         is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         newTx.id,
         newTx.title,
@@ -1383,6 +1386,7 @@ export const TransactionRepository = {
         newTx.isFixed ? 1 : 0,
         newTx.fixedExpenseId ?? null,
         newTx.importHash ?? null,
+        newTx.externalId ?? null,
         newTx.receiptUri ?? null,
         newTx.installmentGroupId ?? null,
         newTx.installmentNumber ?? null,
@@ -1419,11 +1423,11 @@ export const TransactionRepository = {
         `INSERT INTO transactions (
           id, title, description, amount, date, classification, category_id,
           category_name, category_icon, category_color, subcategory, payment_method_id,
-          payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash,
+          payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
           is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1465,6 +1469,7 @@ export const TransactionRepository = {
             isFixed: tx.isFixed ?? false,
             fixedExpenseId: tx.fixedExpenseId,
             importHash: tx.importHash,
+            externalId: tx.externalId,
             receiptUri: tx.receiptUri,
             installmentGroupId: tx.installmentGroupId,
             installmentNumber: tx.installmentNumber,
@@ -1491,6 +1496,7 @@ export const TransactionRepository = {
             record.isFixed ? 1 : 0,
             record.fixedExpenseId ?? null,
             record.importHash ?? null,
+            record.externalId ?? null,
             record.receiptUri ?? null,
             record.installmentGroupId ?? null,
             record.installmentNumber ?? null,
@@ -1592,7 +1598,7 @@ export const TransactionRepository = {
          SET title = ?, description = ?, amount = ?, date = ?, classification = ?,
              category_id = ?, category_name = ?, category_icon = ?, category_color = ?,
              subcategory = ?, payment_method_id = ?, payment_method_name = ?,
-             credit_card_id = ?, is_fixed = ?, fixed_expense_id = ?, import_hash = ?,
+             credit_card_id = ?, is_fixed = ?, fixed_expense_id = ?, import_hash = ?, external_id = ?,
              receipt_uri = ?, installment_group_id = ?, installment_number = ?, total_installments = ?,
              account_id = ?, destination_account_id = ?, savings_goal_id = ?, transfer_type = ?,
              is_shared = ?, paid_by = ?, custom_my_weight_pct = ?, custom_partner_weight_pct = ?, settlement_id = ?
@@ -1614,6 +1620,7 @@ export const TransactionRepository = {
           tx.isFixed ? 1 : 0,
           tx.fixedExpenseId ?? null,
           tx.importHash ?? null,
+          tx.externalId ?? null,
           tx.receiptUri ?? null,
           tx.installmentGroupId ?? null,
           tx.installmentNumber ?? null,
@@ -1843,11 +1850,11 @@ export const TransactionRepository = {
         `INSERT OR REPLACE INTO transactions (
           id, title, description, amount, date, classification, category_id,
           category_name, category_icon, category_color, subcategory, payment_method_id,
-          payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash,
+          payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
           is_shared, paid_by, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1871,6 +1878,7 @@ export const TransactionRepository = {
             tx.isFixed ? 1 : 0,
             tx.fixedExpenseId ?? null,
             tx.importHash ?? null,
+            tx.externalId ?? null,
             tx.receiptUri ?? null,
             tx.installmentGroupId ?? null,
             tx.installmentNumber ?? null,

@@ -3,6 +3,8 @@ import { getTodayDateString } from './formatters';
 export interface ParsedBankTransaction {
   id: string;
   importHash: string;
+  /** FITID do OFX: id da transação no banco (vira transactions.external_id). */
+  externalId?: string;
   title: string;
   amount: number;
   date: string; // YYYY-MM-DD
@@ -125,6 +127,7 @@ export const parseOFX = (content: string): ParsedBankTransaction[] => {
     transactions.push({
       id: `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       importHash,
+      externalId: fitId,
       title: cleanTitle,
       amount: absAmount,
       date: formattedDate,
