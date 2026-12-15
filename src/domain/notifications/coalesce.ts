@@ -1,5 +1,8 @@
 import { WALLET_INSTITUTIONS } from './institutions';
+import { merchantsSimilar } from '../matching/findMatches';
 import { Institution } from './types';
+
+export { merchantsSimilar };
 
 /** Wallet e emissor notificam a mesma compra com até 3 minutos de diferença. */
 export const COALESCE_WINDOW_MS = 180_000;
@@ -10,25 +13,6 @@ export interface CoalesceCandidate {
   amountCents: number;
   occurredAt: number;
   merchantNorm: string;
-}
-
-/** Palavras que não identificam o estabelecimento. */
-const STOP_WORDS = new Set(['ltda', 'eireli', 'comercio', 'com', 'dos', 'das', 'and']);
-
-const tokens = (value: string): Set<string> =>
-  new Set(value.split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !STOP_WORDS.has(t)));
-
-/** Mesmo estabelecimento escrito de dois jeitos: um contém o outro, ou metade das palavras bate. */
-export function merchantsSimilar(a: string, b: string): boolean {
-  if (!a || !b) return false;
-  if (a.includes(b) || b.includes(a)) return true;
-  const ta = tokens(a);
-  const tb = tokens(b);
-  const smaller = Math.min(ta.size, tb.size);
-  if (smaller === 0) return false;
-  let shared = 0;
-  for (const t of ta) if (tb.has(t)) shared++;
-  return shared / smaller >= 0.5;
 }
 
 /**

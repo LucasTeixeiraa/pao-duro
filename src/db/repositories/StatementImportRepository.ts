@@ -32,6 +32,10 @@ export const StatementImportRepository = {
     defaults: StatementImportDefaults
   ): Promise<StatementImportResult> {
     const existingHashes = await TransactionRepository.getAllImportHashes(db);
+    const extRows = await db.getAllAsync<{ external_id: string }>(
+      'SELECT external_id FROM transactions WHERE external_id IS NOT NULL'
+    );
+    const existingExternalIds = new Set(extRows.map((r) => r.external_id));
     const categoryRows = await db.getAllAsync<{ id: string; icon: string; color: string }>(
       'SELECT id, icon, color FROM categories'
     );
@@ -43,7 +47,7 @@ export const StatementImportRepository = {
         for (const item of items) {
           // Linhas sem valor (ex.: saldo informativo do banco) não viram lançamento
           if (!(item.amount > 0)) continue;
-          if (existingHashes.has(item.importHash)) {
+          if (existingHashes.has(item.importHash) || (item.externalId && existingExternalIds.has(item.externalId))) {
             result.duplicateCount++;
             continue;
           }
@@ -74,6 +78,7 @@ export const StatementImportRepository = {
               paymentMethodName,
               creditCardId: defaults.creditCardId,
               importHash: item.importHash,
+              externalId: item.externalId,
             },
             { resolveAccount: false } // extrato é histórico: não mexe no saldo atual
           );
@@ -89,6 +94,7 @@ export const StatementImportRepository = {
           );
 
           existingHashes.add(item.importHash);
+          if (item.externalId) existingExternalIds.add(item.externalId);
           result.importedCount++;
         }
       });

@@ -180,6 +180,7 @@ export const TABLES_SQL = `
       fixed_expense_id TEXT,
       created_at INTEGER NOT NULL,
       import_hash TEXT,
+      external_id TEXT,
       receipt_uri TEXT,
       installment_group_id TEXT,
       installment_number INTEGER,
@@ -493,6 +494,7 @@ export async function createSchema(db: SQLiteDatabase): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_tx_fixed_expense ON transactions(fixed_expense_id) WHERE fixed_expense_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_tx_installment_group ON transactions(installment_group_id) WHERE installment_group_id IS NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_import_hash ON transactions(import_hash) WHERE import_hash IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_tx_external_id ON transactions(external_id) WHERE external_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_tx_account ON transactions(account_id) WHERE account_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_tx_dest_account ON transactions(destination_account_id) WHERE destination_account_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_tx_savings_goal ON transactions(savings_goal_id) WHERE savings_goal_id IS NOT NULL;

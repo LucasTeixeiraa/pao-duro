@@ -360,3 +360,54 @@ describe('v18: fila de notificações e vínculo por instituição', () => {
     expect(snapshotUserData(db)).toEqual(snapshotUserData(source));
   });
 });
+
+describe('v19: external_id dos lançamentos', () => {
+  const columnsOf = (db: TestDatabase, table: string) =>
+    (db.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+
+  it('v17 sobe para a v19 com transactions.external_id, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(19);
+    expect(columnsOf(db, 'transactions')).toContain('external_id');
+    expect(snapshotUserData(db)).toEqual(before);
+  });
+
+  it('banco novo já nasce com a coluna', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    expect(columnsOf(db, 'transactions')).toContain('external_id');
+  });
+
+  it('o backup leva o external_id e um backup antigo sem ele restaura com null', async () => {
+    const source = createTestDatabase();
+    await bootstrapDatabase(source);
+    insertUserData(source);
+    const txId = (source.raw.prepare('SELECT id FROM transactions LIMIT 1').get() as { id: string }).id;
+    source.raw.prepare('UPDATE transactions SET external_id = ? WHERE id = ?').run('fit-123', txId);
+    const backup = JSON.parse(await exportDatabaseToBackupJSON(source)) as BackupPayloadData;
+
+    const target = createTestDatabase();
+    await bootstrapDatabase(target);
+    await target.withTransactionAsync(() => replaceDatabaseDataFromBackup(target, backup));
+    expect(target.raw.prepare('SELECT external_id FROM transactions WHERE id = ?').get(txId)).toEqual({
+      external_id: 'fit-123',
+    });
+
+    const oldBackup = {
+      ...backup,
+      transactions: backup.transactions.map((t) => {
+        const { externalId: _drop, ...rest } = t as typeof t & { externalId?: string };
+        return rest;
+      }),
+    } as BackupPayloadData;
+    const old = createTestDatabase();
+    await bootstrapDatabase(old);
+    await old.withTransactionAsync(() => replaceDatabaseDataFromBackup(old, oldBackup));
+    expect(old.raw.prepare('SELECT external_id FROM transactions WHERE id = ?').get(txId)).toEqual({
+      external_id: null,
+    });
+  });
+});
