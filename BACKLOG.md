@@ -219,7 +219,7 @@ O item 29 (Open Finance / Meu Pluggy) foi **descartado**. Ordem dos próximos PR
 5. **Fixas detectadas (#18, reformulado):** as assinaturas aparecem dentro das Fixas, e não num card separado, com alerta de aumento de preço. Vem junto o card **"Parcelas em aberto"** (#23 sem CDI na primeira versão).
 6. **Depois:**
    - conciliação de extrato (#17): a importação já existe, falta a revisão e o ajuste de saldo;
-   - lançar por voz offline;
+   - lançar por voz offline (✅ PR #17);
    - aporte programado (#24), só com valor fixo;
    - **despesas anuais provisionadas**, que substituem os envelopes do #25.
 

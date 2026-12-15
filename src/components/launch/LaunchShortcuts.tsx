@@ -7,6 +7,7 @@ import { useDatabase } from '../../db/DatabaseContext';
 import { TransactionRepository } from '../../db/repositories';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { useReceiptCamera } from '../../hooks/useReceiptCamera';
+import { useVoiceLaunch } from '../../hooks/useVoiceLaunch';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { Transaction } from '../../types';
@@ -28,6 +29,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
   const [last, setLast] = useState<Transaction | null>(null);
   const [frequent, setFrequent] = useState<Transaction[]>([]);
   const camera = useReceiptCamera();
+  const voice = useVoiceLaunch(form);
 
   const load = useCallback(() => {
     if (!db) return;
@@ -81,7 +83,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
   // No máximo 3 favoritos: com quebra de linha, mais que isso empurra o formulário
   // Com o teclado aberto (compacto) ficam só cupom e "Repetir último", numa linha
   const favorites = compact ? [] : frequent.filter((tx) => tx.id !== last?.id).slice(0, 3);
-  if (!last && favorites.length === 0 && !camera.available) return null;
+  if (!last && favorites.length === 0 && !camera.available && !voice.available) return null;
 
   const label = (tx: Transaction) =>
     `${tx.isShared ? 'A dois · ' : ''}${tx.title} · ${maskValue(formatCurrency(Math.abs(tx.amount)), isPrivacyMode)}`;
@@ -89,6 +91,9 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
   return (
     // Quebra linha em vez de rolar para o lado: nenhum atalho fica escondido/cortado
     <View style={[styles.row, compact && styles.compactRow]} accessibilityLabel="Atalhos de lançamento">
+      {voice.available ? (
+        <Chip label="Falar" icon="mic-outline" color={colors.primary} onPress={() => void voice.speak()} />
+      ) : null}
       {camera.available ? (
         <Chip
           label={camera.reading ? 'Lendo cupom…' : 'Fotografar cupom'}
