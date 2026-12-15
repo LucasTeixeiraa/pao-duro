@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
@@ -13,7 +12,6 @@ import { AppLogo, IconButton, MoneyText, ScreenHeader, Skeleton } from '../ui';
 
 /** Cabeçalho da tela Lançar: marca, atalhos (câmera e privacidade) e o resumo do mês corrente. */
 export const LaunchHeader: React.FC = () => {
-  const router = useRouter();
   const { currentMonthSummary, isLoading, isPrivacyMode, togglePrivacyMode } = useFinancial();
 
   return (
@@ -24,21 +22,13 @@ export const LaunchHeader: React.FC = () => {
         left={<AppLogo size={32} />}
         style={styles.header}
         right={
-          <>
-            <IconButton
-              icon="scan-outline"
-              variant="ghost"
-              onPress={() => router.push('/scanner')}
-              accessibilityLabel="Ler comprovante com a câmera"
-            />
-            <IconButton
-              icon={isPrivacyMode ? 'eye-off-outline' : 'eye-outline'}
-              variant="ghost"
-              color={isPrivacyMode ? colors.primary : colors.textPrimary}
-              onPress={() => void togglePrivacyMode()}
-              accessibilityLabel={isPrivacyMode ? 'Mostrar valores' : 'Ocultar valores'}
-            />
-          </>
+          <IconButton
+            icon={isPrivacyMode ? 'eye-off-outline' : 'eye-outline'}
+            variant="ghost"
+            color={isPrivacyMode ? colors.primary : colors.textPrimary}
+            onPress={() => void togglePrivacyMode()}
+            accessibilityLabel={isPrivacyMode ? 'Mostrar valores' : 'Ocultar valores'}
+          />
         }
       />
       {isLoading ? (

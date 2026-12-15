@@ -36,7 +36,7 @@ src/
 │   ├── settings.tsx          # Ajustes
 │   ├── split-rules.tsx       # Regras de divisão do casal (v14)
 │   ├── categories/           # Lista/edição e criação de categorias
-│   └── achievements.tsx, calendar.tsx, import.tsx, scanner.tsx
+│   └── achievements.tsx, calendar.tsx, import.tsx
 ├── components/
 │   ├── ui/                   # Primitivos: Button, Card, CardDivider, Badge, Chip, IconButton, FieldRow,
 │   │                         # MoneyText, SegmentedControl, ProgressBar, ModalSheet, ConfirmActionModal,
@@ -111,7 +111,7 @@ Pontos de domínio:
 | `month-close.tsx` | Fechar o mês | 3 etapas (Escopo → Prévia + checklist acionável de 6 itens → Confirmação e resumo), `useMonthClose`, componentes em `components/monthClose/`. Mês já fechado mostra o resumo e "Desfazer fechamento". Param `month=YYYY-MM`. |
 | `settings.tsx` | Ajustes | Perfil, organização (categorias, fixas, formas de pagamento), ferramentas, fechamento do mês (`MonthCloseSettings`: dia padrão e "Fechar um mês"), lembretes, exibição, backup e conta compartilhada, restaurar dados iniciais. |
 | `categories/*` | Categorias | Nome, ícone, cor, teto, conta padrão e subcategorias (renomear no lugar). Ativas com setas de ordem (trocam com a vizinha visível) e seção "Inativas". Lógica em `hooks/useCategoryManager.ts`. |
-| `calendar.tsx`, `import.tsx`, `scanner.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV, leitura de comprovante, conquistas. |
+| `calendar.tsx`, `import.tsx`, `achievements.tsx` | Apoio | Calendário de contas, importação OFX/CSV (atômica, opcionalmente como fatura de cartão), conquistas. A leitura de cupom simulada saiu no PR #6 (item 30 do BACKLOG). |
 
 ## Services
 | Serviço | Papel |
