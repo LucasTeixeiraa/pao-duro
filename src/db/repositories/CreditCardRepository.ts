@@ -17,6 +17,7 @@ interface CreditCardRow {
   account_id?: string | null;
   is_active: number;
   created_at: number;
+  institution?: string | null;
 }
 
 interface InvoiceRow {
@@ -64,6 +65,7 @@ export const CreditCardRepository = {
       accountId: r.account_id ?? undefined,
       isActive: r.is_active === 1,
       createdAt: r.created_at,
+      institution: (r.institution as CreditCard['institution']) ?? undefined,
     }));
   },
 

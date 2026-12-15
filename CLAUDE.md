@@ -13,9 +13,13 @@ Particularidades da sua máquina (WSL, caminhos do Windows, emulador, cache de b
   - `two-device-sync-tdd`: obrigatória para sync, backup e reset;
   - `local-android-apk-build`: APK assinado sem cota do EAS. Configure os caminhos em `scripts/env.sh`;
   - `adb-visual-test` e `wsl-expo-verify`;
-  - `map-project-memory`: atualiza o `PROJECT-STATE.md`.
+  - `maestro-e2e`: fluxos E2E em `.maestro/` (também como servidor MCP, pelo `.mcp.json`);
+  - `map-project-memory`: atualiza o `PROJECT-STATE.md`;
+  - auditorias: `accounting-perf-security-audit` (contas, SQLite, privacidade) e `ux-ui-ergonomics-audit`;
+  - `fintech-product-ideation`: novas funcionalidades, avaliadas por impacto e esforço;
+  - `token-lean-execution`: modo econômico de execução.
 
-  Várias outras são specs de etapas já aplicadas; confira o código antes de segui-las.
+  As especificações de etapas antigas saíram em 2026-12; o histórico fica no Git.
 - **Subagentes** em `.claude/agents/`:
   - `executor` (Haiku) cuida do trabalho mecânico: buscas, `git status`/`diff`, `logcat`, `tsc` e `eslint`;
   - `orquestrador` (Opus) cuida de arquitetura, migrations, regras contábeis e E2EE, quando isso precisa rodar como subagente.
@@ -28,3 +32,4 @@ Particularidades da sua máquina (WSL, caminhos do Windows, emulador, cache de b
 - Commits e PRs só quando pedido. Se estiver na `main`, crie uma branch antes.
 - No núcleo crítico (item 6 do AGENTS.md), o ciclo é Red → Green → Refactor: teste falhando primeiro.
 - Mudanças só de UI ou texto seguem o fluxo direto: editar, depois lint e typecheck.
+- Textos novos de interface passam pelo `design:ux-copy`, no tom pt-BR do app. Para limpar código antes do PR, use o `/simplify` embutido.

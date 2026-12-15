@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DatabaseGate } from '../components/DatabaseGate';
+import { NotificationCaptureBridge } from '../components/notifications/NotificationCaptureBridge';
 import { FinancialProvider } from '../context/FinancialContext';
 import { DatabaseProvider } from '../db/DatabaseContext';
 import { colors } from '../theme/colors';
@@ -25,6 +26,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <DatabaseProvider>
         <DatabaseGate>
+        <NotificationCaptureBridge />
         <FinancialProvider>
           <ThemeProvider value={customDarkTheme}>
             <StatusBar style="light" />
