@@ -8,6 +8,7 @@ import ReanimatedSwipeable, {
 import { useFinancial } from '../context/FinancialContext';
 import { colors, withAlpha } from '../theme/colors';
 import { Transaction } from '../types';
+import { canRepeatToday } from '../utils/classification';
 import {
   formatCurrency,
   formatDateBR,
@@ -44,9 +45,10 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   // Ajuste de saldo guarda o valor com sinal: positivo entrou, negativo saiu
   const isAdjustment = transaction.classification === 'ajuste_saldo';
   const isInvoicePayment = transaction.classification === 'pagamento_fatura';
-  // Pagamento de fatura não se edita nem se repete: tocar abre o "desfazer" (exclusão)
+  // Pagamento de fatura não se edita: tocar abre o "desfazer" (exclusão)
   const onEdit = isInvoicePayment ? undefined : onEditProp;
-  const onDuplicateToday = isInvoicePayment ? undefined : onDuplicateProp;
+  // Repetir só despesa/receita comum: ajuste, transferência, acerto e parcela ficam de fora
+  const onDuplicateToday = canRepeatToday(transaction) ? onDuplicateProp : undefined;
   const onPress = isInvoicePayment ? onDelete ?? onPressProp : onPressProp;
 
   const amountPrefix = isAdjustment

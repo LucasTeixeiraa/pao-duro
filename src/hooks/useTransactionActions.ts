@@ -3,7 +3,12 @@ import { Alert, Keyboard } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../context/FinancialContext';
 import { Transaction } from '../types';
+import { canRepeatToday } from '../utils/classification';
 import { getTodayDateTimeString } from '../utils/formatters';
+import { runWithPressLock } from '../utils/pressLock';
+
+/** Tempo em que o aviso "Repetido hoje · Desfazer" fica na tela. */
+const UNDO_WINDOW_MS = 5000;
 
 /**
  * Ações comuns a toda lista de lançamentos (Início e Extrato):
@@ -16,6 +21,16 @@ export function useTransactionActions() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [toDelete, setToDelete] = useState<Transaction | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Último "Repetir hoje": a cópia criada fica disponível para Desfazer por alguns segundos
+  const [repeated, setRepeated] = useState<Transaction | null>(null);
+  const repeatLock = useRef(false);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    []
+  );
 
   // Abrir um Modal enquanto o teclado da busca fecha travava a apresentação no
   // Android: fecha o teclado primeiro e só então abre (o último toque vale).
@@ -51,12 +66,13 @@ export function useTransactionActions() {
   const openEditor = useCallback((tx: Transaction) => afterKeyboard(() => setEditing(tx)), [afterKeyboard]);
   const requestDelete = useCallback((tx: Transaction) => afterKeyboard(() => setToDelete(tx)), [afterKeyboard]);
 
-  const duplicateToday = useCallback(
+  const repeatNow = useCallback(
     async (tx: Transaction) => {
+      if (!canRepeatToday(tx)) return;
       try {
         // A lista não carrega as tags de cada lançamento: busca antes de copiar
         const tags = await getTransactionTags(tx.id).catch(() => tx.tags ?? []);
-        await addTransaction({
+        const created = await addTransaction({
           title: tx.title,
           description: tx.description,
           amount: tx.amount,
@@ -71,10 +87,6 @@ export function useTransactionActions() {
           paymentMethodName: tx.paymentMethodName,
           creditCardId: tx.creditCardId,
           accountId: tx.accountId,
-          // Transferências precisam das duas pontas para serem repetidas
-          destinationAccountId: tx.destinationAccountId,
-          savingsGoalId: tx.savingsGoalId,
-          transferType: tx.transferType,
           isShared: tx.isShared,
           paidBy: tx.paidBy,
           customMyWeightPct: tx.customMyWeightPct,
@@ -82,6 +94,9 @@ export function useTransactionActions() {
           tags: tags.length > 0 ? tags : undefined,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        if (undoTimer.current) clearTimeout(undoTimer.current);
+        setRepeated(created);
+        undoTimer.current = setTimeout(() => setRepeated(null), UNDO_WINDOW_MS);
       } catch (err) {
         Alert.alert(
           'Não foi possível repetir',
@@ -91,6 +106,29 @@ export function useTransactionActions() {
     },
     [addTransaction, getTransactionTags]
   );
+
+  /** Trava síncrona: um deslize que dispara duas vezes não cria duas cópias. */
+  const duplicateToday = useCallback(
+    (tx: Transaction) => {
+      void runWithPressLock(repeatLock, () => repeatNow(tx));
+    },
+    [repeatNow]
+  );
+
+  /** Desfaz o último "Repetir hoje" (exclui a cópia; o saldo volta junto). */
+  const undoRepeat = useCallback(async () => {
+    if (!repeated) return;
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setRepeated(null);
+    try {
+      await deleteTransaction(repeated.id);
+    } catch (err) {
+      Alert.alert(
+        'Não foi possível desfazer',
+        err instanceof Error ? err.message : 'Exclua a cópia pelo Extrato.'
+      );
+    }
+  }, [repeated, deleteTransaction]);
 
   const confirmDelete = useCallback(async () => {
     if (!toDelete) return;
@@ -147,6 +185,8 @@ export function useTransactionActions() {
     confirmDelete,
     confirmDeleteSeries,
     duplicateToday,
+    repeated,
+    undoRepeat,
     itemHandlers,
   };
 }

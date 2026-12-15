@@ -25,6 +25,8 @@ interface ScreenContainerProps {
   paddingHorizontal?: number;
   /** Optional RefreshControl element for pull-to-refresh */
   refreshControl?: React.ReactElement;
+  /** Camada fixa por cima do conteúdo, fora da rolagem (ex.: aviso com Desfazer) */
+  overlay?: React.ReactNode;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -36,6 +38,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   style,
   paddingHorizontal = 20,
   refreshControl,
+  overlay,
 }) => {
   const contentPadding: ViewStyle = {
     paddingHorizontal,
@@ -64,6 +67,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
           {children}
         </View>
       )}
+      {overlay}
     </SafeAreaView>
   );
 };
