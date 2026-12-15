@@ -55,3 +55,7 @@ paoduro-*.json
 # Instruções só desta máquina para o Claude Code
 CLAUDE.local.md
 __pycache__/
+
+# build dos módulos nativos locais
+modules/*/android/build/
+modules/*/android/.cxx/

@@ -167,6 +167,8 @@ export async function exportDatabaseToBackupJSON(
       is_active: number;
       display_order: number;
       created_at: number;
+      institution: string | null;
+      modality: string | null;
     }>('SELECT * FROM accounts ORDER BY display_order ASC'),
     db.getAllAsync<{
       id: string;
@@ -180,6 +182,7 @@ export async function exportDatabaseToBackupJSON(
       account_id: string | null;
       is_active: number;
       created_at: number;
+      institution: string | null;
     }>('SELECT * FROM credit_cards ORDER BY created_at ASC'),
     db.getAllAsync<{
       id: string;
@@ -405,6 +408,8 @@ export async function exportDatabaseToBackupJSON(
       isActive: a.is_active === 1,
       order: a.display_order,
       createdAt: a.created_at,
+      institution: (a.institution as Account['institution']) ?? undefined,
+      modality: (a.modality as Account['modality']) ?? undefined,
     })),
     creditCards: creditCards.map((c) => ({
       id: c.id,
@@ -418,6 +423,7 @@ export async function exportDatabaseToBackupJSON(
       accountId: c.account_id ?? undefined,
       isActive: c.is_active === 1,
       createdAt: c.created_at,
+      institution: (c.institution as CreditCard['institution']) ?? undefined,
     })),
     creditCardInvoices: creditCardInvoices.map((inv) => ({
       id: inv.id,
@@ -549,6 +555,9 @@ export async function replaceDatabaseDataFromBackup(
   await createSchema(db);
 
   // 1. Limpeza em ordem topológica estrita de Foreign Keys (filhas antes de pais)
+  // Fila de notificações (v18): estado do aparelho, não vai no backup; aponta para
+  // contas, cartões e lançamentos que estão sendo trocados
+  await db.runAsync('DELETE FROM notification_inbox');
   await db.runAsync('DELETE FROM transaction_tags');
   await db.runAsync('DELETE FROM closures');
   await db.runAsync('DELETE FROM transactions');
@@ -578,8 +587,8 @@ export async function replaceDatabaseDataFromBackup(
   // 2. Inserção: Contas Bancárias e Carteiras (Pai de Caixinhas, Cartões e Transações)
   if (Array.isArray(data.accounts) && data.accounts.length > 0) {
     const accStmt = await db.prepareAsync(
-      `INSERT INTO accounts (id, name, type, balance, color, icon, is_favorite, is_active, display_order, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO accounts (id, name, type, balance, color, icon, is_favorite, is_active, display_order, created_at, institution, modality)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (let i = 0; i < data.accounts.length; i++) {
@@ -595,6 +604,8 @@ export async function replaceDatabaseDataFromBackup(
           a.isActive ? 1 : 0,
           a.order !== undefined ? a.order : i,
           a.createdAt || Date.now(),
+          a.institution ?? null,
+          a.modality ?? null,
         ]);
       }
     } finally {
@@ -674,8 +685,8 @@ export async function replaceDatabaseDataFromBackup(
   // 5. Inserção: Cartões de Crédito
   if (Array.isArray(data.creditCards) && data.creditCards.length > 0) {
     const ccStmt = await db.prepareAsync(
-      `INSERT INTO credit_cards (id, name, last_digits, credit_limit, closing_day, due_day, color, icon, account_id, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO credit_cards (id, name, last_digits, credit_limit, closing_day, due_day, color, icon, account_id, is_active, created_at, institution)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const cc of data.creditCards) {
@@ -691,6 +702,7 @@ export async function replaceDatabaseDataFromBackup(
           cc.accountId ?? null,
           cc.isActive ? 1 : 0,
           cc.createdAt || Date.now(),
+          cc.institution ?? null,
         ]);
       }
     } finally {

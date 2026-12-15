@@ -80,6 +80,7 @@ npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.jso
 | Regras de lançamento (normalização antes de gravar) | `src/db/repositories/TransactionRepository.ts` |
 | Divisão do casal | `src/domain/splitRules.ts`, `src/db/coupleLink.ts` |
 | Fechamentos do mês | `src/domain/closures/`, `src/app/month-close.tsx` |
+| Captura de notificações (fila v18) | `src/domain/notifications/`, `NotificationInboxRepository.ts`, `modules/notification-capture/` |
 | Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts` |
 | Tokens de design | `src/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`) |
 | Primitivos de UI | `src/components/ui/` (exportados por `index.ts`) |

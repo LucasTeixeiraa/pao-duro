@@ -259,3 +259,104 @@ describe('restauração de backup', () => {
     expect(snapshotUserData(db)).toEqual(snapshotUserData(source));
   });
 });
+
+describe('v18: fila de notificações e vínculo por instituição', () => {
+  const columnsOf = (db: TestDatabase, table: string) =>
+    (db.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+
+  const INBOX_COLUMNS = [
+    'id', 'raw_hash', 'source_package', 'institution', 'modality', 'intent', 'amount_cents',
+    'merchant', 'merchant_norm', 'last_digits', 'occurred_at', 'raw_text', 'status',
+    'account_id', 'credit_card_id', 'category_id', 'subcategory', 'is_shared', 'requires_review',
+    'duplicate_of_tx_id', 'merged_into_id', 'transaction_id', 'approval_batch_id',
+    'created_at', 'updated_at',
+  ];
+
+  it('v17 (primeira versão pública) sobe para a v18 com a fila e as colunas novas', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+
+    await bootstrapDatabase(db);
+
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(18);
+    expect(columnsOf(db, 'notification_inbox').sort()).toEqual([...INBOX_COLUMNS].sort());
+    expect(columnsOf(db, 'accounts')).toEqual(expect.arrayContaining(['institution', 'modality']));
+    expect(columnsOf(db, 'credit_cards')).toContain('institution');
+    expect(snapshotUserData(db)).toEqual(before);
+  });
+
+  it('raw_hash é único: a mesma notificação não entra duas vezes', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    const insert = db.raw.prepare(
+      `INSERT OR IGNORE INTO notification_inbox
+         (id, raw_hash, source_package, institution, intent, amount_cents, occurred_at, raw_text, created_at, updated_at)
+       VALUES (?, 'h1', 'com.nu.production', 'nubank', 'compra', 1000, 1, 't', 1, 1)`
+    );
+    insert.run('n1');
+    insert.run('n2');
+    expect((db.raw.prepare('SELECT COUNT(*) AS n FROM notification_inbox').get() as { n: number }).n).toBe(1);
+    const row = db.raw.prepare('SELECT status, is_shared, requires_review FROM notification_inbox').get();
+    expect(row).toEqual({ status: 'pending', is_shared: 0, requires_review: 0 });
+  });
+
+  it('o backup leva instituição e modalidade de contas e cartões, mas nunca a fila', async () => {
+    const source = createTestDatabase();
+    await bootstrapDatabase(source);
+    insertUserData(source);
+    source.raw.exec(`
+      UPDATE accounts SET institution = 'swile', modality = 'voucher' WHERE id = 'acc-user-bank';
+      UPDATE credit_cards SET institution = 'nubank' WHERE id = 'card-user';
+      INSERT INTO notification_inbox
+        (id, raw_hash, source_package, institution, intent, amount_cents, occurred_at, raw_text, created_at, updated_at)
+      VALUES ('n1', 'h1', 'com.nu.production', 'nubank', 'compra', 1000, 1, 't', 1, 1);
+    `);
+    const json = await exportDatabaseToBackupJSON(source);
+    expect(json).not.toMatch(/notification|raw_hash|rawHash/i);
+    const backup = JSON.parse(json) as BackupPayloadData;
+
+    const target = createTestDatabase();
+    await bootstrapDatabase(target);
+    target.raw.exec(`
+      INSERT INTO notification_inbox
+        (id, raw_hash, source_package, institution, intent, amount_cents, occurred_at, raw_text, created_at, updated_at)
+      VALUES ('n-local', 'h-local', 'com.nu.production', 'nubank', 'compra', 500, 1, 't', 1, 1);
+    `);
+    await target.withTransactionAsync(() => replaceDatabaseDataFromBackup(target, backup));
+
+    expect(target.raw.prepare("SELECT institution, modality FROM accounts WHERE id = 'acc-user-bank'").get()).toEqual({
+      institution: 'swile',
+      modality: 'voucher',
+    });
+    expect(target.raw.prepare("SELECT institution FROM credit_cards WHERE id = 'card-user'").get()).toEqual({
+      institution: 'nubank',
+    });
+    // A fila é estado do aparelho: restaurar começa com ela vazia
+    expect((target.raw.prepare('SELECT COUNT(*) AS n FROM notification_inbox').get() as { n: number }).n).toBe(0);
+  });
+
+  it('backup antigo sem instituição restaura com o vínculo vazio', async () => {
+    const source = createTestDatabase();
+    await bootstrapDatabase(source);
+    insertUserData(source);
+    const backup = JSON.parse(await exportDatabaseToBackupJSON(source)) as BackupPayloadData;
+    const strip = <T extends object>(rows: T[] | undefined, keys: string[]) =>
+      (rows ?? []).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k))) as T);
+    const oldBackup = {
+      ...backup,
+      accounts: strip(backup.accounts, ['institution', 'modality']),
+      creditCards: strip(backup.creditCards, ['institution']),
+    } as BackupPayloadData;
+
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    await db.withTransactionAsync(() => replaceDatabaseDataFromBackup(db, oldBackup));
+
+    expect(db.raw.prepare("SELECT institution, modality FROM accounts WHERE id = 'acc-user-bank'").get()).toEqual({
+      institution: null,
+      modality: null,
+    });
+    expect(snapshotUserData(db)).toEqual(snapshotUserData(source));
+  });
+});
