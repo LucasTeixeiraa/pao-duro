@@ -99,6 +99,8 @@ export default function LaunchScreen() {
   // Teclado: rodapé acima dele e rolagem até o campo focado (a barra de abas some)
   const { containerRef, scrollRef, onScroll, keyboardVisible, keyboardInsetAnim, scrollToFocused } =
     useKeyboardAwareForm();
+  // O valor é o primeiro campo: com o teclado aberto, o topo (atalhos e valor) fica à vista
+  const scrollToTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
 
   useLaunchFocusEffect(amountRef, params.focus, refreshDateToNow);
 
@@ -164,6 +166,7 @@ export default function LaunchScreen() {
               onChangeCents={form.setCents}
               label={form.isTransfer ? 'Valor da transferência' : 'Valor'}
               color={amountColor}
+              onFocus={scrollToTop}
             />
 
             {isLoading ? (

@@ -19,6 +19,8 @@ interface AmountInputProps {
   label: string;
   /** Cor do valor e do cursor (verde para receita, por exemplo) */
   color?: string;
+  /** Chamado quando o campo ganha foco (o Lançar rola para o topo) */
+  onFocus?: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   onChangeCents,
   label,
   color = colors.textPrimary,
+  onFocus,
 }) => {
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -113,7 +116,10 @@ export const AmountInput: React.FC<AmountInputProps> = ({
         value={cents > 0 ? String(cents) : ''}
         onChangeText={handleChangeText}
         keyboardType="number-pad"
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
         onBlur={() => setFocused(false)}
         caretHidden
         accessible={false}
