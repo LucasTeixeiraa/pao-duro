@@ -3,6 +3,7 @@ import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFinancial } from '../../context/FinancialContext';
 import { canProvision, getProvisionPlan } from '../../domain/savings/annualProvision';
+import { getContributionStatus } from '../../domain/savings/scheduledContribution';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -38,10 +39,15 @@ export const ProvisionToggle: React.FC<ProvisionToggleProps> = ({ fixedExpense: 
   const lock = useRef(false);
 
   const goal = savingsGoals.find((g) => g.provisionFixedId === fe.id);
-  const plan = useMemo(
-    () => (goal ? getProvisionPlan(fe, goal, transactions, getTodayDateString()) : null),
-    [fe, goal, transactions]
-  );
+  // Mesmo cálculo do card no Planejar: o que falta no mês já desconta o que entrou nele
+  const { plan, status } = useMemo(() => {
+    if (!goal) return { plan: null, status: null };
+    const today = getTodayDateString();
+    return {
+      plan: getProvisionPlan(fe, goal, transactions, today),
+      status: getContributionStatus(goal, transactions, today),
+    };
+  }, [fe, goal, transactions]);
 
   if (!canProvision(fe)) return null;
 
@@ -99,10 +105,12 @@ export const ProvisionToggle: React.FC<ProvisionToggleProps> = ({ fixedExpense: 
             'Cria uma caixinha e avisa quanto guardar a cada mês.'
           ) : plan?.isCovered ? (
             `Caixinha ${goal.name} · valor da conta já guardado`
-          ) : plan ? (
+          ) : status && status.remaining > 0 ? (
             <>
-              Caixinha {goal.name} · guardar <MoneyText value={plan.monthly} privacy={isPrivacyMode} /> este mês
+              Caixinha {goal.name} · guardar <MoneyText value={status.remaining} privacy={isPrivacyMode} /> este mês
             </>
+          ) : status ? (
+            `Caixinha ${goal.name} · valor do mês já guardado`
           ) : (
             `Caixinha ${goal.name}`
           )}
