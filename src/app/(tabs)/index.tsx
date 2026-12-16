@@ -97,10 +97,9 @@ export default function LaunchScreen() {
   }
 
   // Teclado: rodapé acima dele e rolagem até o campo focado (a barra de abas some)
-  const { containerRef, scrollRef, onScroll, keyboardVisible, keyboardInsetAnim, scrollToFocused } =
+  // O valor é o primeiro campo (scrollToTop): com o teclado aberto, atalhos e valor ficam à vista
+  const { containerRef, scrollRef, onScroll, keyboardVisible, keyboardInsetAnim, scrollToFocused, scrollToTop } =
     useKeyboardAwareForm();
-  // O valor é o primeiro campo: com o teclado aberto, o topo (atalhos e valor) fica à vista
-  const scrollToTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
 
   useLaunchFocusEffect(amountRef, params.focus, refreshDateToNow);
 
