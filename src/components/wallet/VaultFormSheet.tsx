@@ -26,6 +26,8 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
   const { activeAccounts, addSavingsGoal, updateSavingsGoal, isPrivacyMode } = useFinancial();
   // Editando com o Modo Privacidade: valores ficam mascarados até o toque
   const concealed = isPrivacyMode && !!vault;
+  // Caixinha de despesa anual: meta, prazo e valor do mês vêm da fixa; só o dia muda
+  const provisioned = !!vault?.provisionFixedId;
   const [name, setName] = useState(vault?.name ?? '');
   const [targetCents, setTargetCents] = useState(toCents(vault?.targetAmount ?? 0));
   const [savedCents, setSavedCents] = useState(toCents(vault?.currentAmount ?? 0));
@@ -49,7 +51,8 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
     const target = fromCents(targetCents);
     const saved = fromCents(savedCents);
     const day = parseInt(autoDay, 10);
-    if (autoCents > 0 && !(day >= 1 && day <= 31)) {
+    const scheduled = provisioned || autoCents > 0;
+    if (scheduled && !(day >= 1 && day <= 31)) {
       Alert.alert('Dia inválido', 'Escolha um dia de 1 a 31 para guardar todo mês.');
       return;
     }
@@ -62,9 +65,9 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
       targetDate,
       color,
       isCompleted: target > 0 && saved >= target,
-      autoAmount: autoCents > 0 ? fromCents(autoCents) : undefined,
-      autoDay: autoCents > 0 ? day : undefined,
-      autoAccountId: autoCents > 0 ? accountId : undefined,
+      autoAmount: provisioned ? vault?.autoAmount : autoCents > 0 ? fromCents(autoCents) : undefined,
+      autoDay: scheduled ? day : undefined,
+      autoAccountId: scheduled ? accountId : undefined,
     };
     setSaving(true);
     try {
@@ -98,13 +101,15 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             placeholder="Ex.: Reserva de emergência, Viagem"
             maxLength={40}
           />
-          <MoneyField
-            label="Meta (opcional)"
-            hint="Quanto você quer juntar. Deixe zerado para guardar sem meta."
-            cents={targetCents}
-            onChangeCents={setTargetCents}
-            concealed={concealed}
-          />
+          {!provisioned ? (
+            <MoneyField
+              label="Meta (opcional)"
+              hint="Quanto você quer juntar. Deixe zerado para guardar sem meta."
+              cents={targetCents}
+              onChangeCents={setTargetCents}
+              concealed={concealed}
+            />
+          ) : null}
           <MoneyField
             label="Já guardado"
             hint={
@@ -124,17 +129,23 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             onChange={setAccountId}
             allowNone
           />
-          <MoneyField
-            label="Guardar todo mês (opcional)"
-            hint="No dia, o app lembra e deixa o Guardar preenchido. Nada sai da conta sem você confirmar."
-            cents={autoCents}
-            onChangeCents={setAutoCents}
-            concealed={concealed}
-          />
-          {autoCents > 0 ? (
+          {!provisioned ? (
+            <MoneyField
+              label="Guardar todo mês (opcional)"
+              hint="No dia, o app lembra e deixa o Guardar preenchido. Nada sai da conta sem você confirmar."
+              cents={autoCents}
+              onChangeCents={setAutoCents}
+              concealed={concealed}
+            />
+          ) : null}
+          {autoCents > 0 || provisioned ? (
             <TextField
               label="Dia do mês"
-              hint="Em meses mais curtos, vale o último dia."
+              hint={
+                provisioned
+                  ? 'Dia do lembrete. O app calcula o valor do mês pela conta anual.'
+                  : 'Em meses mais curtos, vale o último dia.'
+              }
               value={autoDay}
               onChangeText={(t) => setAutoDay(t.replace(/\D/g, '').slice(0, 2))}
               keyboardType="number-pad"
@@ -148,21 +159,23 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             placeholder="Ex.: 100% do CDI"
             maxLength={30}
           />
-          <Card variant="default" padding="none">
-            <FieldRow
-              label="Data alvo (opcional)"
-              value={targetDate ? formatDateOnlyBR(targetDate) : undefined}
-              placeholder="Sem data"
-              icon="calendar-outline"
-              color={colors.secondary}
-              onPress={() => setDatePickerVisible(true)}
-              trailing={
-                targetDate ? (
-                  <Button label="Limpar" variant="ghost" size="sm" onPress={() => setTargetDate(undefined)} />
-                ) : undefined
-              }
-            />
-          </Card>
+          {!provisioned ? (
+            <Card variant="default" padding="none">
+              <FieldRow
+                label="Data alvo (opcional)"
+                value={targetDate ? formatDateOnlyBR(targetDate) : undefined}
+                placeholder="Sem data"
+                icon="calendar-outline"
+                color={colors.secondary}
+                onPress={() => setDatePickerVisible(true)}
+                trailing={
+                  targetDate ? (
+                    <Button label="Limpar" variant="ghost" size="sm" onPress={() => setTargetDate(undefined)} />
+                  ) : undefined
+                }
+              />
+            </Card>
+          ) : null}
           <ColorSwatches value={color} onChange={setColor} />
           <Button
             label={vault ? 'Salvar alterações' : 'Criar caixinha'}

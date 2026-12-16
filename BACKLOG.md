@@ -80,7 +80,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
   - A transferência usa o fluxo existente `bank_to_vault`.
 - **Dependências / riscos:** não deve mover dinheiro sozinho, para o saldo do app não divergir do banco: sempre confirmar. Também é preciso decidir o que acontece se a conta estiver sem saldo (avisar e adiar).
 
-## 25. Tetos com saldo acumulado (envelopes que rolam)
+## 25. Tetos com saldo acumulado (envelopes que rolam) — ↪️ substituído pelo #31 (despesas anuais provisionadas)
 
 - **Problema:** o teto mensal zera todo mês. Quem gasta menos em Lazer num mês não "ganha" para o seguinte, e gastos sazonais (presentes, IPVA) estouram o teto do mês em que caem.
 - **Como funcionaria (UX):**
@@ -191,6 +191,19 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
 - **E2E:** `.maestro/captura-notificacao.yaml` (aviso falso pelo `adb`, sai da fila sem virar lançamento).
 
 - **Open Finance fica fora:** o item 29 (Meu Pluggy) foi descartado em 2026-12-15.
+
+## 31. Despesas anuais provisionadas (substitui o #25) — 🚧 branch `feat/despesas-anuais`
+
+- **Problema:** IPVA, IPTU e seguro caem de uma vez e estouram o mês. O certo é separar um pouco todo mês.
+- **Como funciona:**
+  - Numa fixa com intervalo de 6 meses ou mais (anual ou personalizada), o editor de Fixas ganha "Guardar um pouco por mês". Ligar cria uma caixinha com o nome da fixa, sem meta, vinculada a ela (`savings_goals.provision_fixed_id`, v21).
+  - **Parcela do mês** = (valor da fixa − saldo da caixinha no início do mês) ÷ meses até o vencimento, contando o mês atual. Fica em centavos, arredondada para cima, e nunca é negativa.
+    - O alvo é o próximo vencimento ainda não lançado. Depois de lançado, passa para o seguinte.
+  - **Reaproveita o aporte programado (#24):** a caixinha usa o `autoDay` (padrão 5), e o valor do mês é o calculado. Com isso vêm o aviso "Hora de guardar", o Guardar preenchido e a linha "Este mês".
+  - O card da caixinha no Planejar mostra uma barra e "Faltam R$ X para a conta de fevereiro" ou "Conta de fevereiro garantida". A edição da caixinha esconde meta, prazo e valor do mês (vêm da fixa) e deixa só o dia do lembrete.
+  - Ao lançar a fixa (`FixedLaunchSheet`), se a caixinha tiver saldo, o app pergunta "Pagar com a caixinha?" e abre o Resgatar preenchido com o valor lançado, limitado ao saldo (`pickProvisionWithdrawal`). Nunca move sozinho.
+  - Desligar mantém a caixinha e o dinheiro, e só tira o vínculo e o aporte.
+- **Código:** `src/domain/savings/annualProvision.ts` (puro, com TDD), migration v21, `schema.ts` e `backupRestore.ts`. Caixinhas não vão no sync do casal.
 
 ## 30. Leitura de cupom fiscal real (OCR on-device) — 📋 Backlog (junta-se ao #26: ver "Comprovante → lançamento")
 

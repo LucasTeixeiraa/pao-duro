@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
@@ -19,7 +19,11 @@ export const FixedExpenseFields: React.FC<FixedExpenseFieldsProps> = ({ form, on
     <View style={styles.headerRow}>
       <View style={styles.headerTexts}>
         <Text style={styles.title}>Despesa fixa</Text>
-        <Text style={styles.hint}>Cadastra a recorrência e já lança a deste mês.</Text>
+        <Text style={styles.hint}>
+          {form.fixedLaunchNow
+            ? 'Cadastra a recorrência e já lança a cobrança da data escolhida.'
+            : 'Só cadastra. A primeira cobrança fica no mês da data escolhida.'}
+        </Text>
       </View>
       <Button label="Gerenciar" variant="ghost" size="sm" icon="list-outline" onPress={onManage} />
     </View>
@@ -72,6 +76,17 @@ export const FixedExpenseFields: React.FC<FixedExpenseFieldsProps> = ({ form, on
           />
         ))}
       </View>
+    </View>
+
+    <View style={styles.dueRow}>
+      <Text style={styles.label}>Lançar a cobrança agora</Text>
+      <Switch
+        value={form.fixedLaunchNow}
+        onValueChange={form.setFixedLaunchNow}
+        trackColor={{ false: colors.border, true: colors.primaryDark }}
+        thumbColor={form.fixedLaunchNow ? colors.primaryLight : colors.textMuted}
+        accessibilityLabel="Lançar a cobrança agora"
+      />
     </View>
   </Card>
 );

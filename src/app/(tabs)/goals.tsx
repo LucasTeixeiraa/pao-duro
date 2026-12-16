@@ -20,11 +20,12 @@ import {
 } from '../../components/ui';
 import { errorMessage } from '../../components/wallet/sheetStyles';
 import { TransferPreset, TransferSheet } from '../../components/wallet/TransferSheet';
-import { clearDepositRequest, useDepositRequest } from '../../hooks/depositRequestStore';
+import { clearVaultRequest, useVaultRequest } from '../../hooks/depositRequestStore';
 import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
 import { OpenInstallmentsCard } from '../../components/plan/OpenInstallmentsCard';
 import { VaultCard } from '../../components/wallet/WalletCards';
 import { useFinancial } from '../../context/FinancialContext';
+import { getProvisionPlan, ProvisionPlan } from '../../domain/savings/annualProvision';
 import { getContributionStatus } from '../../domain/savings/scheduledContribution';
 import { useSheet } from '../../hooks/useSheet';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
@@ -48,6 +49,7 @@ export default function PlanScreen() {
     isLoading,
     accounts,
     savingsGoals,
+    fixedExpenses,
     transactions,
     deleteSavingsGoal,
     categoryBudgets,
@@ -82,6 +84,17 @@ export default function PlanScreen() {
   // Sem pareamento a seção "A Dois" não existe
   const activeTab: PlanTab = isSharedAccountActive ? tab : 'plan';
 
+  // Caixinhas de despesa anual: quanto falta para a próxima cobrança
+  const provisions = useMemo(() => {
+    const today = getTodayDateString();
+    const plans = new Map<string, ProvisionPlan>();
+    for (const g of savingsGoals) {
+      const fixed = g.provisionFixedId ? fixedExpenses.find((f) => f.id === g.provisionFixedId) : undefined;
+      const plan = fixed ? getProvisionPlan(fixed, g, transactions, today) : null;
+      if (plan) plans.set(g.id, plan);
+    }
+    return plans;
+  }, [savingsGoals, fixedExpenses, transactions]);
   const contributions = useMemo(() => {
     const today = getTodayDateString();
     return new Map(savingsGoals.map((g) => [g.id, getContributionStatus(g, transactions, today)]));
@@ -93,13 +106,15 @@ export default function PlanScreen() {
     },
     [contributions, transferSheet]
   );
-  // Aviso de aporte ou pergunta do salário: abre o Guardar uma vez e limpa o pedido
-  const depositRequest = useDepositRequest();
+  // Aviso de aporte, pergunta do salário ou dica de resgate: abre a folha uma vez e limpa o pedido
+  const vaultRequest = useVaultRequest();
   useEffect(() => {
-    if (isLoading || !depositRequest) return;
-    clearDepositRequest();
-    if (savingsGoals.some((g) => g.id === depositRequest)) openDeposit(depositRequest);
-  }, [isLoading, depositRequest, savingsGoals, openDeposit]);
+    if (isLoading || !vaultRequest) return;
+    clearVaultRequest();
+    if (!savingsGoals.some((g) => g.id === vaultRequest.goalId)) return;
+    if (vaultRequest.kind === 'deposit') openDeposit(vaultRequest.goalId);
+    else transferSheet.open({ kind: 'vault_to_bank', vaultId: vaultRequest.goalId, cents: vaultRequest.cents });
+  }, [isLoading, vaultRequest, savingsGoals, openDeposit, transferSheet]);
 
   const goalsSummary = useMemo(() => {
     const saved = savingsGoals.reduce((sum, g) => sum + toCents(g.currentAmount), 0);
@@ -203,6 +218,7 @@ export default function PlanScreen() {
                     accountName={accountName(goal.accountId)}
                     isPrivacyMode={isPrivacyMode}
                     contribution={contributions.get(goal.id) ?? undefined}
+                    provision={provisions.get(goal.id)}
                     onDeposit={() => openDeposit(goal.id)}
                     onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: goal.id })}
                     onEdit={() => vaultSheet.open(goal)}

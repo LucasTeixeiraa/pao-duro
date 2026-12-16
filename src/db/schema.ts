@@ -161,7 +161,9 @@ export const TABLES_SQL = `
       -- v20: aporte programado (valor fixo por mês, dia e conta de origem)
       auto_amount REAL,
       auto_day INTEGER,
-      auto_account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL
+      auto_account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+      -- v21: fixa anual que esta caixinha provisiona
+      provision_fixed_id TEXT REFERENCES fixed_expenses(id) ON DELETE SET NULL
     );
 
     -- Lançamentos: receitas, despesas e transferências internas

@@ -17,6 +17,7 @@ import { useDatabase } from '../db/DatabaseContext';
 import type { SubcategoryRename } from '../db/repositories/CategoryRepository';
 import { resetDatabaseToDefaults } from '../db/reset';
 import { projectEndBalanceForSplitView } from '../domain/projection';
+import { resolveProvisionedGoals } from '../domain/savings/annualProvision';
 import { SharedExpenseRepository } from '../db/repositories/SharedExpenseRepository';
 import type { SplitRuleInput } from '../db/repositories/SplitRuleRepository';
 import type {
@@ -943,6 +944,20 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
   // Fora do memo: com o app aberto de um dia para o outro, o "hoje" do calendário
   // ficaria preso no dia em que o memo foi calculado
   const calendarTodayStr = getTodayDateString();
+
+  // Caixinhas que provisionam uma fixa anual recebem a parcela do mês como
+  // aporte programado: aviso, Guardar preenchido e card funcionam sem mudança
+  const savingsGoals = useMemo(
+    () =>
+      resolveProvisionedGoals(
+        accountsDomain.savingsGoals,
+        categoriesDomain.fixedExpenses,
+        transactionsDomain.transactions,
+        calendarTodayStr
+      ),
+    [accountsDomain.savingsGoals, categoriesDomain.fixedExpenses, transactionsDomain.transactions, calendarTodayStr]
+  );
+
   const cashFlowDays = useMemo<CashFlowCalendarDay[]>(() => {
     const parts = selectedMonth.split('-');
     const year = parseInt(parts[0], 10);
@@ -1140,7 +1155,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       adjustAccountBalance: accountsDomain.adjustAccountBalance,
       transferBetweenAccounts: accountsDomain.transferBetweenAccounts,
 
-      savingsGoals: accountsDomain.savingsGoals,
+      savingsGoals,
       addSavingsGoal: accountsDomain.addSavingsGoal,
       updateSavingsGoal: accountsDomain.updateSavingsGoal,
       deleteSavingsGoal: accountsDomain.deleteSavingsGoal,
@@ -1260,7 +1275,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       accountsDomain.deleteAccount,
       accountsDomain.adjustAccountBalance,
       accountsDomain.transferBetweenAccounts,
-      accountsDomain.savingsGoals,
+      savingsGoals,
       accountsDomain.addSavingsGoal,
       accountsDomain.updateSavingsGoal,
       accountsDomain.deleteSavingsGoal,
