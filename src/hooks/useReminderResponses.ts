@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
+import { requestDeposit } from './depositRequestStore';
 import { requestFixedLaunch } from './fixedLaunchStore';
 
 /**
@@ -28,7 +29,8 @@ export function useReminderResponses(): void {
     } else if (data.type === 'due_date_reminder') {
       router.navigate('/cards');
     } else if (data.type === 'contribution_reminder' && typeof data.goalId === 'string') {
-      router.navigate({ pathname: '/goals', params: { deposit: data.goalId, at: String(Date.now()) } });
+      requestDeposit(data.goalId);
+      router.navigate('/goals');
     } else if (data.type === 'budget_alert') {
       router.navigate('/goals');
     } else {

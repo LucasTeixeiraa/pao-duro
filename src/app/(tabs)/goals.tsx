@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -20,6 +20,7 @@ import {
 } from '../../components/ui';
 import { errorMessage } from '../../components/wallet/sheetStyles';
 import { TransferPreset, TransferSheet } from '../../components/wallet/TransferSheet';
+import { clearDepositRequest, useDepositRequest } from '../../hooks/depositRequestStore';
 import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
 import { OpenInstallmentsCard } from '../../components/plan/OpenInstallmentsCard';
 import { VaultCard } from '../../components/wallet/WalletCards';
@@ -59,8 +60,7 @@ export default function PlanScreen() {
   } = useFinancial();
   const tabBarClearance = useTabBarClearance();
   // Ex.: card do casal no Início → /goals?tab=couple&view=settlement&at=<agora>
-  // Aviso de aporte programado → /goals?deposit=<caixinha>&at=<agora>
-  const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string; deposit?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string }>();
 
   const [tab, setTab] = useState<PlanTab>(params.tab === 'couple' ? 'couple' : 'plan');
   const [seenAt, setSeenAt] = useState(params.at);
@@ -93,13 +93,13 @@ export default function PlanScreen() {
     },
     [contributions, transferSheet]
   );
-  // Cada pedido (at) abre a folha uma vez só
-  const handledDepositAt = useRef<string | undefined>(undefined);
+  // Aviso de aporte ou pergunta do salário: abre o Guardar uma vez e limpa o pedido
+  const depositRequest = useDepositRequest();
   useEffect(() => {
-    if (isLoading || !params.deposit || params.at === handledDepositAt.current) return;
-    handledDepositAt.current = params.at;
-    if (savingsGoals.some((g) => g.id === params.deposit)) openDeposit(params.deposit);
-  }, [isLoading, params.deposit, params.at, savingsGoals, openDeposit]);
+    if (isLoading || !depositRequest) return;
+    clearDepositRequest();
+    if (savingsGoals.some((g) => g.id === depositRequest)) openDeposit(depositRequest);
+  }, [isLoading, depositRequest, savingsGoals, openDeposit]);
 
   const goalsSummary = useMemo(() => {
     const saved = savingsGoals.reduce((sum, g) => sum + toCents(g.currentAmount), 0);

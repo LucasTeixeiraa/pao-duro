@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
+import { requestDeposit } from './depositRequestStore';
 import { suggestContributionsAfterIncome } from '../domain/savings/scheduledContribution';
 import { SavingsGoal, Transaction } from '../types';
 
@@ -17,7 +18,8 @@ export function promptContributionAfterSalary(
   if (suggestions.length === 0) return;
   const [first] = suggestions;
   const open = (goalId: string) =>
-    router.navigate({ pathname: '/goals', params: { deposit: goalId, at: String(Date.now()) } });
+    requestDeposit(goalId);
+    router.navigate('/goals');
   const names = suggestions.map((s) => s.goal.name).join(', ');
   Alert.alert(
     'Salário na conta 🐷',

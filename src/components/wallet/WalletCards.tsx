@@ -213,7 +213,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                 {contribution.isDue ? ' · já pode guardar' : ` · dia ${Number(contribution.dueDate.slice(8, 10))}`}
               </>
             ) : (
-              'Guardado o valor do mês'
+              'Valor do mês já guardado'
             )}
           </Text>
         </View>

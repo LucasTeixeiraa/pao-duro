@@ -149,3 +149,14 @@ describe('sugestão ao lançar o salário', () => {
     expect(suggestContributionsAfterIncome(salary({ categoryId: 'cat-r', categoryName: 'Reembolsos' }), [goal()], [])).toEqual([]);
   });
 });
+
+describe('caixinha sem meta marcada como concluída (dado legado)', () => {
+  it('continua com aporte: sem alvo não existe "concluída"', () => {
+    const status = getContributionStatus(
+      goal({ targetAmount: 0, currentAmount: 0, isCompleted: true, autoAmount: 150, autoDay: 17 }),
+      [],
+      '2026-12-16'
+    );
+    expect(status?.planned).toBe(150);
+  });
+});

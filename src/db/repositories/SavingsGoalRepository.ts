@@ -23,6 +23,11 @@ const formatDateOnly = (d?: string): string | null => {
   return d.split('T')[0];
 };
 
+/** Caixinha sem meta (alvo 0) nunca fica "concluída". */
+function isGoalReached(current: number, target: number): boolean {
+  return target > 0 && current >= target;
+}
+
 export const SavingsGoalRepository = {
   async getAll(db: SQLiteDatabase): Promise<SavingsGoal[]> {
     const rows = await db.getAllAsync<SavingsGoalRow>(
@@ -84,8 +89,7 @@ export const SavingsGoalRepository = {
       goal.id || `goal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const createdAt = goal.createdAt ?? Date.now();
     const currentAmount = goal.currentAmount ?? 0;
-    const isCompleted =
-      goal.isCompleted ?? currentAmount >= goal.targetAmount;
+    const isCompleted = goal.isCompleted ?? isGoalReached(currentAmount, goal.targetAmount);
 
     const newGoal: SavingsGoal = {
       id,
@@ -132,8 +136,8 @@ export const SavingsGoalRepository = {
   },
 
   async update(db: SQLiteDatabase, goal: SavingsGoal): Promise<void> {
-    const isCompleted =
-      goal.isCompleted || goal.currentAmount >= goal.targetAmount;
+    // Recalcula sempre: subir a meta reabre a caixinha
+    const isCompleted = isGoalReached(goal.currentAmount, goal.targetAmount);
 
     await db.runAsync(
       `UPDATE savings_goals
@@ -213,7 +217,7 @@ export const SavingsGoalRepository = {
       if (!row) return;
 
       const newCurrent = Math.round((row.current_amount + amount) * 100) / 100;
-      const isCompleted = newCurrent >= row.target_amount ? 1 : 0;
+      const isCompleted = isGoalReached(newCurrent, row.target_amount) ? 1 : 0;
 
       await db.runAsync(
         'UPDATE savings_goals SET current_amount = ?, is_completed = ? WHERE id = ?',

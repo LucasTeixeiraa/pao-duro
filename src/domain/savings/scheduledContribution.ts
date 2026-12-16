@@ -35,7 +35,7 @@ export interface ContributionReminder {
 }
 
 const hasSchedule = (g: SavingsGoal): boolean =>
-  !g.isCompleted && (g.autoAmount ?? 0) > 0 && (g.autoDay ?? 0) >= 1;
+  !(g.isCompleted && g.targetAmount > 0) && (g.autoAmount ?? 0) > 0 && (g.autoDay ?? 0) >= 1;
 
 /** Dia do aporte no mês `monthKey` ('YYYY-MM'); dia 31 em fevereiro vira o último dia. */
 export function contributionDueDate(day: number, monthKey: string): string {
