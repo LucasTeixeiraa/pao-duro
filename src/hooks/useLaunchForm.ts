@@ -345,6 +345,8 @@ export function useLaunchForm() {
   const [customIntervalMonths, setCustomIntervalMonths] = useState<number | undefined>(undefined);
   const [durationMode, setDurationMode] = useState<DurationMode>('indeterminada');
   const [durationMonths, setDurationMonths] = useState(6);
+  // Fixa nova: lançar já a cobrança da data escolhida ou só cadastrar (IPVA que vence em fevereiro)
+  const [fixedLaunchNow, setFixedLaunchNow] = useState(true);
 
   // ─── Salvar ─────────────────────────────────────────────────────────────────
   const resetAfterSave = useCallback(() => {
@@ -419,6 +421,10 @@ export function useLaunchForm() {
           active: true,
         });
         fixedExpenseId = created.id;
+        if (!fixedLaunchNow) {
+          resetAfterSave();
+          return `Despesa fixa de ${amountLabel} cadastrada`;
+        }
       }
 
       const shared = canSplit && split.isShared;
@@ -473,7 +479,7 @@ export function useLaunchForm() {
   }, [
     cents, isPrivacyMode, isTransfer, isFixed, isIncome, transferAccount, transferKind, transferDestAccount,
     transferVault, transferBetweenAccounts, saveDateTime, title, activeCategory, activeSubcategory,
-    addFixedExpense, deleteFixedExpense, activePaymentMethod, recurrence, customIntervalMonths, dueDay, durationMode, durationMonths,
+    addFixedExpense, deleteFixedExpense, activePaymentMethod, recurrence, customIntervalMonths, dueDay, durationMode, durationMonths, fixedLaunchNow,
     canSplit, split, classification, isCreditPurchase, activeCard, activeAccount,
     effectiveMyPct, effectivePartnerPct, selectedTags, receiptUri, canInstallment,
     installmentsCount, addInstallmentTransactions, addTransaction, resetAfterSave, savingsGoals, transactions,
@@ -482,7 +488,8 @@ export function useLaunchForm() {
   // Saldo da conta de origem depois deste lançamento, quando ele fica negativo (aviso no Lançar).
   // Receita, compra no crédito e resgate de caixinha não tiram dinheiro de conta.
   const overdraft = useMemo((): { accountName: string; balanceAfterCents: number } | null => {
-    if (cents <= 0) return null;
+    // Fixa só cadastrada: nada sai da conta agora
+    if (cents <= 0 || (isFixed && !fixedLaunchNow)) return null;
     const source = isTransfer
       ? transferKind === 'vault_to_bank'
         ? null
@@ -493,7 +500,7 @@ export function useLaunchForm() {
     if (!source) return null;
     const balanceAfterCents = toCents(source.balance) - cents;
     return balanceAfterCents < 0 ? { accountName: source.name, balanceAfterCents } : null;
-  }, [cents, isTransfer, transferKind, transferAccount, isIncome, isCreditPurchase, activeAccount]);
+  }, [cents, isFixed, fixedLaunchNow, isTransfer, transferKind, transferAccount, isIncome, isCreditPurchase, activeAccount]);
 
   return {
     // básico
@@ -520,6 +527,7 @@ export function useLaunchForm() {
     // despesa fixa
     dueDayInput, setDueDayInput, recurrence, setRecurrence, customIntervalMonths, setCustomIntervalMonths,
     durationMode, setDurationMode, durationMonths, setDurationMonths,
+    fixedLaunchNow, setFixedLaunchNow,
     // salvar
     isSaving, save,
   };
