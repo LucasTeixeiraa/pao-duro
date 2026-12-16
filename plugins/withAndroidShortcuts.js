@@ -1,6 +1,6 @@
 /**
  * Atalhos do ícone do app no Android (segurar o ícone): abrem o Lançar já no tipo
- * pedido, com o teclado do valor aberto. São atalhos estáticos do Android
+ * pedido, com o teclado do valor aberto, ou já ouvindo o ditado. São atalhos estáticos do Android
  * (res/xml/shortcuts.xml) que abrem um deep link do Expo Router; não há módulo nativo.
  */
 const {
@@ -16,6 +16,8 @@ const SHORTCUTS = [
   { id: 'nova_despesa', label: 'Nova despesa', classification: 'despesa_variavel' },
   { id: 'nova_receita', label: 'Nova receita', classification: 'receita' },
   { id: 'transferir', label: 'Transferir', classification: 'transferencia_interna' },
+  // Ditado: o Lançar começa a ouvir (sem abrir o teclado do valor)
+  { id: 'lancar_voz', label: 'Lançar por voz', query: 'voice=1' },
 ];
 
 const stringName = (id) => `shortcut_${id}`;
@@ -32,7 +34,7 @@ function shortcutsXml(packageName, scheme) {
       android:action="android.intent.action.VIEW"
       android:targetPackage="${packageName}"
       android:targetClass="${packageName}.MainActivity"
-      android:data="${scheme}:///?initialClassification=${s.classification}&amp;focus=1" />
+      android:data="${scheme}:///?${s.query ?? `initialClassification=${s.classification}&amp;focus=1`}" />
   </shortcut>`
   ).join('\n');
   return `<?xml version="1.0" encoding="utf-8"?>

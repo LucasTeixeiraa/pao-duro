@@ -23,13 +23,16 @@ const SETTLE_MS = 120;
  * - `keyboardInsetAnim`: o mesmo valor animado; use como paddingBottom de um
  *   Animated.View. Ao fechar o teclado ele desce aos poucos, então o ScrollView
  *   (mesmo rolado até o fim) acompanha suavemente em vez de pular.
- * - Ao abrir o teclado ou focar outro campo, rola o ScrollView até o campo focado.
+ * - Ao abrir o teclado ou focar outro campo, rola o ScrollView até o campo focado
+ *   (ou até o início, se o foco for do campo do topo: `scrollToTop`).
  */
 export function useKeyboardAwareForm() {
   const containerRef = useRef<HostInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const offsetRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Campo do topo do formulário (ex.: o valor) que está com o foco, se houver */
+  const topInputRef = useRef<HostInstance | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const [insetAnim] = useState(() => new Animated.Value(0));
@@ -60,8 +63,27 @@ export function useKeyboardAwareForm() {
   /** Rola até o campo focado depois que o layout assentar. Use no onFocus dos campos. */
   const scrollToFocused = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(scrollToFocusedNow, SETTLE_MS);
+    timerRef.current = setTimeout(() => {
+      // O campo do topo ainda tem o foco: mantém o início à vista. Medir aqui
+      // erraria, porque o cabeçalho encolhe quando o teclado abre.
+      const input = TextInput.State.currentlyFocusedInput();
+      if (input && input === topInputRef.current) {
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+      } else {
+        scrollToFocusedNow();
+      }
+    }, SETTLE_MS);
   }, [scrollToFocusedNow]);
+
+  /**
+   * Use no onFocus do primeiro campo (o valor): rola até o início do formulário
+   * e o mantém lá quando o teclado abrir.
+   */
+  const scrollToTop = useCallback(() => {
+    topInputRef.current = TextInput.State.currentlyFocusedInput() ?? null;
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    scrollToFocused();
+  }, [scrollToFocused]);
 
   useEffect(() => {
     const onShow = (e: KeyboardEvent) => {
@@ -104,5 +126,6 @@ export function useKeyboardAwareForm() {
     keyboardInset,
     keyboardInsetAnim: insetAnim,
     scrollToFocused,
+    scrollToTop,
   };
 }

@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
@@ -25,11 +25,27 @@ const FAVORITES_WINDOW_DAYS = 90;
  */
 export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> = ({ form, compact = false }) => {
   const { db } = useDatabase();
-  const { allCategories, paymentMethods, isPrivacyMode, transactionsVersion } = useFinancial();
+  const { allCategories, paymentMethods, isPrivacyMode, transactionsVersion, isLoading } = useFinancial();
   const [last, setLast] = useState<Transaction | null>(null);
   const [frequent, setFrequent] = useState<Transaction[]>([]);
   const camera = useReceiptCamera();
   const voice = useVoiceLaunch(form);
+
+  // Atalho "Lançar por voz" do ícone (?voice=1): começa o ditado uma vez e limpa o
+  // parâmetro, para que o próximo toque no atalho dispare de novo
+  const { voice: voiceParam } = useLocalSearchParams<{ voice?: string }>();
+  const voiceStarted = useRef(false);
+  const { available: voiceAvailable, speak } = voice;
+  useEffect(() => {
+    if (voiceParam !== '1') {
+      voiceStarted.current = false;
+      return;
+    }
+    if (isLoading || !voiceAvailable || voiceStarted.current) return;
+    voiceStarted.current = true;
+    router.setParams({ voice: undefined });
+    void speak();
+  }, [voiceParam, isLoading, voiceAvailable, speak]);
 
   const load = useCallback(() => {
     if (!db) return;
