@@ -91,6 +91,18 @@ export const formatMonthShortBR = (monthKey: string): string => {
   return month ? `${month}/${monthKey.slice(0, 4)}` : monthKey;
 };
 
+const MONTH_LONG_BR = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+/** "2027-02" → "fevereiro"; com `withYear`, "fevereiro de 2027" */
+export const formatMonthLongBR = (monthKey: string, withYear = false): string => {
+  const month = MONTH_LONG_BR[Number(monthKey.slice(5, 7)) - 1];
+  if (!month) return monthKey;
+  return withYear ? `${month} de ${monthKey.slice(0, 4)}` : month;
+};
+
 export const formatMonthYearBR = (monthKey: string): string => {
   // monthKey no formato "YYYY-MM"
   const [year, month] = monthKey.split('-');

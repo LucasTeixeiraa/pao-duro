@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { buildFixedOccurrence, fixedLaunchDate, resolveFixedFunding } from '../../domain/reminders/fixedLaunch';
 import { closeFixedLaunch, FixedLaunchRequest, requestFixedLaunch, useFixedLaunchRequest } from '../../hooks/fixedLaunchStore';
+import { promptWithdrawAfterFixedLaunch } from '../../hooks/provisionPrompt';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -21,7 +22,7 @@ interface FixedLaunchFormProps {
 
 /** Conteúdo da folha: tudo vem da fixa; só o valor pode mudar (conta de luz varia). */
 const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense: fe }) => {
-  const { allCategories, paymentMethods, accounts, creditCards, transactions, addTransaction, isPrivacyMode } =
+  const { allCategories, paymentMethods, accounts, creditCards, transactions, savingsGoals, addTransaction, isPrivacyMode } =
     useFinancial();
   const [cents, setCents] = useState(toCents(fe.amount));
   const [saving, setSaving] = useState(false);
@@ -59,6 +60,8 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
       );
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       closeFixedLaunch();
+      // Fixa anual provisionada: oferece pagar com o que a caixinha juntou
+      promptWithdrawAfterFixedLaunch(fe.id, cents, savingsGoals);
     } catch (err) {
       Alert.alert(
         'Não foi possível lançar',

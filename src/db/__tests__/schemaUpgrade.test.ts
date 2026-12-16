@@ -463,3 +463,63 @@ describe('v20: aporte programado nas caixinhas', () => {
     expect(pick(old)).toEqual({ auto_amount: null, auto_day: null, auto_account_id: null });
   });
 });
+
+describe('v21: caixinha que provisiona uma despesa anual', () => {
+  const columnsOf = (db: TestDatabase, table: string) =>
+    (db.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  const FIXED_SQL = `
+    INSERT INTO fixed_expenses (id, title, amount, category_id, category_name, category_icon, category_color,
+      recurrence, due_day, duration_mode, start_date, active, created_at)
+      VALUES ('fx-a', 'IPVA', 1200, 'cat-a', 'Transporte', 'car', '#123456', 'anual', 10, 'indeterminada', '2026-02', 1, 1);
+  `;
+  const GOAL_SQL = `
+    INSERT INTO savings_goals (id, name, target_amount, current_amount, color, icon, created_at, auto_day, provision_fixed_id)
+      VALUES ('goal-a', 'IPVA', 0, 400, '#123456', 'car', 1, 5, 'fx-a');
+  `;
+  const pick = (db: TestDatabase) =>
+    db.raw.prepare("SELECT provision_fixed_id FROM savings_goals WHERE id = 'goal-a'").get();
+
+  it('v17 sobe para a v21 com a coluna da provisão, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(21);
+    expect(columnsOf(db, 'savings_goals')).toContain('provision_fixed_id');
+    expect(snapshotUserData(db)).toEqual(before);
+  });
+
+  it('banco novo já nasce com a coluna e apagar a fixa só desfaz o vínculo', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    expect(columnsOf(db, 'savings_goals')).toContain('provision_fixed_id');
+    db.raw.exec(FIXED_SQL + GOAL_SQL);
+    db.raw.exec("DELETE FROM fixed_expenses WHERE id = 'fx-a'");
+    expect(db.raw.prepare("SELECT current_amount, provision_fixed_id FROM savings_goals WHERE id = 'goal-a'").get())
+      .toEqual({ current_amount: 400, provision_fixed_id: null });
+  });
+
+  it('o backup leva o vínculo e um backup antigo sem ele restaura com null', async () => {
+    const source = createTestDatabase();
+    await bootstrapDatabase(source);
+    source.raw.exec(FIXED_SQL + GOAL_SQL);
+    const backup = JSON.parse(await exportDatabaseToBackupJSON(source)) as BackupPayloadData;
+
+    const target = createTestDatabase();
+    await bootstrapDatabase(target);
+    await target.withTransactionAsync(() => replaceDatabaseDataFromBackup(target, backup));
+    expect(pick(target)).toEqual({ provision_fixed_id: 'fx-a' });
+
+    const oldBackup = {
+      ...backup,
+      savingsGoals: (backup.savingsGoals ?? []).map((g) => {
+        const { provisionFixedId: _p, ...rest } = g;
+        return rest;
+      }),
+    } as BackupPayloadData;
+    const old = createTestDatabase();
+    await bootstrapDatabase(old);
+    await old.withTransactionAsync(() => replaceDatabaseDataFromBackup(old, oldBackup));
+    expect(pick(old)).toEqual({ provision_fixed_id: null });
+  });
+});

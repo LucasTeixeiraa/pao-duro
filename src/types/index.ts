@@ -227,6 +227,8 @@ export interface SavingsGoal {
   autoAmount?: number;
   autoDay?: number;
   autoAccountId?: string;
+  /** Provisão de despesa anual (v21): a fixa que esta caixinha junta dinheiro para pagar */
+  provisionFixedId?: string;
   isCompleted: boolean;
   createdAt: number;
 }

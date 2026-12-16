@@ -14,6 +14,7 @@ interface SavingsGoalRow {
   auto_amount?: number | null;
   auto_day?: number | null;
   auto_account_id?: string | null;
+  provision_fixed_id?: string | null;
   is_completed: number;
   created_at: number;
 }
@@ -22,6 +23,10 @@ const formatDateOnly = (d?: string): string | null => {
   if (!d) return null;
   return d.split('T')[0];
 };
+
+/** Na provisão a parcela é calculada na leitura (annualProvision); nunca vai para o banco. */
+const storedAutoAmount = (goal: Pick<SavingsGoal, 'autoAmount' | 'provisionFixedId'>): number | null =>
+  goal.provisionFixedId ? null : (goal.autoAmount ?? null);
 
 /** Caixinha sem meta (alvo 0) nunca fica "concluída". */
 function isGoalReached(current: number, target: number): boolean {
@@ -47,6 +52,7 @@ export const SavingsGoalRepository = {
       autoAmount: r.auto_amount ?? undefined,
       autoDay: r.auto_day ?? undefined,
       autoAccountId: r.auto_account_id ?? undefined,
+      provisionFixedId: r.provision_fixed_id ?? undefined,
       isCompleted: r.is_completed === 1,
       createdAt: r.created_at,
     }));
@@ -73,6 +79,7 @@ export const SavingsGoalRepository = {
       autoAmount: r.auto_amount ?? undefined,
       autoDay: r.auto_day ?? undefined,
       autoAccountId: r.auto_account_id ?? undefined,
+      provisionFixedId: r.provision_fixed_id ?? undefined,
       isCompleted: r.is_completed === 1,
       createdAt: r.created_at,
     };
@@ -101,9 +108,10 @@ export const SavingsGoalRepository = {
       icon: goal.icon,
       accountId: goal.accountId,
       yieldLabel: goal.yieldLabel,
-      autoAmount: goal.autoAmount,
+      autoAmount: storedAutoAmount(goal) ?? undefined,
       autoDay: goal.autoDay,
       autoAccountId: goal.autoAccountId,
+      provisionFixedId: goal.provisionFixedId,
       isCompleted,
       createdAt,
     };
@@ -112,8 +120,8 @@ export const SavingsGoalRepository = {
       `INSERT INTO savings_goals (
         id, name, target_amount, current_amount, target_date, color, icon,
         is_completed, created_at, account_id, yield_label,
-        auto_amount, auto_day, auto_account_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        auto_amount, auto_day, auto_account_id, provision_fixed_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         newGoal.id,
         newGoal.name,
@@ -129,6 +137,7 @@ export const SavingsGoalRepository = {
         newGoal.autoAmount ?? null,
         newGoal.autoDay ?? null,
         newGoal.autoAccountId ?? null,
+        newGoal.provisionFixedId ?? null,
       ]
     );
 
@@ -143,7 +152,7 @@ export const SavingsGoalRepository = {
       `UPDATE savings_goals
        SET name = ?, target_amount = ?, current_amount = ?, target_date = ?,
            color = ?, icon = ?, is_completed = ?, account_id = ?, yield_label = ?,
-           auto_amount = ?, auto_day = ?, auto_account_id = ?
+           auto_amount = ?, auto_day = ?, auto_account_id = ?, provision_fixed_id = ?
        WHERE id = ?`,
       [
         goal.name,
@@ -155,9 +164,10 @@ export const SavingsGoalRepository = {
         isCompleted ? 1 : 0,
         goal.accountId ?? null,
         goal.yieldLabel ?? null,
-        goal.autoAmount ?? null,
+        storedAutoAmount(goal),
         goal.autoDay ?? null,
         goal.autoAccountId ?? null,
+        goal.provisionFixedId ?? null,
         goal.id,
       ]
     );

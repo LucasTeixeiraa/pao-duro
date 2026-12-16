@@ -4,9 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import type { ProvisionPlan } from '../../domain/savings/annualProvision';
 import type { ContributionStatus } from '../../domain/savings/scheduledContribution';
 import { Account, SavingsGoal } from '../../types';
-import { formatDateOnlyBR, formatPercentage } from '../../utils/formatters';
+import { formatDateOnlyBR, formatMonthLongBR, formatPercentage } from '../../utils/formatters';
 import { Button, Card, CardDivider, IconButton, MoneyText, ProgressBar } from '../ui';
 import { ACCOUNT_TYPE_LABELS, accountTypeIcon } from './AccountFormSheet';
 
@@ -142,6 +143,8 @@ interface VaultCardProps {
   isPrivacyMode: boolean;
   /** Aporte programado do mês, quando ligado */
   contribution?: ContributionStatus;
+  /** Caixinha de despesa anual: quanto falta para a próxima cobrança */
+  provision?: ProvisionPlan;
   onDeposit: () => void;
   onWithdraw: () => void;
   onEdit: () => void;
@@ -153,6 +156,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
   accountName,
   isPrivacyMode,
   contribution,
+  provision,
   onDeposit,
   onWithdraw,
   onEdit,
@@ -183,7 +187,25 @@ export const VaultCard: React.FC<VaultCardProps> = ({
         </View>
         <MoneyText value={vault.currentAmount} privacy={isPrivacyMode} style={styles.amount} />
       </View>
-      {hasTarget ? (
+      {provision ? (
+        <View style={styles.progress}>
+          <ProgressBar
+            progress={provision.target > 0 ? Math.min(100, (provision.saved / provision.target) * 100) : 100}
+            color={provision.isCovered ? colors.income : vault.color}
+            height={6}
+          />
+          <Text style={styles.caption}>
+            {provision.isCovered ? (
+              `Conta de ${formatMonthLongBR(provision.dueDate.slice(0, 7), provision.monthsLeft > 12)} garantida`
+            ) : (
+              <>
+                Faltam <MoneyText value={provision.missing} privacy={isPrivacyMode} /> para a conta de{' '}
+                {formatMonthLongBR(provision.dueDate.slice(0, 7), provision.monthsLeft > 12)}
+              </>
+            )}
+          </Text>
+        </View>
+      ) : hasTarget ? (
         <View style={styles.progress}>
           <ProgressBar progress={pct} color={done ? colors.income : vault.color} height={6} />
           <Text style={styles.caption}>

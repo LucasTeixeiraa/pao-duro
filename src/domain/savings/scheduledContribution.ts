@@ -51,7 +51,7 @@ const nextMonthKey = (monthKey: string): string => {
 };
 
 /** Soma, em centavos, o que entrou na caixinha no mês (só aportes, não resgates). */
-function contributedCents(goalId: string, transactions: Transaction[], monthKey: string): number {
+export function contributedCents(goalId: string, transactions: Transaction[], monthKey: string): number {
   let cents = 0;
   for (const t of transactions) {
     if (t.savingsGoalId !== goalId || t.transferType !== 'bank_to_vault') continue;

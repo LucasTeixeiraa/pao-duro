@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { DetectedFixedSection } from './fixed/DetectedFixedSection';
+import { ProvisionToggle } from './fixed/ProvisionToggle';
 import { useFinancial } from '../context/FinancialContext';
 import { ConcealedMoneyButton, ConfirmActionModal, MoneyText } from './ui';
 import { colors, withAlpha } from '../theme/colors';
@@ -384,6 +385,9 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                           </Text>
                         </View>
                       </View>
+
+                      {/* Fixa anual: juntar aos poucos numa caixinha */}
+                      <ProvisionToggle fixedExpense={fe} />
 
                       {/* Rodapé do Card: Ativar/Pausar, Editar e Excluir */}
                       <View style={styles.cardFooter}>

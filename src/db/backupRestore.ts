@@ -225,6 +225,7 @@ export async function exportDatabaseToBackupJSON(
       auto_amount: number | null;
       auto_day: number | null;
       auto_account_id: string | null;
+      provision_fixed_id: string | null;
       is_completed: number;
       created_at: number;
     }>('SELECT * FROM savings_goals ORDER BY created_at ASC'),
@@ -471,6 +472,7 @@ export async function exportDatabaseToBackupJSON(
       autoAmount: sg.auto_amount ?? undefined,
       autoDay: sg.auto_day ?? undefined,
       autoAccountId: sg.auto_account_id ?? undefined,
+      provisionFixedId: sg.provision_fixed_id ?? undefined,
       isCompleted: sg.is_completed === 1,
       createdAt: sg.created_at,
     })),
@@ -968,6 +970,17 @@ export async function replaceDatabaseDataFromBackup(
     } finally {
       await feStmt.finalizeAsync();
     }
+  }
+
+  // 12b. Vínculo caixinha → fixa provisionada (v21). Vem depois das fixas por
+  // causa da chave estrangeira; vínculo para uma fixa que não veio é ignorado.
+  for (const sg of data.savingsGoals ?? []) {
+    if (!sg.provisionFixedId) continue;
+    await db.runAsync(
+      `UPDATE savings_goals SET provision_fixed_id = ?
+       WHERE id = ? AND EXISTS (SELECT 1 FROM fixed_expenses WHERE id = ?)`,
+      [sg.provisionFixedId, sg.id, sg.provisionFixedId]
+    );
   }
 
   // 13. Inserção: Transações
