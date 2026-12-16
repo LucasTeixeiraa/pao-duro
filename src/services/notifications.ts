@@ -66,7 +66,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
 }
 
 /** Tipos de aviso que `syncScheduledReminders` controla sozinho. */
-const MANAGED_REMINDER_TYPES = ['due_date_reminder', 'fixed_expense_reminder', 'daily_reminder'];
+const MANAGED_REMINDER_TYPES = ['due_date_reminder', 'fixed_expense_reminder', 'contribution_reminder', 'daily_reminder'];
 const DAILY_REMINDER_ID = 'daily-reminder';
 
 interface DesiredNotification {
@@ -82,14 +82,16 @@ function toDesired(r: PlannedReminder): DesiredNotification {
   const data =
     r.kind === 'fixed'
       ? { type: 'fixed_expense_reminder', fixedExpenseId: r.fixedExpenseId, dueDate: r.dueDate, signature }
-      : { type: 'due_date_reminder', cardId: r.cardId, dueDate: r.dueDate, signature };
+      : r.kind === 'contribution'
+        ? { type: 'contribution_reminder', goalId: r.goalId, dueDate: r.dueDate, signature }
+        : { type: 'due_date_reminder', cardId: r.cardId, dueDate: r.dueDate, signature };
   return {
     signature,
     content: {
       title,
       body,
       data,
-      ...(Platform.OS === 'android' && { channelId: r.kind === 'fixed' ? 'reminders' : 'default' }),
+      ...(Platform.OS === 'android' && { channelId: r.kind === 'invoice' ? 'default' : 'reminders' }),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,

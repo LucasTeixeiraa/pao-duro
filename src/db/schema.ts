@@ -157,7 +157,11 @@ export const TABLES_SQL = `
       is_completed INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
       account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
-      yield_label TEXT
+      yield_label TEXT,
+      -- v20: aporte programado (valor fixo por mês, dia e conta de origem)
+      auto_amount REAL,
+      auto_day INTEGER,
+      auto_account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL
     );
 
     -- Lançamentos: receitas, despesas e transferências internas

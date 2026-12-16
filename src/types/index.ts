@@ -223,6 +223,10 @@ export interface SavingsGoal {
   icon: string;
   accountId?: string; // Conta bancária atrelada à caixinha
   yieldLabel?: string; // Ex: "100% do CDI"
+  /** Aporte programado (v20): valor fixo por mês, dia (1–31) e conta de origem */
+  autoAmount?: number;
+  autoDay?: number;
+  autoAccountId?: string;
   isCompleted: boolean;
   createdAt: number;
 }

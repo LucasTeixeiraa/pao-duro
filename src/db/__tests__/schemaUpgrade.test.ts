@@ -411,3 +411,55 @@ describe('v19: external_id dos lançamentos', () => {
     });
   });
 });
+
+describe('v20: aporte programado nas caixinhas', () => {
+  const columnsOf = (db: TestDatabase, table: string) =>
+    (db.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  const AUTO = ['auto_amount', 'auto_day', 'auto_account_id'];
+
+  it('v17 sobe para a v20 com as colunas do aporte, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(20);
+    expect(columnsOf(db, 'savings_goals')).toEqual(expect.arrayContaining(AUTO));
+    expect(snapshotUserData(db)).toEqual(before);
+  });
+
+  it('banco novo já nasce com as colunas', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    expect(columnsOf(db, 'savings_goals')).toEqual(expect.arrayContaining(AUTO));
+  });
+
+  it('o backup leva o aporte e um backup antigo sem ele restaura com null', async () => {
+    const source = createTestDatabase();
+    await bootstrapDatabase(source);
+    source.raw.exec(`
+      INSERT INTO accounts (id, name, type, balance, created_at) VALUES ('acc-a', 'Banco', 'checking', 0, 1);
+      INSERT INTO savings_goals (id, name, target_amount, current_amount, color, icon, created_at, auto_amount, auto_day, auto_account_id)
+        VALUES ('goal-a', 'Viagem', 5000, 0, '#111111', 'airplane', 1, 300, 5, 'acc-a');
+    `);
+    const backup = JSON.parse(await exportDatabaseToBackupJSON(source)) as BackupPayloadData;
+    const pick = (db: TestDatabase) =>
+      db.raw.prepare("SELECT auto_amount, auto_day, auto_account_id FROM savings_goals WHERE id = 'goal-a'").get();
+
+    const target = createTestDatabase();
+    await bootstrapDatabase(target);
+    await target.withTransactionAsync(() => replaceDatabaseDataFromBackup(target, backup));
+    expect(pick(target)).toEqual({ auto_amount: 300, auto_day: 5, auto_account_id: 'acc-a' });
+
+    const oldBackup = {
+      ...backup,
+      savingsGoals: (backup.savingsGoals ?? []).map((g) => {
+        const { autoAmount: _a, autoDay: _d, autoAccountId: _c, ...rest } = g;
+        return rest;
+      }),
+    } as BackupPayloadData;
+    const old = createTestDatabase();
+    await bootstrapDatabase(old);
+    await old.withTransactionAsync(() => replaceDatabaseDataFromBackup(old, oldBackup));
+    expect(pick(old)).toEqual({ auto_amount: null, auto_day: null, auto_account_id: null });
+  });
+});

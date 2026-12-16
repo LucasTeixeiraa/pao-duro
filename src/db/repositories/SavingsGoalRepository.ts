@@ -11,6 +11,9 @@ interface SavingsGoalRow {
   icon: string;
   account_id?: string | null;
   yield_label?: string | null;
+  auto_amount?: number | null;
+  auto_day?: number | null;
+  auto_account_id?: string | null;
   is_completed: number;
   created_at: number;
 }
@@ -19,6 +22,11 @@ const formatDateOnly = (d?: string): string | null => {
   if (!d) return null;
   return d.split('T')[0];
 };
+
+/** Caixinha sem meta (alvo 0) nunca fica "concluída". */
+function isGoalReached(current: number, target: number): boolean {
+  return target > 0 && current >= target;
+}
 
 export const SavingsGoalRepository = {
   async getAll(db: SQLiteDatabase): Promise<SavingsGoal[]> {
@@ -36,6 +44,9 @@ export const SavingsGoalRepository = {
       icon: r.icon,
       accountId: r.account_id ?? undefined,
       yieldLabel: r.yield_label ?? undefined,
+      autoAmount: r.auto_amount ?? undefined,
+      autoDay: r.auto_day ?? undefined,
+      autoAccountId: r.auto_account_id ?? undefined,
       isCompleted: r.is_completed === 1,
       createdAt: r.created_at,
     }));
@@ -59,6 +70,9 @@ export const SavingsGoalRepository = {
       icon: r.icon,
       accountId: r.account_id ?? undefined,
       yieldLabel: r.yield_label ?? undefined,
+      autoAmount: r.auto_amount ?? undefined,
+      autoDay: r.auto_day ?? undefined,
+      autoAccountId: r.auto_account_id ?? undefined,
       isCompleted: r.is_completed === 1,
       createdAt: r.created_at,
     };
@@ -75,8 +89,7 @@ export const SavingsGoalRepository = {
       goal.id || `goal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const createdAt = goal.createdAt ?? Date.now();
     const currentAmount = goal.currentAmount ?? 0;
-    const isCompleted =
-      goal.isCompleted ?? currentAmount >= goal.targetAmount;
+    const isCompleted = goal.isCompleted ?? isGoalReached(currentAmount, goal.targetAmount);
 
     const newGoal: SavingsGoal = {
       id,
@@ -88,6 +101,9 @@ export const SavingsGoalRepository = {
       icon: goal.icon,
       accountId: goal.accountId,
       yieldLabel: goal.yieldLabel,
+      autoAmount: goal.autoAmount,
+      autoDay: goal.autoDay,
+      autoAccountId: goal.autoAccountId,
       isCompleted,
       createdAt,
     };
@@ -95,8 +111,9 @@ export const SavingsGoalRepository = {
     await db.runAsync(
       `INSERT INTO savings_goals (
         id, name, target_amount, current_amount, target_date, color, icon,
-        is_completed, created_at, account_id, yield_label
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        is_completed, created_at, account_id, yield_label,
+        auto_amount, auto_day, auto_account_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         newGoal.id,
         newGoal.name,
@@ -109,6 +126,9 @@ export const SavingsGoalRepository = {
         newGoal.createdAt,
         newGoal.accountId ?? null,
         newGoal.yieldLabel ?? null,
+        newGoal.autoAmount ?? null,
+        newGoal.autoDay ?? null,
+        newGoal.autoAccountId ?? null,
       ]
     );
 
@@ -116,13 +136,14 @@ export const SavingsGoalRepository = {
   },
 
   async update(db: SQLiteDatabase, goal: SavingsGoal): Promise<void> {
-    const isCompleted =
-      goal.isCompleted || goal.currentAmount >= goal.targetAmount;
+    // Recalcula sempre: subir a meta reabre a caixinha
+    const isCompleted = isGoalReached(goal.currentAmount, goal.targetAmount);
 
     await db.runAsync(
       `UPDATE savings_goals
        SET name = ?, target_amount = ?, current_amount = ?, target_date = ?,
-           color = ?, icon = ?, is_completed = ?, account_id = ?, yield_label = ?
+           color = ?, icon = ?, is_completed = ?, account_id = ?, yield_label = ?,
+           auto_amount = ?, auto_day = ?, auto_account_id = ?
        WHERE id = ?`,
       [
         goal.name,
@@ -134,6 +155,9 @@ export const SavingsGoalRepository = {
         isCompleted ? 1 : 0,
         goal.accountId ?? null,
         goal.yieldLabel ?? null,
+        goal.autoAmount ?? null,
+        goal.autoDay ?? null,
+        goal.autoAccountId ?? null,
         goal.id,
       ]
     );
@@ -193,7 +217,7 @@ export const SavingsGoalRepository = {
       if (!row) return;
 
       const newCurrent = Math.round((row.current_amount + amount) * 100) / 100;
-      const isCompleted = newCurrent >= row.target_amount ? 1 : 0;
+      const isCompleted = isGoalReached(newCurrent, row.target_amount) ? 1 : 0;
 
       await db.runAsync(
         'UPDATE savings_goals SET current_amount = ?, is_completed = ? WHERE id = ?',

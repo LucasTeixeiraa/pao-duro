@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
+import { requestDeposit } from './depositRequestStore';
 import { requestFixedLaunch } from './fixedLaunchStore';
 
 /**
  * Toque num aviso: conta fixa abre "Lançar conta fixa" já preenchida; fatura
- * abre a Carteira; alerta de teto abre o Planejar. Vale com o app aberto e quando o toque é o que abre o app.
+ * abre a Carteira; alerta de teto abre o Planejar; aporte programado abre o
+ * Guardar da caixinha já preenchido (só confirma com um toque). Vale com o app aberto e quando o toque é o que abre o app.
  */
 export function useReminderResponses(): void {
   const response = Notifications.useLastNotificationResponse();
@@ -26,6 +28,9 @@ export function useReminderResponses(): void {
       requestFixedLaunch({ fixedExpenseId: data.fixedExpenseId, dueDate: data.dueDate });
     } else if (data.type === 'due_date_reminder') {
       router.navigate('/cards');
+    } else if (data.type === 'contribution_reminder' && typeof data.goalId === 'string') {
+      requestDeposit(data.goalId);
+      router.navigate('/goals');
     } else if (data.type === 'budget_alert') {
       router.navigate('/goals');
     } else {

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import type { ContributionStatus } from '../../domain/savings/scheduledContribution';
 import { Account, SavingsGoal } from '../../types';
 import { formatDateOnlyBR, formatPercentage } from '../../utils/formatters';
 import { Button, Card, CardDivider, IconButton, MoneyText, ProgressBar } from '../ui';
@@ -139,6 +140,8 @@ interface VaultCardProps {
   /** Nome da conta vinculada, se houver */
   accountName?: string;
   isPrivacyMode: boolean;
+  /** Aporte programado do mês, quando ligado */
+  contribution?: ContributionStatus;
   onDeposit: () => void;
   onWithdraw: () => void;
   onEdit: () => void;
@@ -149,6 +152,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
   vault,
   accountName,
   isPrivacyMode,
+  contribution,
   onDeposit,
   onWithdraw,
   onEdit,
@@ -190,6 +194,26 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                 {formatPercentage(pct, 2)} de <MoneyText value={vault.targetAmount} privacy={isPrivacyMode} /> · faltam{' '}
                 <MoneyText value={vault.targetAmount - vault.currentAmount} privacy={isPrivacyMode} />
               </>
+            )}
+          </Text>
+        </View>
+      ) : null}
+      {contribution ? (
+        <View style={styles.contributionRow}>
+          <Ionicons
+            name={contribution.remaining > 0 ? 'repeat' : 'checkmark-circle'}
+            size={layout.iconSm}
+            color={contribution.isDue ? colors.warning : contribution.remaining > 0 ? colors.textSecondary : colors.income}
+          />
+          <Text style={[styles.caption, styles.flex]} numberOfLines={2}>
+            {contribution.remaining > 0 ? (
+              <>
+                Este mês: <MoneyText value={contribution.contributed} privacy={isPrivacyMode} /> de{' '}
+                <MoneyText value={contribution.planned} privacy={isPrivacyMode} />
+                {contribution.isDue ? ' · já pode guardar' : ` · dia ${Number(contribution.dueDate.slice(8, 10))}`}
+              </>
+            ) : (
+              'Valor do mês já guardado'
             )}
           </Text>
         </View>
@@ -259,6 +283,12 @@ const styles = StyleSheet.create({
   amount: {
     ...typography.monetary.body,
     color: colors.textPrimary,
+  },
+  contributionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    marginTop: spacing[4],
   },
   progress: {
     gap: spacing[3],

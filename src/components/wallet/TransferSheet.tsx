@@ -15,6 +15,8 @@ export interface TransferPreset {
   kind?: TransferKind;
   accountId?: string;
   vaultId?: string;
+  /** Valor já preenchido (ex.: o que falta do aporte programado) */
+  cents?: number;
 }
 
 const KINDS = [
@@ -39,11 +41,11 @@ export const TransferSheet: React.FC<TransferSheetProps> = ({ visible, preset, o
   const [kind, setKind] = useState<TransferKind>(preset?.kind ?? 'bank_to_bank');
   const [accountId, setAccountId] = useState<string | undefined>(() => {
     const vault = savingsGoals.find((g) => g.id === preset?.vaultId);
-    return preset?.accountId ?? vault?.accountId ?? activeAccounts[0]?.id;
+    return preset?.accountId ?? vault?.autoAccountId ?? vault?.accountId ?? activeAccounts[0]?.id;
   });
   const [destAccountId, setDestAccountId] = useState<string | undefined>(undefined);
   const [vaultId, setVaultId] = useState<string | undefined>(preset?.vaultId ?? savingsGoals[0]?.id);
-  const [cents, setCents] = useState(0);
+  const [cents, setCents] = useState(preset?.cents ?? 0);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 

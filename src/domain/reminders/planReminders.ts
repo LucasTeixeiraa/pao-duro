@@ -6,6 +6,7 @@ import { CreditCard, FixedExpense, InvoicePayment, Transaction } from '../../typ
 import { getCardInvoiceState } from '../../utils/billing';
 import { addDaysToDateString, getLocalDateISO } from '../../utils/formatters';
 import { getPendingDueDates } from '../../utils/recurrence';
+import type { ContributionReminder } from '../savings/scheduledContribution';
 
 /** Quantos vencimentos futuros de cada fixa ficam agendados de uma vez. */
 export const FIXED_REMINDERS_PER_EXPENSE = 2;
@@ -35,7 +36,7 @@ export interface InvoiceReminder extends ReminderBase {
   cardId: string;
 }
 
-export type PlannedReminder = FixedReminder | InvoiceReminder;
+export type PlannedReminder = FixedReminder | InvoiceReminder | ContributionReminder;
 
 const fireMoment = (date: string, time: { hour: number; minute: number }): Date => {
   const [y, m, d] = date.split('-').map(Number);
@@ -156,6 +157,9 @@ export function describeReminder(r: PlannedReminder): { title: string; body: str
         : `Vence em ${r.dueDate.slice(8, 10)}/${r.dueDate.slice(5, 7)}`;
   if (r.kind === 'fixed') {
     return { title: `📅 ${r.title}`, body: `${when}. Toque para lançar.` };
+  }
+  if (r.kind === 'contribution') {
+    return { title: `🐷 Hora de guardar`, body: `Caixinha ${r.title}: toque para guardar o valor do mês.` };
   }
   return { title: `💳 Fatura do ${r.title}`, body: `${when}. Abra o app para ver o valor.` };
 }

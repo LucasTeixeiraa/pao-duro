@@ -12,6 +12,7 @@ import {
   TransactionClassification,
 } from '../types';
 import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/splitRules';
+import { promptContributionAfterSalary } from './contributionPrompt';
 import { isCreditMethodName as isCreditName } from '../utils/billing';
 import { fromCents, roundTo2Decimals, toCents } from '../utils/currencyMath';
 import { formatCentsToBRL, getTodayDateTimeString, maskValue, monthKeyOfDate } from '../utils/formatters';
@@ -38,6 +39,7 @@ export function useLaunchForm() {
     accounts,
     activeAccounts,
     savingsGoals,
+    transactions,
     creditCards,
     transferBetweenAccounts,
     addTransaction,
@@ -458,6 +460,7 @@ export function useLaunchForm() {
         throw err;
       }
       resetAfterSave();
+      if (isIncome) promptContributionAfterSalary(base, savingsGoals, transactions);
 
       if (installments > 1) return `Compra de ${amountLabel} em ${installments}x registrada`;
       if (isIncome) return `Receita de ${amountLabel} registrada`;
@@ -473,7 +476,7 @@ export function useLaunchForm() {
     addFixedExpense, deleteFixedExpense, activePaymentMethod, recurrence, customIntervalMonths, dueDay, durationMode, durationMonths,
     canSplit, split, classification, isCreditPurchase, activeCard, activeAccount,
     effectiveMyPct, effectivePartnerPct, selectedTags, receiptUri, canInstallment,
-    installmentsCount, addInstallmentTransactions, addTransaction, resetAfterSave,
+    installmentsCount, addInstallmentTransactions, addTransaction, resetAfterSave, savingsGoals, transactions,
   ]);
 
   // Saldo da conta de origem depois deste lançamento, quando ele fica negativo (aviso no Lançar).
