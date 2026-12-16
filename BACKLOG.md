@@ -12,7 +12,7 @@ Itens aprovados para depois dos Lotes 1–3 (ver `PROJECT-STATE.md` › Roteiro 
 - **Saldo:** se o OFX trouxer `LEDGERBAL`, compara com o saldo da conta e oferece "Ajustar saldo" (`ajuste_saldo`, via `adjustAccountBalance`).
 - **Fora deste PR:** perfis de CSV por banco (`import_profiles`) e vínculo manual.
 
-## 18. Detector de assinaturas recorrentes e aumento de preço
+## 18. Detector de assinaturas recorrentes e aumento de preço — ✅ PR #13 (fixas detectadas)
 
 **Objetivo:** encontrar cobranças mensais repetidas no histórico, avisar aumento de preço e sugerir virar despesa fixa.
 
@@ -65,7 +65,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
   - Sem schema novo; só a taxa de referência em `app_settings`.
 - **Dependências / riscos:** a taxa de rendimento é uma estimativa e precisa estar clara na tela para não parecer recomendação financeira. Os ciclos de fechamento perto do dia de corte precisam bater com a fatura real.
 
-## 24. Aporte programado nas caixinhas ("pague-se primeiro")
+## 24. Aporte programado nas caixinhas ("pague-se primeiro") — ✅ PR #18
 
 - **Problema:** as caixinhas só crescem quando o usuário lembra de guardar. A meta mensal existe, mas nada lembra nem automatiza o aporte no dia em que o salário cai.
 - **Como funcionaria (UX):**
@@ -95,7 +95,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
   - As cores de teto e a previsão (`forecast.ts`) passam a usar o teto efetivo.
 - **Dependências / riscos:** mudar o teto no meio do caminho altera o histórico derivado; é preciso guardar o teto vigente por mês ou aceitar recálculo. Também pode confundir quem não ativar; o padrão é desligado.
 
-## 26. Lançar pelo "Compartilhar" (comprovante PIX / texto do banco)
+## 26. Lançar pelo "Compartilhar" (comprovante PIX / texto do banco) — ✅ PR #11
 
 - **Problema:** o momento de anotar o gasto é logo depois do pagamento, mas o usuário está no app do banco. Abrir o Pão Duro e digitar tudo é o atrito que mais faz esquecer lançamentos.
 - **Como funcionaria (UX):**
@@ -192,7 +192,7 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
 
 - **Open Finance fica fora:** o item 29 (Meu Pluggy) foi descartado em 2026-12-15.
 
-## 31. Despesas anuais provisionadas (substitui o #25) — 🚧 branch `feat/despesas-anuais`
+## 31. Despesas anuais provisionadas (substitui o #25) — ✅ PR #19
 
 - **Problema:** IPVA, IPTU e seguro caem de uma vez e estouram o mês. O certo é separar um pouco todo mês.
 - **Como funciona:**
@@ -205,7 +205,7 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
   - Desligar mantém a caixinha e o dinheiro, e só tira o vínculo e o aporte.
 - **Código:** `src/domain/savings/annualProvision.ts` (puro, com TDD), migration v21, `schema.ts` e `backupRestore.ts`. Caixinhas não vão no sync do casal.
 
-## 30. Leitura de cupom fiscal real (OCR on-device) — 📋 Backlog (junta-se ao #26: ver "Comprovante → lançamento")
+## 30. Leitura de cupom fiscal real (OCR on-device) — ✅ PRs #11 e #15 (OCR no aparelho e botão "Fotografar cupom")
 
 - **Contexto:** a tela `scanner.tsx` simulava a leitura: sorteava loja e valor e dizia "Cupom lido com sucesso!". Saiu no PR #6, porque um valor inventado gravado como lançamento é pior que não ter o recurso.
 - **Como funcionaria:** fotografar o cupom ou a nota → OCR no aparelho (Google ML Kit Text Recognition, sem nuvem) → extrair total, data e estabelecimento (CNPJ/nome) → abrir o Lançar preenchido para o usuário conferir e salvar, com a foto anexada como comprovante.
@@ -219,7 +219,9 @@ Decisões tomadas antes de começar o código. Elas valem sobre o texto acima qu
 
 # Roteiro aprovado em 2026-12-15 (v2.2 → v3.0)
 
-O item 29 (Open Finance / Meu Pluggy) foi **descartado**. Ordem dos próximos PRs:
+O item 29 (Open Finance / Meu Pluggy) foi **descartado**. **Situação na v2.2.0:** os itens 1 a 6 abaixo estão feitos (PRs #9 a #20); só as ideias da v3.0 continuam em aberto, com o #23 (simulador de parcelamento).
+
+Ordem em que os PRs entraram:
 
 1. **v2.2, base sólida (PR #9):** regra do resto nas parcelas, `withAlpha`, `<ProgressBar>`, Calendário tocável, dependências sem uso removidas, bloqueio com digital, gerador de dados fictícios para o emulador e fluxo Maestro do alerta de teto.
 2. **Motor único de casamento** (`src/domain/matching/`) e `transactions.external_id`. Hoje há dois motores de deduplicação: o `importHash` da importação e a coalescência da fila de notificações. Toda entrada nova (comprovante, conciliação) passa por ele.
