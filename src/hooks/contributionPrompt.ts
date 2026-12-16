@@ -17,9 +17,10 @@ export function promptContributionAfterSalary(
   const suggestions = suggestContributionsAfterIncome(income as Transaction, goals, transactions);
   if (suggestions.length === 0) return;
   const [first] = suggestions;
-  const open = (goalId: string) =>
+  const open = (goalId: string) => {
     requestDeposit(goalId);
     router.navigate('/goals');
+  };
   const names = suggestions.map((s) => s.goal.name).join(', ');
   Alert.alert(
     'Salário na conta 🐷',
