@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -24,6 +24,7 @@ import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
 import { OpenInstallmentsCard } from '../../components/plan/OpenInstallmentsCard';
 import { VaultCard } from '../../components/wallet/WalletCards';
 import { useFinancial } from '../../context/FinancialContext';
+import { getContributionStatus } from '../../domain/savings/scheduledContribution';
 import { useSheet } from '../../hooks/useSheet';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { colors } from '../../theme/colors';
@@ -31,7 +32,7 @@ import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { Category, SavingsGoal } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
-import { formatCurrency, getCurrentMonthKey, maskValue } from '../../utils/formatters';
+import { formatCurrency, getCurrentMonthKey, getTodayDateString, maskValue } from '../../utils/formatters';
 
 type PlanTab = 'plan' | 'couple';
 
@@ -46,6 +47,7 @@ export default function PlanScreen() {
     isLoading,
     accounts,
     savingsGoals,
+    transactions,
     deleteSavingsGoal,
     categoryBudgets,
     dashboardPeriod,
@@ -57,7 +59,8 @@ export default function PlanScreen() {
   } = useFinancial();
   const tabBarClearance = useTabBarClearance();
   // Ex.: card do casal no Início → /goals?tab=couple&view=settlement&at=<agora>
-  const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string }>();
+  // Aviso de aporte programado → /goals?deposit=<caixinha>&at=<agora>
+  const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string; deposit?: string }>();
 
   const [tab, setTab] = useState<PlanTab>(params.tab === 'couple' ? 'couple' : 'plan');
   const [seenAt, setSeenAt] = useState(params.at);
@@ -78,6 +81,25 @@ export default function PlanScreen() {
   const monthKey = dashboardPeriod.monthKey || getCurrentMonthKey();
   // Sem pareamento a seção "A Dois" não existe
   const activeTab: PlanTab = isSharedAccountActive ? tab : 'plan';
+
+  const contributions = useMemo(() => {
+    const today = getTodayDateString();
+    return new Map(savingsGoals.map((g) => [g.id, getContributionStatus(g, transactions, today)]));
+  }, [savingsGoals, transactions]);
+  const openDeposit = useCallback(
+    (goalId: string) => {
+      const remaining = contributions.get(goalId)?.remaining ?? 0;
+      transferSheet.open({ kind: 'bank_to_vault', vaultId: goalId, cents: remaining > 0 ? toCents(remaining) : undefined });
+    },
+    [contributions, transferSheet]
+  );
+  // Cada pedido (at) abre a folha uma vez só
+  const handledDepositAt = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (isLoading || !params.deposit || params.at === handledDepositAt.current) return;
+    handledDepositAt.current = params.at;
+    if (savingsGoals.some((g) => g.id === params.deposit)) openDeposit(params.deposit);
+  }, [isLoading, params.deposit, params.at, savingsGoals, openDeposit]);
 
   const goalsSummary = useMemo(() => {
     const saved = savingsGoals.reduce((sum, g) => sum + toCents(g.currentAmount), 0);
@@ -180,7 +202,8 @@ export default function PlanScreen() {
                     vault={goal}
                     accountName={accountName(goal.accountId)}
                     isPrivacyMode={isPrivacyMode}
-                    onDeposit={() => transferSheet.open({ kind: 'bank_to_vault', vaultId: goal.id })}
+                    contribution={contributions.get(goal.id) ?? undefined}
+                    onDeposit={() => openDeposit(goal.id)}
                     onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: goal.id })}
                     onEdit={() => vaultSheet.open(goal)}
                     onDelete={() => setGoalToDelete(goal)}

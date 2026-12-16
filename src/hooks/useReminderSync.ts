@@ -4,6 +4,7 @@ import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
 import { planFixedReminders, planInvoiceReminders } from '../domain/reminders/planReminders';
 import { runBudgetAlerts } from '../domain/reminders/runBudgetAlerts';
+import { planContributionReminders } from '../domain/savings/scheduledContribution';
 import { scheduleBudgetAlert, syncScheduledReminders } from '../services/notifications';
 import { getLaunchedFixedDates } from '../utils/recurrence';
 
@@ -28,8 +29,16 @@ let askedPermissionThisSession = false;
  */
 export function useReminderSync(): void {
   const { db } = useDatabase();
-  const { isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, categories } =
-    useFinancial();
+  const {
+    isLoading,
+    fixedExpenses,
+    transactions,
+    creditCards,
+    invoicePayments,
+    notificationPrefs,
+    categories,
+    savingsGoals,
+  } = useFinancial();
   const [tick, setTick] = useState(0);
   // Um replanejamento por vez: o seguinte espera o anterior terminar
   const chain = useRef<Promise<void>>(Promise.resolve());
@@ -64,7 +73,9 @@ export function useReminderSync(): void {
           const invoices = notificationPrefs.dueDateRemindersEnabled
             ? planInvoiceReminders({ cards: creditCards, transactions, payments: invoicePayments, now, daysBefore })
             : [];
-          const reminders = [...fixed, ...invoices];
+          // O aporte é ligado caixinha a caixinha: a própria escolha já é o consentimento
+          const contributions = planContributionReminders(savingsGoals, transactions, now);
+          const reminders = [...fixed, ...invoices, ...contributions];
           // Só pede permissão sozinho quando há conta a avisar (o lembrete diário não basta)
           const ask = reminders.length > 0 && !askedPermissionThisSession;
           if (ask) askedPermissionThisSession = true;
@@ -81,5 +92,5 @@ export function useReminderSync(): void {
       });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [db, isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, categories, tick]);
+  }, [db, isLoading, fixedExpenses, transactions, creditCards, invoicePayments, notificationPrefs, categories, savingsGoals, tick]);
 }

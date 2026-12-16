@@ -34,6 +34,9 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
   );
   const [yieldLabel, setYieldLabel] = useState(vault?.yieldLabel ?? '');
   const [targetDate, setTargetDate] = useState<string | undefined>(vault?.targetDate);
+  // Aporte programado: valor fixo por mês e dia; a conta de origem é a vinculada
+  const [autoCents, setAutoCents] = useState(toCents(vault?.autoAmount ?? 0));
+  const [autoDay, setAutoDay] = useState(vault?.autoDay ? String(vault.autoDay) : '5');
   const [color, setColor] = useState<string>(vault?.color ?? swatches[2]);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,6 +48,11 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
     }
     const target = fromCents(targetCents);
     const saved = fromCents(savedCents);
+    const day = parseInt(autoDay, 10);
+    if (autoCents > 0 && !(day >= 1 && day <= 31)) {
+      Alert.alert('Dia inválido', 'Escolha um dia de 1 a 31 para guardar todo mês.');
+      return;
+    }
     const fields = {
       name: name.trim(),
       targetAmount: target,
@@ -54,6 +62,9 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
       targetDate,
       color,
       isCompleted: target > 0 && saved >= target,
+      autoAmount: autoCents > 0 ? fromCents(autoCents) : undefined,
+      autoDay: autoCents > 0 ? day : undefined,
+      autoAccountId: autoCents > 0 ? accountId : undefined,
     };
     setSaving(true);
     try {
@@ -113,6 +124,23 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
             onChange={setAccountId}
             allowNone
           />
+          <MoneyField
+            label="Guardar todo mês (opcional)"
+            hint="No dia, o app lembra e deixa o Guardar preenchido. Nada sai da conta sem você confirmar."
+            cents={autoCents}
+            onChangeCents={setAutoCents}
+            concealed={concealed}
+          />
+          {autoCents > 0 ? (
+            <TextField
+              label="Dia do mês"
+              hint="Em meses mais curtos, vale o último dia."
+              value={autoDay}
+              onChangeText={(t) => setAutoDay(t.replace(/\D/g, '').slice(0, 2))}
+              keyboardType="number-pad"
+              maxLength={2}
+            />
+          ) : null}
           <TextField
             label="Rendimento (opcional)"
             value={yieldLabel}

@@ -10,6 +10,7 @@ import * as v16 from './v16_legacy_settlement_net';
 import * as v17 from './v17_couple_sync_v4';
 import * as v18 from './v18_notification_inbox';
 import * as v19 from './v19_transaction_external_id';
+import * as v20 from './v20_savings_auto_contribution';
 
 export interface Migration {
   version: number;
@@ -38,6 +39,7 @@ export const migrations: Migration[] = [
   { version: v17.version, up: v17.up },
   { version: v18.version, up: v18.up },
   { version: v19.version, up: v19.up },
+  { version: v20.version, up: v20.up },
 ];
 
 export const getAppliedMigrationVersions = async (

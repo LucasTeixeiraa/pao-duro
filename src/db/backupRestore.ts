@@ -222,6 +222,9 @@ export async function exportDatabaseToBackupJSON(
       icon: string;
       account_id: string | null;
       yield_label: string | null;
+      auto_amount: number | null;
+      auto_day: number | null;
+      auto_account_id: string | null;
       is_completed: number;
       created_at: number;
     }>('SELECT * FROM savings_goals ORDER BY created_at ASC'),
@@ -465,6 +468,9 @@ export async function exportDatabaseToBackupJSON(
       icon: sg.icon,
       accountId: sg.account_id ?? undefined,
       yieldLabel: sg.yield_label ?? undefined,
+      autoAmount: sg.auto_amount ?? undefined,
+      autoDay: sg.auto_day ?? undefined,
+      autoAccountId: sg.auto_account_id ?? undefined,
       isCompleted: sg.is_completed === 1,
       createdAt: sg.created_at,
     })),
@@ -723,8 +729,8 @@ export async function replaceDatabaseDataFromBackup(
   // 6. Inserção: Caixinhas e Metas
   if (Array.isArray(data.savingsGoals) && data.savingsGoals.length > 0) {
     const sgStmt = await db.prepareAsync(
-      `INSERT INTO savings_goals (id, name, target_amount, current_amount, target_date, color, icon, account_id, yield_label, is_completed, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO savings_goals (id, name, target_amount, current_amount, target_date, color, icon, account_id, yield_label, is_completed, created_at, auto_amount, auto_day, auto_account_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const sg of data.savingsGoals) {
@@ -740,6 +746,9 @@ export async function replaceDatabaseDataFromBackup(
           sg.yieldLabel ?? null,
           sg.isCompleted ? 1 : 0,
           sg.createdAt || Date.now(),
+          sg.autoAmount ?? null,
+          sg.autoDay ?? null,
+          sg.autoAccountId ?? null,
         ]);
       }
     } finally {
