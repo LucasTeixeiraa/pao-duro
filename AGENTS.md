@@ -103,6 +103,16 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Divisão do casal | `src/domain/splitRules.ts`, `src/db/coupleLink.ts` |
 | Fechamentos do mês | `src/domain/closures/`, `src/app/month-close.tsx` |
 | Captura de notificações (fila v18) | `src/domain/notifications/`, `NotificationInboxRepository.ts`, `modules/notification-capture/` |
+| Lançamento repetido (motor único de casamento, `external_id`) | `src/domain/matching/findMatches.ts` |
+| Comprovante e cupom (Compartilhar, OCR no aparelho) | `src/domain/receipts/`, `modules/receipt-import/`, `plugins/withReceiptShare.js` |
+| Lançar por voz | `src/domain/voice/`, `modules/voice-input/` |
+| Conciliação de extrato | `src/domain/reconciliation/`, `src/app/import.tsx` |
+| Fluxo de caixa (60 dias) | `src/domain/cashflow/` |
+| Fixas detectadas, parcelas em aberto | `src/domain/commitments/` |
+| Aporte programado e despesas anuais (caixinhas) | `src/domain/savings/` (`scheduledContribution.ts`, `annualProvision.ts`) |
+| Lembretes e avisos agendados | `src/domain/reminders/`, `src/services/notifications.ts` |
+| Atalhos do ícone do app (deep links) | `plugins/withAndroidShortcuts.js`, `src/components/launch/LaunchShortcuts.tsx` |
+| Teclado em formulários longos | `src/hooks/useKeyboardAwareForm.ts` |
 | Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts` |
 | Tokens de design | `src/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`) |
 | Primitivos de UI | `src/components/ui/` (exportados por `index.ts`) |
@@ -123,6 +133,8 @@ As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude
 - **Saldos são desnormalizados** (`accounts.balance`, `savings_goals.current_amount`). Criar ou apagar um lançamento ou transferência ajusta, ou desfaz, o saldo **na mesma transação SQL**.
 - **Cartão de crédito:** uma compra no crédito nunca mexe em saldo de conta; só o pagamento da fatura mexe. O cálculo de ciclo, fatura fechada ou aberta e limite usado fica todo em `billing.ts`.
 - A seção "A Dois" e o seletor de divisão só aparecem quando `isSharedAccountActive`.
+- **Nada é gravado sozinho:** comprovante, cupom, voz, avisos do banco e conciliação só **preenchem** o Lançar ou uma revisão; quem confirma é a pessoa. Toda entrada nova passa por `findMatches` para avisar de lançamento repetido.
+- **Caixinhas:** aporte programado e provisão anual nunca movem dinheiro sozinhos; avisam e abrem o Guardar (ou o Resgatar) preenchido. Na caixinha provisionada (`provision_fixed_id`), o valor do mês é calculado por `getProvisionPlan` e não é gravado. Caixinhas não vão no sync do casal.
 
 ## Invariantes inegociáveis
 

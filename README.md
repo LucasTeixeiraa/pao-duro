@@ -14,13 +14,13 @@ Instalado do zero, o app já traz categorias, contas e formas de pagamento gené
 
 ## Baixar e instalar
 
-O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v2.1.0**.
+O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v2.2.0**.
 
-1. No celular Android, baixe o `paoduro-v2.1.0.apk`.
+1. No celular Android, baixe o `paoduro-v2.2.0.apk`.
 2. Na primeira vez, o Android pede para permitir a instalação "de fontes desconhecidas" para o navegador ou para o gerenciador de arquivos. Permita só para esse app.
 3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados.
 
-Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v2.1.0.apk`.
+Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v2.2.0.apk`.
 
 ---
 
@@ -43,10 +43,27 @@ Uma categoria nunca é apagada, só **inativada**, para o histórico continuar �
 ### Contas, caixinhas e cartões (aba Carteira)
 - **Contas:** conta corrente, poupança, vale-alimentação/refeição, dinheiro físico. Cada uma tem saldo próprio, e cada lançamento ou transferência o atualiza na hora.
 - **Caixinhas:** metas de reserva (viagem, emergência…) presas a uma conta. Guardar ou resgatar dinheiro numa caixinha é uma transferência interna.
+  - **Guardar todo mês:** escolha um valor e um dia. Nesse dia o app avisa, e o toque abre o Guardar já preenchido. Quando cai uma receita de Salário, ele também pergunta se você quer guardar.
+  - **Contas do ano (IPVA, IPTU, seguro…):** numa conta fixa anual ou semestral, ligue **Guardar um pouco por mês**. O app cria uma caixinha para ela e calcula quanto guardar por mês até o vencimento. Na hora de lançar a conta, ele oferece pagar com o dinheiro da caixinha.
+  - Nos dois casos, o dinheiro nunca se move sozinho: você confirma cada Guardar e cada Resgatar.
 - **Cartões de crédito:** uma compra no crédito **não** mexe no saldo de nenhuma conta; ela entra na fatura. Só o **pagamento da fatura** tira dinheiro da conta.
 
 ### Faturas e ciclos
 Cada cartão tem dia de fechamento e de vencimento. O app calcula sozinho em qual fatura cada compra cai, se a fatura está aberta, fechada ou paga e quanto do limite está em uso.
+
+### Lançar rápido
+O Lançar é a tela principal. Além de digitar, dá para:
+- **repetir** o último lançamento ou um favorito (as combinações que você mais usa) com um toque;
+- **falar:** "gastei 45 no supermercado no débito" vira um lançamento preenchido. O reconhecimento é o do próprio Android, de preferência sem internet;
+- **fotografar um cupom** ou **compartilhar um comprovante** (imagem, PDF ou texto do banco) com o Pão Duro. A leitura (OCR) acontece no celular;
+- **segurar o ícone do app** para abrir direto em Nova despesa, Nova receita, Transferir ou Lançar por voz.
+
+Nenhum desses caminhos salva sozinho: o Lançar abre preenchido para você conferir. Se parecer que o lançamento já existe, o app avisa antes.
+
+### Olhar para a frente
+- **Fluxo de caixa:** o Início projeta o saldo dos próximos 60 dias, com contas fixas, faturas e receitas que se repetem, e mostra o seu dia mais apertado.
+- **Fixas detectadas:** um gasto que se repete todo mês com valor parecido aparece como sugestão para **Virar fixa**. Se uma fixa ficar mais cara, o app avisa.
+- **Parcelas em aberto:** o Planejar soma o que ainda falta pagar das compras parceladas, mês a mês.
 
 ### A Dois (divisão do casal)
 Quando duas pessoas pareiam os celulares (QR Code em Ajustes), aparece a seção **A Dois**:
@@ -135,7 +152,7 @@ Antes do primeiro build, troque o que identifica o app original:
 
 Em **Ajustes › Arquivo local (.json) › Restaurar Dados Locais**, escolha um JSON exportado pelo próprio app. A restauração **substitui** todos os dados do aparelho. Backups de versões antigas do app continuam sendo aceitos.
 
-Para importar o extrato de um banco (CSV/OFX), use **Importar extrato**, que mostra uma prévia antes de gravar.
+Para importar o extrato de um banco (CSV/OFX), use **Importar extrato**, que mostra uma prévia antes de gravar. A importação também **concilia**: compara o extrato com o que já está no app, importa só o que falta e, se o saldo não bater, oferece ajustar o saldo da conta.
 
 ---
 
@@ -147,12 +164,14 @@ src/
   components/     componentes por área (home, statement, launch, wallet, plan, couple, settings…) + ui/ (primitivos)
   context/        FinancialContext (useFinancial) e hooks de domínio em domains/
   db/             schema.ts, migrations/, repositories/, backupRestore.ts, __tests__/
-  domain/         regras puras: divisão do casal, fechamentos
+  domain/         regras puras: divisão do casal, fechamentos, casamento de lançamentos, comprovantes, voz,
+                  conciliação, fluxo de caixa, fixas detectadas, caixinhas (aporte e provisão anual)
   hooks/          lógica de tela
   services/       Google Drive, sync E2EE do casal, notificações, relatórios
   theme/          tokens de cor, tipografia e espaçamento
   utils/          dinheiro em centavos, formatação, ciclo de fatura, datas locais
-plugins/          config plugins do Expo (atalhos do Android)
+modules/          Expo Modules locais (Kotlin): captura de notificações, comprovante com OCR, voz
+plugins/          config plugins do Expo (atalhos do ícone, entrada no Compartilhar)
 docs/             auditorias de UX e de performance
 .maestro/         fluxos E2E do Maestro (subflows/ = trechos reaproveitados)
 .claude/skills/   playbooks em Markdown para assistentes de IA
