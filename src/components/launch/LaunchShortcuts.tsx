@@ -31,9 +31,9 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
   const camera = useReceiptCamera();
   const voice = useVoiceLaunch(form);
 
-  // Atalho "Lançar por voz" do ícone (?voice=1): começa o ditado uma vez e limpa o
+  // Atalho "Lançar por voz" do ícone ou do widget (?voice=1): começa o ditado uma vez e limpa o
   // parâmetro, para que o próximo toque no atalho dispare de novo
-  const { voice: voiceParam } = useLocalSearchParams<{ voice?: string }>();
+  const { voice: voiceParam, receipt: receiptParam } = useLocalSearchParams<{ voice?: string; receipt?: string }>();
   const voiceStarted = useRef(false);
   const { available: voiceAvailable, speak } = voice;
   useEffect(() => {
@@ -46,6 +46,20 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
     router.setParams({ voice: undefined });
     void speak();
   }, [voiceParam, isLoading, voiceAvailable, speak]);
+
+  // Widget "Lançar rápido" › Cupom (?receipt=1): abre a câmera, do mesmo jeito
+  const receiptStarted = useRef(false);
+  const { available: cameraAvailable, capture } = camera;
+  useEffect(() => {
+    if (receiptParam !== '1') {
+      receiptStarted.current = false;
+      return;
+    }
+    if (isLoading || !cameraAvailable || receiptStarted.current) return;
+    receiptStarted.current = true;
+    router.setParams({ receipt: undefined });
+    void capture();
+  }, [receiptParam, isLoading, cameraAvailable, capture]);
 
   const load = useCallback(() => {
     if (!db) return;

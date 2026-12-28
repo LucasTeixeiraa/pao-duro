@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useReceiptPrefill } from '../../hooks/useReceiptPrefill';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { HouseExpenseToggle } from '../../components/couple/HouseExpenseToggle';
@@ -101,6 +101,12 @@ export default function LaunchScreen() {
     }
     if (params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)) setDateTime(`${params.date}T12:00`);
   }
+  // Já aplicado: limpa, para o mesmo atalho (ícone, widget) valer de novo no próximo toque
+  useEffect(() => {
+    if (params.initialClassification || params.date) {
+      router.setParams({ initialClassification: undefined, date: undefined });
+    }
+  }, [params.initialClassification, params.date]);
 
   // Teclado: rodapé acima dele e rolagem até o campo focado (a barra de abas some)
   // O valor é o primeiro campo (scrollToTop): com o teclado aberto, atalhos e valor ficam à vista

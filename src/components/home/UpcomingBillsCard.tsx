@@ -5,6 +5,7 @@ import { UpcomingBill } from '../../hooks/useUpcomingBills';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import { dueLabel } from '../../utils/dueLabel';
 import { formatCurrency, maskValue } from '../../utils/formatters';
 import { Card, EmptyState, MoneyText } from '../ui';
 import { LaunchFixedButton } from '../launch/FixedLaunchSheet';
@@ -15,15 +16,6 @@ interface UpcomingBillsCardProps {
   /** Máximo de linhas exibidas (padrão 4) */
   maxItems?: number;
   onPressBill: (bill: UpcomingBill) => void;
-}
-
-function dueLabel(bill: UpcomingBill): { text: string; color: string } {
-  const { daysUntil, dueDate } = bill;
-  if (daysUntil < 0) return { text: `Atrasada ${-daysUntil} d`, color: colors.danger };
-  if (daysUntil === 0) return { text: 'Vence hoje', color: colors.warning };
-  if (daysUntil === 1) return { text: 'Vence amanhã', color: colors.warning };
-  if (daysUntil <= 7) return { text: `Em ${daysUntil} dias`, color: colors.textSecondary };
-  return { text: `Dia ${dueDate.slice(8)}/${dueDate.slice(5, 7)}`, color: colors.textSecondary };
 }
 
 /** Lista compacta das próximas contas fixas e faturas de cartão. */
@@ -52,7 +44,7 @@ export const UpcomingBillsCard: React.FC<UpcomingBillsCardProps> = ({
   return (
     <Card variant="default" padding="none">
       {visible.map((bill, index) => {
-        const due = dueLabel(bill);
+        const due = dueLabel(bill.daysUntil, bill.dueDate);
         const amount = maskValue(formatCurrency(bill.amount), isPrivacyMode);
         return (
           <TouchableOpacity

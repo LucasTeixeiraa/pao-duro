@@ -1,0 +1,48 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver
+      android:name=".TodayWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_today">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_today" />
+    </receiver>
+    <receiver
+      android:name=".LaunchWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_launch">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_launch" />
+    </receiver>
+    <receiver
+      android:name=".BillsWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_bills">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_bills" />
+    </receiver>
+    <receiver
+      android:name=".HouseWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_house">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_house" />
+    </receiver>
+  </application>
+</manifest>

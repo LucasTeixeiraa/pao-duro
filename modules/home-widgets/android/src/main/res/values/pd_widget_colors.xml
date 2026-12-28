@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Espelho de src/theme/colors.ts: o widget é desenhado sem JS -->
+<resources>
+  <color name="pd_widget_background">#11151F</color>
+  <color name="pd_widget_border">#1E2638</color>
+  <color name="pd_widget_button">#171C29</color>
+  <color name="pd_widget_primary">#10B981</color>
+  <color name="pd_widget_on_primary">#04130D</color>
+  <color name="pd_widget_text">#F8FAFC</color>
+  <color name="pd_widget_muted">#94A3B8</color>
+</resources>

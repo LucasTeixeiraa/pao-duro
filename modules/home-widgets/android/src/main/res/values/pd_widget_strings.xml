@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pd_widget_today">Para gastar hoje</string>
+  <string name="pd_widget_today_description">Quanto dá para gastar por dia até o fim do mês</string>
+  <string name="pd_widget_launch">Lançar rápido</string>
+  <string name="pd_widget_launch_description">Despesa, voz ou foto do cupom com um toque</string>
+  <string name="pd_widget_bills">Próximas contas</string>
+  <string name="pd_widget_bills_description">Contas fixas e faturas que estão para vencer</string>
+  <string name="pd_widget_house">Orçamento da casa</string>
+  <string name="pd_widget_house_description">Quanto resta do que o casal combinou no mês</string>
+  <string name="pd_widget_stale">Abra o app para atualizar</string>
+  <string name="pd_widget_expense">Despesa</string>
+  <string name="pd_widget_voice">Falar</string>
+  <string name="pd_widget_receipt">Cupom</string>
+</resources>
