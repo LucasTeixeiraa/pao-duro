@@ -1,3 +1,4 @@
+import { isCreditMethodName } from '../../utils/billing';
 import { SQLiteDatabase } from 'expo-sqlite';
 import {
   CategoryExpense,
@@ -465,7 +466,7 @@ async function normalizeForWrite<T extends TransactionInput>(
 
   if (isAdjustment) return tx;
 
-  // 4 — Conta padrão da categoria (compra no crédito e gasto pago pelo parceiro não mexem em conta)
+  // 4 — Conta padrão da categoria ou da forma de pagamento (compra no crédito e gasto pago pelo parceiro não mexem em conta)
   if (
     options.resolveAccount &&
     !tx.accountId &&
@@ -478,6 +479,15 @@ async function normalizeForWrite<T extends TransactionInput>(
     );
     if (category?.account_id) {
       tx.accountId = category.account_id;
+    } else if (tx.paymentMethodId && !isCreditMethodName(tx.paymentMethodName)) {
+      // Sem conta na categoria: vale a conta padrão da forma de pagamento, se ativa
+      const method = await db.getFirstAsync<{ account_id: string; name: string }>(
+        `SELECT p.account_id, p.name FROM payment_methods p
+         JOIN accounts a ON a.id = p.account_id AND a.is_active = 1
+         WHERE p.id = ?`,
+        [tx.paymentMethodId]
+      );
+      if (method && !isCreditMethodName(method.name)) tx.accountId = method.account_id;
     }
   }
 

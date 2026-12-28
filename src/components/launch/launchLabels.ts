@@ -12,8 +12,8 @@ export const SAVE_LABEL: Record<TransactionClassification, string> = {
 
 /** Prefixo da dica da conta: de onde ela veio. */
 export const ACCOUNT_SOURCE_HINT = {
-  manual: '',
-  category: 'Conta da categoria · ',
-  payment: 'Conta da forma de pagamento · ',
+  manual: 'Escolhida por você · ',
+  category: 'Padrão da categoria · ',
+  payment: 'Padrão da forma de pagamento · ',
   default: '',
 } as const;

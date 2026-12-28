@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { BackupModal } from '../components/settings/BackupModal';
 import { CoupleSyncPairingModal } from '../components/couple/CoupleSyncPairingModal';
 import { FixedExpensesModal } from '../components/FixedExpensesModal';
-import { PaymentMethodsModal } from '../components/PaymentMethodsModal';
+import { PaymentMethodsSheet } from '../components/payment/PaymentMethodsSheet';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ProfileSheet } from '../components/settings/ProfileSheet';
 import { MonthCloseSettings } from '../components/settings/MonthCloseSettings';
@@ -165,7 +165,7 @@ export default function SettingsScreen() {
           icon="wallet-outline"
           color={colors.secondary}
           label="Formas de pagamento"
-          description="PIX, débito, crédito e a conta ligada a cada uma"
+          description="Nome, ícone e de qual conta cada uma sai"
           badge={String(paymentMethods.length)}
           onPress={() => setModal('payment')}
         />
@@ -302,7 +302,7 @@ export default function SettingsScreen() {
         onClose={profileSheet.close}
       />
       <FixedExpensesModal visible={modal === 'fixed'} onClose={closeModal} />
-      <PaymentMethodsModal visible={modal === 'payment'} onClose={closeModal} />
+      <PaymentMethodsSheet visible={modal === 'payment'} onClose={closeModal} />
       <BackupModal visible={modal === 'backup'} onClose={closeModal} />
       <CoupleSyncPairingModal
         visible={modal === 'pairing'}
