@@ -1,10 +1,7 @@
 # Lança R$ 80,00 em Compras & Lazer com a descrição "Teste Teto".
 appId: ${APP_ID}
 ---
-- openLink: "budgetcontrol:///"
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: abrir.yaml
 # Depois de salvar, o Lançar fica rolado para baixo: volta ao topo
 - repeat:
     times: 3

@@ -5,7 +5,7 @@ description: Padrão obrigatório de TDD com dois aparelhos simulados (Celular A
 
 # TDD com dois aparelhos (sync do casal, backup e reset)
 
-Nasceu da auditoria de 2026-11-25. Os bugs P1 de sync e reset só aparecem quando **dois bancos independentes** trocam dados. Um teste com um banco só passa e esconde a divergência. Vale a regra do CLAUDE.md: **Red → Green → Refactor**, e o teste falha antes da correção.
+Nasceu da auditoria de 2026-11-25. Os bugs P1 de sync e reset só aparecem quando **dois bancos independentes** trocam dados. Um teste com um banco só passa e esconde a divergência. E um teste que passa no Node pode falhar no aparelho: o Hermes não tem Web Crypto, por isso a cifra tem um arquivo `.native.ts`. Mudou `coupleCrypto`? Confira também no emulador, importando um arquivo cifrado. Vale a regra do CLAUDE.md: **Red → Green → Refactor**, e o teste falha antes da correção.
 
 ## Quando usar
 
@@ -104,14 +104,14 @@ Para cada cenário, verifique `pending_couple_sync` e `last_couple_sync_date` **
 ### 4. Reset e backup
 
 - [ ] **`resetToDefaults` em transação única:** um erro forçado no meio (ex.: `jest.spyOn` de um `bulkInsert` lançando) deixa o banco **exatamente como antes**.
-- [ ] Depois do reset existem as categorias técnicas `cat-transferencia`, `cat-ajuste` e `cat-fatura` (via `seedEssentials`), além das tags padrão e das conquistas.
+- [ ] Depois do reset existem as categorias técnicas `cat-transferencia`, `cat-ajuste` e `cat-fatura` (via `seedEssentials`), além das tags padrão.
 - [ ] O reset limpa `couple_goals`, `couple_split_rules` e `closures`, sem deixar órfãos, e uma transferência ou um ajuste de saldo feitos logo depois gravam com categoria existente.
 - [ ] **Backup entre aparelhos:** exportar de A (`exportDatabaseToBackupJSON`) e restaurar em B (`replaceDatabaseDataFromBackup`) preserva os campos do item 2. O JSON não contém `couple_secret_key` nem `gdrive_access_token`, e B mantém as próprias configurações `DEVICE_ONLY`.
 
 ## Ciclo
 
 1. Escreva o caso e veja-o **falhar** pelo motivo certo (Red).
-2. Corrija o mínimo (Green). Mudou o formato do payload? Suba a versão do envelope e mantenha a leitura do formato anterior, porque um parceiro com APK antigo continua mandando a v3.
+2. Corrija o mínimo (Green). Mudou o formato do payload? Suba a versão do envelope e mantenha a leitura do formato anterior, porque um parceiro com APK antigo continua mandando a anterior (hoje o payload é a **v5**: modo da casa, orçamento da casa, `houseFunding` e chave Pix).
 3. Refatore com a suíte verde. Rode tudo no WSL:
 
 ```bash

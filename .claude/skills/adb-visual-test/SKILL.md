@@ -3,18 +3,52 @@ name: adb-visual-test
 description: Opera, tira screenshots e lê logs do app Android conectado via ADB no WSL para validação visual e de fluxos.
 ---
 
-# Instruções de Teste Visual via ADB
+# Teste visual via ADB
 
-Sempre que precisar validar visualmente uma tela, testar navegação ou investigar erros em tempo de execução no aparelho/emulador conectado:
+Para validar uma tela, testar navegação ou investigar um erro no aparelho ou emulador conectado.
 
-1. **Verificar conexão:** Rode `adb devices` para confirmar que há um `device` ativo.
-2. **Capturar tela atual para análise visual:**
-   - Capture e salve temporariamente: `adb exec-out screencap -p > /tmp/screen.png`
-   - Leia a imagem `/tmp/screen.png` usando sua ferramenta de leitura de arquivos/imagens para inspecionar alinhamento, cores, truncamento de porcentagens e componentes.
-3. **Simular interações (Toque, Texto e Rolagem):**
-   - Inspecionar árvore de elementos/coordenadas na tela: `adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml /tmp/ui.xml`
-   - Tocar em coordenadas `(X, Y)`: `adb shell input tap X Y`
-   - Rolar tela (Swipe): `adb shell input swipe X1 Y1 X2 Y2 300`
-   - Voltar: `adb shell input keyevent 4`
-4. **Ler erros e crashes em tempo real:**
-   - `adb logcat -d -s ReactNativeJS:E AndroidRuntime:E`
+## Antes de começar
+
+- `adb devices` tem de mostrar um `device`. Trabalhe só no emulador (`ADB_DEVICE`, padrão `emulator-5554`).
+- **Dados reais:** se o app instalado tiver dados de alguém, não teste nele. Gere um build de teste com outro pacote (`applicationId` com o sufixo `.teste`, no `android/app/build.gradle` gerado) e restaure um backup fictício. Um não enxerga o banco do outro.
+- As capturas vão para uma pasta fora do repositório, em `OUT` (o scratchpad da sessão). Nunca as commite.
+
+## Abrir uma tela
+
+```bash
+adb shell "am start -a android.intent.action.VIEW -d 'budgetcontrol:///<rota>' <pacote>"
+```
+
+Rotas: `dashboard`, `transactions`, `cards`, `goals?tab=analysis`, `goals?tab=couple&view=settlement&at=1`, `settings?open=backup`, `events`, `weekly-review`, `installment-simulator?cents=240000&count=12`, `calendar`. O Lançar é a raiz. Logo depois de instalar, abra `dashboard` primeiro e espere uns 6 segundos: o banco pode estar sendo atualizado.
+
+## Ver e tocar
+
+```bash
+S=.claude/skills/adb-visual-test/scripts; export OUT=<scratchpad>/shots
+bash $S/shot.sh inicio                      # captura
+bash $S/shot.sh -m montagem inicio extrato  # junta capturas já feitas numa imagem só (menos leituras)
+python3 $S/ui.py dump                       # elementos e coordenadas
+python3 $S/ui.py tap "Salvar despesa"       # toca pelo texto; um número no fim escolhe o n-ésimo
+python3 $S/ui.py small                      # alvos menores que 48dp
+```
+
+- Leia a montagem com a ferramenta de imagens. Procure texto cortado, contraste, alinhamento e valores que não batem.
+- **Fechar o teclado:** `adb shell input keyevent 111`. A tecla Voltar (4) também sai da tela.
+- **Rolar:** `adb shell input swipe 540 1500 540 500 250`. No Lançar, comece acima do rodapé (y < 1700).
+- Botão `sm` aparece em `small` com 36dp: o `hitSlop` completa os 48dp.
+
+## Conferir de verdade
+
+- Some à mão pelo menos um total da tela.
+- Repita com **Ocultar valores** ligado.
+- QR Code: leia a captura com um decodificador de fora do app. O que o próprio app lê não prova nada.
+- Widgets: `adb shell input keyevent 3` volta à tela inicial.
+
+## Erros
+
+```bash
+adb logcat -c                                             # antes do fluxo
+adb logcat -d -s ReactNativeJS:E ReactNativeJS:W AndroidRuntime:E
+```
+
+Saída vazia só vale como "sem erros" se o app estiver rodando (`adb shell pidof <pacote>`).

@@ -1,0 +1,16 @@
+# Abre o app no Lançar. Num app vazio aparece o primeiro uso guiado: pula.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Salvar despesa|Pular"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Pular"
+    commands:
+      - tapOn: "Pular"
+      - tapOn: "Lançar"
+- extendedWaitUntil:
+    visible: "Salvar despesa"
+    timeout: 20000

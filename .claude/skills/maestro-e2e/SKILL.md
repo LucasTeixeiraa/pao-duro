@@ -48,7 +48,7 @@ O `.mcp.json` registra `maestro`, que chama `maestro.sh mcp`. As ferramentas sã
 ## Escrever um fluxo
 
 - **Cabeçalho:** `appId: ${APP_ID}`.
-- **Começo:** `launchApp`, depois `extendedWaitUntil` de algo da tela inicial (o app abre no Lançar com o teclado numérico, que cobre a barra de abas), depois `hideKeyboard`.
+- **Começo:** `runFlow: subflows/abrir.yaml`, que abre o app, pula o primeiro uso guiado (só aparece num app vazio) e espera o Lançar. Ele abre com o teclado numérico, que cobre a barra de abas: depois use `hideKeyboard`.
 - **Seletores:** prefira o `accessibilityLabel`, que o Maestro casa como texto, a um `testID` novo. Só acrescente `testID` quando não houver rótulo estável.
 - **Texto é regex de casamento completo:**
   - escape `$` (`R\\$`);

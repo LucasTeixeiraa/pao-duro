@@ -10,9 +10,5 @@
 # Esperado: "Compras & Lazer chegou a 80% do teto" e "Compras & Lazer chegou ao teto do mês".
 appId: ${APP_ID}
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
 - runFlow: subflows/lancar-80-lazer.yaml
 - runFlow: subflows/lancar-80-lazer.yaml

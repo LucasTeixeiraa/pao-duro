@@ -2,10 +2,7 @@
 # O campo de valor do Lançar fica de fora: ele mostra o que você está digitando.
 appId: ${APP_ID}
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: subflows/abrir.yaml
 - hideKeyboard
 - runFlow:
     when:

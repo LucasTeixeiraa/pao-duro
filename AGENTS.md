@@ -73,25 +73,25 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 - Cada arquivo exporta `version` (maior que 8) e `up(db)` e é registrado no array de `index.ts`.
 - A mesma mudança também entra em `schema.ts` (para instalações novas) e em `backupRestore.ts` (exportar e restaurar).
 - Nunca edite uma migration que já foi distribuída, e nunca apague tabela ou coluna: atualizar só acrescenta.
-- `upgradeFrom220.test.ts` prova que um banco da v2.2.0 sobe sem perder nem mudar uma linha. Ao publicar uma versão, congele uma fixture nova do mesmo jeito.
+- `upgradeFromRelease.test.ts` prova que o banco de cada versão publicada (v2.2.0, v3.0.0) sobe sem perder nem mudar uma linha. Ao publicar uma versão que muda o banco, congele uma fixture nova e acrescente em `RELEASES`.
 
 **Acesso a dados**: SQL assíncrono cru (`runAsync`, `getAllAsync`, `getFirstAsync`, `withTransactionAsync`) por repositórios tipados em `src/db/repositories/`, exportados por `index.ts`.
 
 **Estado**: `src/context/FinancialContext.tsx` expõe `useFinancial()`.
 
-- A lógica fica em hooks de domínio em `src/context/domains/`: lançamentos, contas e caixinhas, cartões e faturas, categorias e fixas, gastos em comum.
+- A lógica fica em hooks de domínio em `src/context/domains/`: lançamentos, contas e caixinhas, cartões e faturas, categorias e fixas, gastos em comum, viagens e eventos.
 - As telas consomem só `useFinancial()`. Mantenha a forma dele compatível.
 
 **Telas** (`src/app/`):
 
 - Abas: Início (`dashboard`), Extrato (`transactions`), Lançar (`index`), Carteira (`cards`) e Planejar (`goals`).
-- Pilha: ajustes, categorias, calendário, importação de extrato, avisos do banco, fechamento do mês e regras de divisão. Um endereço que não existe volta ao Início (`+not-found.tsx`).
-- Cabeçalhos: nas abas, `TopHudHeader` (nuvem com o estado do backup, olho e Ajustes); na pilha, `ScreenHeader`. Cada ferramenta tem um lugar só, em Ajustes, que aceita `?open=fixed|payment|backup|pairing`.
+- Pilha: primeiro uso (`welcome`), ajustes, categorias, calendário, importação de extrato, avisos do banco, fechamento do mês, regras de divisão, revisão da semana (`weekly-review`), viagens e eventos (`events/`) e simulador de parcelamento (`installment-simulator`). Um endereço que não existe volta ao Início (`+not-found.tsx`).
+- Cabeçalhos: nas abas, `TopHudHeader` (nuvem com o estado do backup, olho e Ajustes); na pilha, `ScreenHeader`. Cada ferramenta tem um lugar só, em Ajustes, que aceita `?open=fixed|payment|backup|house|pairing|widgets`.
 
 **Serviços** (`src/services/`):
 
 - backup no Google Drive (escopo `drive.file`, numa pasta visível);
-- sync do casal com AES-256-GCM via Web Crypto (um arquivo criptografado por pessoa, para evitar conflito de escrita);
+- sync do casal com AES-256-GCM (um arquivo criptografado por pessoa, para evitar conflito de escrita). O motor JS do aparelho **não tem Web Crypto**: a cifra vem de `coupleCrypto.native.ts` (`expo-crypto`); `coupleCrypto.ts` (Web Crypto) serve aos testes, no mesmo formato;
 - notificações, recibos e relatório mensal.
 
 ### Onde fica cada coisa
@@ -115,6 +115,13 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Análises (onde economizar, o que mudou, ritmo, tendência, hábitos) | `src/domain/analysis/` (puro), `src/hooks/useAnalysis.ts`, `src/components/analysis/` |
 | Fluxo de caixa (60 dias) | `src/domain/cashflow/` |
 | Fixas detectadas, parcelas em aberto | `src/domain/commitments/` |
+| Modo da casa (só eu, dividir, uma renda só), orçamento da casa | `src/domain/household/`, `HouseholdRepository`, `HouseBudgetRepository`, `src/components/couple/House*` |
+| Viagens e eventos | `src/domain/events/`, `EventRepository`, `src/app/events/`, `src/components/events/` |
+| Revisão da semana | `src/domain/review/`, `src/app/weekly-review.tsx` |
+| Vale parcelar? | `src/domain/purchase/`, `src/app/installment-simulator.tsx` |
+| Pix do acerto (BR Code) | `src/domain/pix/`, `src/components/couple/PixSheet.tsx` |
+| Primeiro uso guiado | `src/db/firstRunSetup.ts`, `src/hooks/useFirstRun.ts`, `src/app/welcome.tsx` |
+| Widgets da tela inicial | `src/domain/widgets/` (texto pronto), `src/hooks/useWidgetSync.ts`, `modules/home-widgets/` (Kotlin) |
 | Aporte programado e despesas anuais (caixinhas) | `src/domain/savings/` (`scheduledContribution.ts`, `annualProvision.ts`) |
 | Lembretes e avisos agendados | `src/domain/reminders/`, `src/services/notifications.ts` |
 | Atalhos do ícone do app (deep links) | `plugins/withAndroidShortcuts.js`, `src/components/launch/LaunchShortcuts.tsx` |
@@ -139,6 +146,9 @@ As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude
 - **Saldos são desnormalizados** (`accounts.balance`, `savings_goals.current_amount`). Criar ou apagar um lançamento ou transferência ajusta, ou desfaz, o saldo **na mesma transação SQL**.
 - **Cartão de crédito:** uma compra no crédito nunca mexe em saldo de conta; só o pagamento da fatura mexe. O cálculo de ciclo, fatura fechada ou aberta e limite usado fica todo em `billing.ts`.
 - A seção "A Dois" e o seletor de divisão só aparecem quando `isSharedAccountActive`.
+- **Casa com uma renda só** (`isSingleIncome`): o gasto da casa é `isShared` com `house_funding` (`house` = saiu da conta da casa, no outro aparelho; `received` = saiu do dinheiro que a pessoa recebeu) e **nunca** entra em acerto. `isPaidWithReceivedMoney` fica fora das somas de gasto, para não contar duas vezes.
+- **Viagem ou evento** (`transactions.event_id`): a despesa variável feita nas datas entra sozinha. Conta no mês, mas fica fora das médias, dos hábitos e do "fora do normal". Não vai no sync do casal.
+- **Widgets:** o app manda o texto pronto dos próximos 14 dias; com os valores ocultos, os números nem saem do app. Mudou o que um widget mostra? Mude `widgetSnapshot.ts`, não o Kotlin.
 - **Nada é gravado sozinho:** comprovante, cupom, voz, avisos do banco e conciliação só **preenchem** o Lançar ou uma revisão; quem confirma é a pessoa. Toda entrada nova passa por `findMatches` para avisar de lançamento repetido.
 - **Caixinhas:** aporte programado e provisão anual nunca movem dinheiro sozinhos; avisam e abrem o Guardar (ou o Resgatar) preenchido. Na caixinha provisionada (`provision_fixed_id`), o valor do mês é calculado por `getProvisionPlan` e não é gravado. Caixinhas não vão no sync do casal.
 
