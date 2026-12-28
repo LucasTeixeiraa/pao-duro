@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { LaunchForm } from '../../hooks/useLaunchForm';
-import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { Account, PaymentMethod } from '../../types';
 import { CategoryPickerContent } from '../categories/CategoryPickerContent';
