@@ -30,7 +30,7 @@ export const WeekSpendingCard: React.FC<{ review: WeeklyReview; isPrivacyMode: b
     <Card variant="default" style={styles.card}>
       <View>
         <Text style={styles.caption}>Você gastou na semana</Text>
-        <MoneyText value={fromCents(review.totalCents)} variant="title" privacy={isPrivacyMode} />
+        <MoneyText value={fromCents(review.totalCents)} variant="title" color={colors.textPrimary} privacy={isPrivacyMode} />
         {diff === null ? null : (
           <Text style={[styles.caption, { color: diff > 0 ? colors.warning : colors.income }]}>
             {diff === 0 ? (

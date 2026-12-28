@@ -25,7 +25,7 @@ const STEPS = [
   { key: 'accounts', title: 'Suas contas', text: 'Ligue as que você usa e diga quanto tem em cada uma hoje.' },
   {
     key: 'payments',
-    title: 'De onde sai o dinheiro?',
+    title: 'De onde sai',
     text: 'Ao escolher a forma de pagamento, a conta já vem preenchida. Dá para trocar na hora.',
   },
   { key: 'notices', title: 'Avisos', text: 'Ligue só o que quiser.' },

@@ -26,11 +26,10 @@ export const StartStep: React.FC<StepProps & { onRestore: () => void }> = ({ for
     </Text>
     <TextField
       label="Como podemos chamar você?"
-      hint="Opcional"
       value={form.name}
       onChangeText={form.setName}
       onFocus={onFocus}
-      placeholder="Seu nome"
+      placeholder="Seu nome (opcional)"
       maxLength={40}
     />
     <Card variant="default" padding="none">
@@ -82,14 +81,14 @@ export const AccountsStep: React.FC<StepProps> = ({ form, onFocus }) => (
               onFocus={onFocus}
               placeholder="Ex.: nome do banco"
               maxLength={40}
-              style={styles.flex}
+              style={styles.nameField}
             />
             <MoneyField
               label="Saldo de hoje"
               cents={account.balanceCents}
               onChangeCents={(balanceCents) => form.updateAccount(account.key, { balanceCents })}
               allowNegative
-              style={styles.flex}
+              style={styles.balanceField}
             />
           </View>
         ) : null}
@@ -203,6 +202,8 @@ const styles = StyleSheet.create({
   caption: { ...typography.text.caption, color: colors.textSecondary },
   done: { ...typography.text.body, color: colors.income },
   fields: { flexDirection: 'row', gap: spacing[6], marginTop: spacing[5] },
+  nameField: { flex: 2 },
+  balanceField: { flex: 3 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4], marginTop: spacing[5] },
   icon: {
     width: 40,
