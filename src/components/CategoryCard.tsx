@@ -34,14 +34,14 @@ const getClassificationConfig = (classification: CategoryClassification) => {
       };
     case 'despesa_fixa':
       return {
-        label: 'Despesa Fixa',
+        label: 'Despesa fixa',
         bgColor: withAlpha(colors.primary, 0.15),
         textColor: colors.primaryLight,
         icon: 'lock-closed-outline' as const,
       };
     case 'despesa_variavel':
       return {
-        label: 'Despesa Variável',
+        label: 'Despesa variável',
         bgColor: withAlpha(colors.brand, 0.15),
         textColor: colors.accentYellow,
         icon: 'cart-outline' as const,

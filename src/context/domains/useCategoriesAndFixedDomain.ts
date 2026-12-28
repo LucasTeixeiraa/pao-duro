@@ -13,6 +13,8 @@ import {
   UserProfile,
 } from '../../types';
 
+/** Descrição do perfil até a pessoa escrever a sua. */
+export const DEFAULT_PROFILE_NOTE = 'Dados guardados neste aparelho';
 /** Nome exibido no perfil até a pessoa editar em Ajustes. */
 const DEFAULT_PROFILE_NAME = 'Você';
 
@@ -31,7 +33,7 @@ export function useCategoriesAndFixedDomain(
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: DEFAULT_PROFILE_NAME,
-    email: 'Planejamento Financeiro Local',
+    email: DEFAULT_PROFILE_NOTE,
   });
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
     dueDateRemindersEnabled: true,
@@ -64,7 +66,7 @@ export function useCategoriesAndFixedDomain(
     setIsPrivacyMode(priv);
     setUserProfile({
       name: profName || DEFAULT_PROFILE_NAME,
-      email: profEmail || 'Planejamento Financeiro Local',
+      email: profEmail || DEFAULT_PROFILE_NOTE,
     });
     setNotificationPrefs({
       dueDateRemindersEnabled: notifDue,

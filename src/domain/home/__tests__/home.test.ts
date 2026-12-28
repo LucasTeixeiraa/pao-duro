@@ -29,10 +29,11 @@ describe('forecastHeadline', () => {
 
 describe('backupState', () => {
   const now = new Date(2026, 11, 28, 12).getTime();
+  const on = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
   it('vale o backup mais recente, da nuvem ou de arquivo', () => {
     expect(backupState([null, null], now)).toEqual({ kind: 'none', days: null });
-    expect(backupState(['2026-12-01T10:00:00.000Z', '2026-12-26T15:00:00.000Z'], now)).toEqual({ kind: 'ok', days: 1 });
-    expect(backupState(['2026-12-10T15:00:00.000Z', null], now)).toEqual({ kind: 'old', days: 17 });
+    expect(backupState([on(1, 10), on(26, 15)], now)).toEqual({ kind: 'ok', days: 1 });
+    expect(backupState([on(10, 15), null], now)).toEqual({ kind: 'old', days: 17 });
     expect(backupState(['lixo', null], now).kind).toBe('none');
   });
 });

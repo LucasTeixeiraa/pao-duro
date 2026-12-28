@@ -347,7 +347,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             <View style={{ flex: 1, marginRight: 8 }}>
               <Text style={styles.title}>Backup e restauração</Text>
               <Text style={styles.subtitle}>
-                Nuvem (Google Drive) e Arquivo Local (.json)
+                No Google Drive ou num arquivo do celular
               </Text>
             </View>
 
@@ -410,7 +410,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   activeTab === 'export' && styles.tabBtnTextActive,
                 ]}
               >
-                Fazer Backup
+                Fazer backup
               </Text>
             </TouchableOpacity>
 
@@ -434,7 +434,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   activeTab === 'import' && styles.tabBtnTextActive,
                 ]}
               >
-                Restaurar Dados
+                Restaurar
               </Text>
             </TouchableOpacity>
           </View>
@@ -476,11 +476,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               {/* Informações de último backup */}
               <View style={styles.gdriveMetaBox}>
                 <View style={styles.gdriveMetaItem}>
-                  <Text style={styles.gdriveMetaLabel}>Último Backup em Nuvem:</Text>
+                  <Text style={styles.gdriveMetaLabel}>Último backup no Drive:</Text>
                   <Text style={styles.gdriveMetaValue}>
                     {cloudMeta?.lastBackupDate
                       ? formatDateBR(cloudMeta.lastBackupDate)
-                      : 'Nenhum backup em nuvem ainda'}
+                      : 'Nenhum ainda'}
                   </Text>
                 </View>
                 <View style={styles.gdriveMetaItem}>
@@ -545,7 +545,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <Text style={styles.actionButtonText}>
                     {isCloudLoading
                       ? 'Enviando para o Google Drive...'
-                      : 'Fazer Backup na Nuvem (Drive)'}
+                      : 'Salvar no Google Drive'}
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -567,7 +567,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <Text style={styles.actionButtonText}>
                     {isCloudLoading
                       ? 'Baixando do Google Drive...'
-                      : 'Restaurar da Nuvem (Drive)'}
+                      : 'Restaurar do Google Drive'}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -618,7 +618,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     color={colors.primaryLight}
                   />
                   <Text style={styles.secondaryButtonText}>
-                    Gerar Prévia JSON Atualizada
+                    Atualizar prévia do arquivo
                   </Text>
                 </TouchableOpacity>
 
@@ -674,7 +674,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <Text style={styles.actionButtonText}>
                     {isPickingFile
                       ? 'Lendo Arquivo...'
-                      : 'Selecionar Arquivo (.json)'}
+                      : 'Escolher arquivo (.json)'}
                   </Text>
                 </TouchableOpacity>
 
@@ -733,7 +733,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                     <Ionicons name="cloud-upload" size={18} color={colors.onAccent} />
                   )}
                   <Text style={styles.actionButtonText}>
-                    {isRestoring ? 'Restaurando Dados...' : 'Restaurar Dados Locais'}
+                    {isRestoring ? 'Restaurando…' : 'Restaurar este arquivo'}
                   </Text>
                 </TouchableOpacity>
               </View>

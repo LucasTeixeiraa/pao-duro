@@ -35,7 +35,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
         </Text>
         <Text style={styles.dayDetailsSubtitle}>
           {selectedDay.isToday
-            ? 'Hoje • Obrigações e Lançamentos'
+            ? 'Hoje · contas e lançamentos'
             : 'Movimentações previstas'}
         </Text>
       </View>
