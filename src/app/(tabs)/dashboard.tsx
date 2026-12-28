@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AchievementsWidget } from '../../components/AchievementsWidget';
 import { CategoryPieChart } from '../../components/CategoryPieChart';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
 import { FinancialHealthCard } from '../../components/FinancialHealthCard';
@@ -68,8 +67,6 @@ export default function HomeScreen() {
     dailySpendingTrend,
     financialInsights,
     dailySafeBudget,
-    achievements,
-    activeStreakDays,
     isPrivacyMode,
     reloadAllData,
     sharedSummary,
@@ -279,7 +276,6 @@ export default function HomeScreen() {
               />
               <InsightsWidget insights={financialInsights} />
               <SavingsGoalsWidget goals={savingsGoals} isPrivacyMode={isPrivacyMode} />
-              <AchievementsWidget achievements={achievements} streakDays={activeStreakDays} />
             </>
           ) : null}
         </>

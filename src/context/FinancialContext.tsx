@@ -61,7 +61,6 @@ import {
   Tag,
   Transaction,
   TransferType,
-  UserAchievement,
   UserProfile,
 } from '../types';
 import { ParsedBankTransaction } from '../utils/bankStatementParser';
@@ -248,10 +247,6 @@ export interface FinancialContextData {
 
   categoryRules: CategoryRule[];
   suggestCategoryForTitle: (title: string) => Promise<CategoryRule | null>;
-
-  achievements: UserAchievement[];
-  activeStreakDays: number;
-  refreshAchievements: () => Promise<UserAchievement[]>;
 
   importBankTransactions: (
     items: ParsedBankTransaction[],
@@ -1186,9 +1181,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       deleteTag: transactionsDomain.deleteTag,
       getTransactionTags: transactionsDomain.getTransactionTags,
       categoryRules: transactionsDomain.categoryRules,
-      achievements: transactionsDomain.achievements,
-      activeStreakDays: transactionsDomain.activeStreakDays,
-      refreshAchievements: transactionsDomain.refreshAchievements,
 
       sharedSummary: sharedDomain.sharedSummary,
       dashboardCostMode: sharedDomain.dashboardCostMode,
@@ -1304,9 +1296,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       transactionsDomain.deleteTag,
       transactionsDomain.getTransactionTags,
       transactionsDomain.categoryRules,
-      transactionsDomain.achievements,
-      transactionsDomain.activeStreakDays,
-      transactionsDomain.refreshAchievements,
       sharedDomain.sharedSummary,
       sharedDomain.dashboardCostMode,
       sharedDomain.setDashboardCostMode,

@@ -288,19 +288,6 @@ export const TABLES_SQL = `
       FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
     );
 
-    CREATE TABLE IF NOT EXISTS user_achievements (
-      id TEXT PRIMARY KEY,
-      badge_key TEXT NOT NULL UNIQUE,
-      title TEXT NOT NULL,
-      description TEXT NOT NULL,
-      icon TEXT NOT NULL,
-      category TEXT NOT NULL,
-      progress INTEGER NOT NULL DEFAULT 0,
-      target INTEGER NOT NULL DEFAULT 100,
-      unlocked_at INTEGER,
-      created_at INTEGER NOT NULL
-    );
-
     -- Fechamento mensal do casal (rateio ponderado pela renda e quitação)
     CREATE TABLE IF NOT EXISTS couple_settlements (
       id TEXT PRIMARY KEY,
@@ -615,15 +602,6 @@ export async function createCoupleSyncTriggers(db: SQLiteDatabase): Promise<void
   `);
 }
 
-const DEFAULT_BADGES: [string, string, string, string, string, string, number][] = [
-  ['ach-first-tx', 'first_tx', 'Primeiro Registro', 'Lançou sua primeira transação financeira.', 'sparkles', 'organization', 1],
-  ['ach-streak-7', 'streak_7', 'Hábito de Aço', 'Manteve 7 dias consecutivos dentro do orçamento planejado.', 'flame', 'streak', 7],
-  ['ach-goal-deposit', 'goal_deposit', 'Poupador Ativo', 'Realizou um aporte em uma das suas metas de economia.', 'trophy', 'savings', 1],
-  ['ach-under-budget', 'under_budget', 'Mês no Azul', 'Concluiu o mês com saldo positivo e despesas controladas.', 'shield-checkmark', 'savings', 1],
-  ['ach-import-pro', 'import_pro', 'Conciliador Ágil', 'Importou um extrato bancário OFX ou CSV sem esforço manual.', 'document-text', 'organization', 1],
-  ['ach-tag-master', 'tag_master', 'Mestre da Organização', 'Marcou despesas com tags temáticas de projetos (#Viagem, #Reforma).', 'pricetag', 'organization', 1],
-];
-
 const DEFAULT_TAGS: [string, string, string, string][] = [
   ['tag-viagem', 'Viagem', '#06B6D4', 'airplane-outline'],
   ['tag-reforma', 'Reforma', '#F59E0B', 'hammer-outline'],
@@ -681,7 +659,7 @@ export async function normalizeLegacyAdjustments(db: SQLiteDatabase): Promise<vo
 }
 
 /**
- * Dados mínimos para o app funcionar: categoria de transferência, conquistas,
+ * Dados mínimos para o app funcionar: categoria de transferência,
  * tags padrão e contas iniciais. Só preenche o que estiver faltando (idempotente).
  * Roda na criação do banco e depois de toda restauração de backup.
  */
@@ -691,14 +669,6 @@ export async function seedEssentials(db: SQLiteDatabase): Promise<void> {
   await ensureTransferCategory(db);
   await ensureInvoiceCategory(db);
   await normalizeLegacyAdjustments(db);
-
-  for (const [id, key, title, description, icon, category, target] of DEFAULT_BADGES) {
-    await db.runAsync(
-      `INSERT OR IGNORE INTO user_achievements (id, badge_key, title, description, icon, category, progress, target, unlocked_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?, NULL, ?)`,
-      [id, key, title, description, icon, category, target, now]
-    );
-  }
 
   const tagCount = await db.getFirstAsync<{ count: number }>(
     'SELECT count(*) AS count FROM tags'

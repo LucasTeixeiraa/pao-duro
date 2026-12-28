@@ -58,12 +58,13 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 **Bootstrap** (`src/app/_layout.tsx`): `GestureHandlerRootView → DatabaseProvider → FinancialProvider → Stack`.
 
 - O `DatabaseProvider` (`src/db/DatabaseContext.tsx`) aguarda `initDatabase()` (`src/db/database.ts`). Ele abre `budgetcontrol.db`, liga WAL e foreign keys, cria o schema e roda as migrations pendentes.
+- Antes de aplicar uma migration, guarda uma cópia do banco no aparelho (`src/db/preUpdateCopy.ts`; as 2 últimas). Voltar a ela: Ajustes › Backup › Restaurar.
 - Um banco novo é semeado a partir de `src/data/initialUserBackup.json`, que tem categorias e formas de pagamento genéricas e zero lançamentos.
 - Um banco ainda na v7 é atualizado no lugar; qualquer versão mais antiga é recriada.
 
 **Schema** (`src/db/schema.ts`): fonte única de tabelas, índices e triggers, com baseline v8.
 
-- `seedEssentials()` preenche só o que falta: categorias técnicas, conquistas e tags padrão.
+- `seedEssentials()` preenche só o que falta: categorias técnicas e tags padrão.
 - As contas padrão (Conta Corrente, Reserva / Poupança, Vale, Dinheiro) só são criadas **se a tabela de contas estiver vazia**.
 - Roda também depois de toda restauração de backup.
 
@@ -71,7 +72,8 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 
 - Cada arquivo exporta `version` (maior que 8) e `up(db)` e é registrado no array de `index.ts`.
 - A mesma mudança também entra em `schema.ts` (para instalações novas) e em `backupRestore.ts` (exportar e restaurar).
-- Nunca edite uma migration que já foi distribuída.
+- Nunca edite uma migration que já foi distribuída, e nunca apague tabela ou coluna: atualizar só acrescenta.
+- `upgradeFrom220.test.ts` prova que um banco da v2.2.0 sobe sem perder nem mudar uma linha. Ao publicar uma versão, congele uma fixture nova do mesmo jeito.
 
 **Acesso a dados**: SQL assíncrono cru (`runAsync`, `getAllAsync`, `getFirstAsync`, `withTransactionAsync`) por repositórios tipados em `src/db/repositories/`, exportados por `index.ts`.
 
@@ -83,7 +85,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 **Telas** (`src/app/`):
 
 - Abas: Início (`dashboard`), Extrato (`transactions`), Lançar (`index`), Carteira (`cards`) e Planejar (`goals`).
-- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês, regras de divisão e conquistas.
+- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês e regras de divisão.
 
 **Serviços** (`src/services/`):
 

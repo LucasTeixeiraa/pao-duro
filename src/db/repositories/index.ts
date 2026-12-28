@@ -8,7 +8,6 @@ export { TransactionRepository } from './TransactionRepository';
 export { AppSettingsRepository, SETTING_KEYS } from './AppSettingsRepository';
 export { TagRepository } from './TagRepository';
 export { CategoryRulesRepository } from './CategoryRulesRepository';
-export { AchievementRepository } from './AchievementRepository';
 export { SharedExpenseRepository } from './SharedExpenseRepository';
 export { SplitRuleRepository } from './SplitRuleRepository';
 export type { SplitRuleInput } from './SplitRuleRepository';

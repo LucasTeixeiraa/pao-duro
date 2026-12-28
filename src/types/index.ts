@@ -138,6 +138,8 @@ export interface Transaction {
   totalInstallments?: number;
   tags?: string[];
   createdAt: number;
+  /** Última edição de conteúdo (ms); ausente = nunca editado */
+  updatedAt?: number;
 }
 
 export interface CategoryExpense {
@@ -330,19 +332,6 @@ export interface CategoryRule {
   paymentMethodName?: string;
   matchCount: number;
   lastUsedAt: number;
-}
-
-export interface UserAchievement {
-  id: string;
-  badgeKey: string;
-  title: string;
-  description: string;
-  icon: string;
-  category: 'streak' | 'savings' | 'organization';
-  progress: number;
-  target: number;
-  unlockedAt?: number;
-  createdAt: number;
 }
 
 export interface ScheduledItem {

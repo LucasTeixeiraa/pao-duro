@@ -63,7 +63,7 @@ beforeEach(async () => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('resetDatabaseToDefaults', () => {
-  it('limpa dados do casal, mantém categorias técnicas, tags, conquistas e contas padrão', async () => {
+  it('limpa dados do casal, mantém categorias técnicas, tags e contas padrão', async () => {
     await TransactionRepository.delete(db, 'tx-1'); // gera tombstone
     expect(await countOf('sync_tombstones')).toBe(1);
 
@@ -83,7 +83,6 @@ describe('resetDatabaseToDefaults', () => {
     expect(ids).toEqual(expect.arrayContaining(['cat-transferencia', 'cat-ajuste', 'cat-fatura']));
     expect(ids).not.toContain('cat-mercado');
     expect(await countOf('tags')).toBeGreaterThan(0);
-    expect(await countOf('user_achievements')).toBeGreaterThan(0);
     expect(await countOf('payment_methods')).toBeGreaterThan(0);
     const accounts = (await db.getAllAsync<{ id: string; balance: number }>('SELECT id, balance FROM accounts'))
       .map((a) => a.id);
@@ -140,12 +139,11 @@ describe('resetDatabaseToDefaults', () => {
       goals: await countOf('couple_goals'),
       rules: await countOf('couple_split_rules'),
       closures: await countOf('closures'),
-      badges: await countOf('user_achievements'),
     });
     const before = await snapshot();
     const original = db.runAsync.bind(db);
     jest.spyOn(db, 'runAsync').mockImplementation(((sql: string, ...args: unknown[]) =>
-      sql.includes('INTO user_achievements')
+      sql.includes('INTO tags')
         ? Promise.reject(new Error('falha forçada'))
         : (original as (s: string, ...a: unknown[]) => ReturnType<typeof original>)(sql, ...args)) as typeof db.runAsync);
 
