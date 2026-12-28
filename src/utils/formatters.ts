@@ -31,6 +31,9 @@ export const maskValue = (formattedValue: string, isPrivacy: boolean): string =>
 export const maskAmountsInText = (text: string, isPrivacy: boolean): string =>
   isPrivacy ? text.replace(/R\$[\s\u00A0]*-?\d[\d.]*(,\d{1,2})?/g, 'R$ ••••••') : text;
 
+/** Primeira letra maiúscula, para começar frase com um nome que pode ser "seu par". */
+export const capitalizeFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function formatPercentage(value: number, maxDecimals: number = 2): string {
   if (!Number.isFinite(value) || Number.isNaN(value)) return '0%';
   const rounded = Number(Math.round(Number(value + 'e' + maxDecimals)) + 'e-' + maxDecimals);

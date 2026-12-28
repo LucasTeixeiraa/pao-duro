@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
+import { HouseFunding } from '../../domain/household';
 import { buildFixedOccurrence, fixedLaunchDate, resolveFixedFunding } from '../../domain/reminders/fixedLaunch';
 import { closeFixedLaunch, FixedLaunchRequest, requestFixedLaunch, useFixedLaunchRequest } from '../../hooks/fixedLaunchStore';
 import { promptWithdrawAfterFixedLaunch } from '../../hooks/provisionPrompt';
@@ -13,6 +14,7 @@ import { toCents } from '../../utils/currencyMath';
 import { formatDateOnlyBR, getTodayDateString, getTodayDateTimeString } from '../../utils/formatters';
 import { runWithPressLock } from '../../utils/pressLock';
 import { isDueDateLaunched, getLaunchedFixedDates } from '../../utils/recurrence';
+import { HouseExpenseToggle } from '../couple/HouseExpenseToggle';
 import { Button, FieldRow, ModalSheet, MoneyField } from '../ui';
 
 interface FixedLaunchFormProps {
@@ -22,11 +24,26 @@ interface FixedLaunchFormProps {
 
 /** Conteúdo da folha: tudo vem da fixa; só o valor pode mudar (conta de luz varia). */
 const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense: fe }) => {
-  const { allCategories, paymentMethods, accounts, creditCards, transactions, savingsGoals, addTransaction, isPrivacyMode } =
-    useFinancial();
+  const {
+    allCategories,
+    paymentMethods,
+    accounts,
+    creditCards,
+    transactions,
+    savingsGoals,
+    addTransaction,
+    isPrivacyMode,
+    isSingleIncome,
+    household,
+  } = useFinancial();
   const [cents, setCents] = useState(toCents(fe.amount));
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(false);
+  // Uma renda só: conta fixa é da casa, a não ser que a pessoa diga que não
+  const [isHouse, setIsHouse] = useState(true);
+  const [houseFunding, setHouseFunding] = useState<HouseFunding>('house');
+  const canChooseFunding = isSingleIncome && household.earner === 'partner';
+  const paidFromHouse = canChooseFunding && isHouse && houseFunding === 'house';
 
   const category = allCategories.find((c) => c.id === fe.categoryId);
   const paymentMethod = paymentMethods.find((p) => p.id === fe.paymentMethodId);
@@ -47,8 +64,8 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
     setSaving(true);
     try {
       const time = getTodayDateTimeString().slice(11);
-      await addTransaction(
-        buildFixedOccurrence({
+      await addTransaction({
+        ...buildFixedOccurrence({
           fixedExpense: fe,
           category,
           paymentMethod,
@@ -56,8 +73,11 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
           cards: creditCards,
           amountCents: cents,
           date: `${launchDate}T${time}`,
-        })
-      );
+        }),
+        ...(isSingleIncome && isHouse
+          ? { isShared: true, paidBy: 'me' as const, houseFunding: canChooseFunding ? houseFunding : 'house' }
+          : null),
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       closeFixedLaunch();
       // Fixa anual provisionada: oferece pagar com o que a caixinha juntou
@@ -92,7 +112,7 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
         />
         <FieldRow
           label="Pagamento"
-          value={[methodName, source].filter(Boolean).join(' · ') || 'Conta padrão'}
+          value={[methodName, paidFromHouse ? 'Conta da casa' : source].filter(Boolean).join(' · ') || 'Conta padrão'}
           icon={funding.creditCardId ? 'card-outline' : 'wallet-outline'}
         />
       </View>
@@ -103,6 +123,14 @@ const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixedExpense
         onChangeCents={setCents}
         concealed={isPrivacyMode}
       />
+      {isSingleIncome ? (
+        <HouseExpenseToggle
+          value={isHouse}
+          onChange={setIsHouse}
+          funding={canChooseFunding ? houseFunding : undefined}
+          onChangeFunding={setHouseFunding}
+        />
+      ) : null}
       {alreadyLaunched ? (
         <Text style={styles.notice}>Esta conta já foi lançada neste vencimento.</Text>
       ) : null}

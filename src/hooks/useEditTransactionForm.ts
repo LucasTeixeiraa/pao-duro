@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFinancial } from '../context/FinancialContext';
 import { describeTransactionLock } from '../domain/closures';
+import { HouseFunding } from '../domain/household';
 import { buildEditedTransaction, EditDraft, isCreditDraft } from '../domain/transactions/editTransaction';
 import { Transaction, TransactionClassification } from '../types';
 import { toCents } from '../utils/currencyMath';
@@ -23,6 +24,8 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     getTransactionTags,
     closures,
     isSharedAccountActive,
+    isSingleIncome,
+    household,
   } = useFinancial();
 
   // Acerto do casal trava valor, data, conta e divisão; mês fechado só avisa
@@ -44,6 +47,14 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     () => transaction.creditCardId ?? creditCards.find((c) => c.isActive)?.id
   );
   const [isShared, setIsShared] = useState(Boolean(transaction.isShared));
+  // Gasto da casa (uma renda só). O que já estava dividido continua no acerto, com o controle antigo.
+  const isHouseItem = transaction.isShared ? Boolean(transaction.houseFunding) : isSingleIncome;
+  const [houseFunding, setHouseFundingState] = useState<HouseFunding>(
+    transaction.houseFunding ?? (transaction.accountId || transaction.creditCardId ? 'received' : 'house')
+  );
+  const canChooseFunding =
+    isHouseItem && household.earner === 'partner' && (transaction.paidBy ?? 'me') === 'me';
+  const paidFromHouse = isShared && canChooseFunding && houseFunding === 'house';
   const [receiptUri, setReceiptUri] = useState<string | undefined>(transaction.receiptUri);
   const [tags, setTags] = useState<string[]>(transaction.tags ?? []);
   const [saving, setSaving] = useState(false);
@@ -93,6 +104,7 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     card,
     hasActiveCard: creditCards.some((c) => c.isActive),
     isShared,
+    houseFunding: isHouseItem ? (canChooseFunding ? houseFunding : 'house') : undefined,
     tags,
     receiptUri,
   };
@@ -117,8 +129,15 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     if (method?.accountId && (accountId || transaction.creditCardId)) setAccountId(method.accountId);
   };
 
+  /** Conta da casa: sai do outro celular. Dinheiro recebido: sai da conta da forma de pagamento. */
+  const setHouseFunding = (next: HouseFunding) => {
+    setHouseFundingState(next);
+    if (next === 'house') setAccountId(undefined);
+    else if (!accountId) setAccountId(paymentMethod?.accountId ?? activeAccounts[0]?.id);
+  };
+
   /** O que falta para salvar, ou null. */
-  const missing = isMovement ? null : !category ? 'a categoria' : isCredit && !card ? 'o cartão' : null;
+  const missing = isMovement ? null : !category ? 'a categoria' : isCredit && !paidFromHouse && !card ? 'o cartão' : null;
 
   const save = () =>
     runWithPressLock(saveLock, async () => {
@@ -170,6 +189,10 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     setCardId,
     isShared,
     setIsShared,
+    isHouseItem,
+    houseFunding: canChooseFunding ? houseFunding : undefined,
+    setHouseFunding,
+    paidFromHouse,
     // Fora do pareamento a divisão não vale; um lançamento antigo já dividido ainda mostra o controle
     canSplit: !isIncome && !isMovement && (isSharedAccountActive || Boolean(transaction.isShared)),
     receiptUri,

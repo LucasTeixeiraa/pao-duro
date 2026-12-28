@@ -1,6 +1,7 @@
 import { Transaction } from '../../types';
 import { isExpenseClassification } from '../../utils/classification';
 import { toCents } from '../../utils/currencyMath';
+import { isPaidWithReceivedMoney } from '../household/funding';
 import { myShareCents } from '../myShare';
 
 /** Lançamento enxuto para as análises: só receita e despesa, em centavos. */
@@ -27,6 +28,7 @@ export function toAnalysisTxs(transactions: Transaction[], myWeightPct: number |
   for (const tx of transactions) {
     const isIncome = tx.classification === 'receita';
     if (!isIncome && !isExpenseClassification(tx.classification)) continue;
+    if (isPaidWithReceivedMoney(tx)) continue;
     out.push({
       date: tx.date,
       cents: isIncome || myWeightPct === null ? toCents(tx.amount) : myShareCents(tx, myWeightPct),

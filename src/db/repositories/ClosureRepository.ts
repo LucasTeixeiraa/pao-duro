@@ -118,7 +118,7 @@ async function linkOpenItems(db: SQLiteDatabase, closureId: string, itemIds: str
     const result = await db.runAsync(
       `UPDATE transactions SET settlement_id = ?
        WHERE id IN (${chunk.map(() => '?').join(', ')})
-         AND is_shared = 1 AND (settlement_id IS NULL OR settlement_id = '')`,
+         AND is_shared = 1 AND house_funding IS NULL AND (settlement_id IS NULL OR settlement_id = '')`,
       [closureId, ...chunk]
     );
     changed += result.changes;

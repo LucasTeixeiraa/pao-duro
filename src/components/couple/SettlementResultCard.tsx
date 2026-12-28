@@ -6,7 +6,7 @@ import { useSettlementPreview } from '../../hooks/useSettlementPreview';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { formatCurrency, formatMonthYearBR, formatPercentage, maskValue } from '../../utils/formatters';
+import { capitalizeFirst, formatCurrency, formatMonthYearBR, formatPercentage, maskValue } from '../../utils/formatters';
 import { Button, Card, CardDivider, Chip, MoneyText } from '../ui';
 
 type Settlement = ReturnType<typeof useSettlementPreview>;
@@ -100,7 +100,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <CardDivider style={styles.divider} />
           <Line label="Total dividido" amount={preview.totalShared} privacy={isPrivacyMode} />
           <Line label="Você pagou" amount={preview.myPaid} privacy={isPrivacyMode} />
-          <Line label={`${partnerName} pagou`} amount={preview.partnerPaid} privacy={isPrivacyMode} />
+          <Line label={`${capitalizeFirst(partnerName)} pagou`} amount={preview.partnerPaid} privacy={isPrivacyMode} />
           <Line label="Sua parte justa" amount={preview.myFairShare} privacy={isPrivacyMode} />
           <Line label={`Parte de ${partnerName}`} amount={preview.partnerFairShare} privacy={isPrivacyMode} />
           <Line

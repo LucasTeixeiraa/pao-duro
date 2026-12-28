@@ -11,6 +11,9 @@ import {
   MonthCloseSummary,
   SettlementPreview,
 } from '../../domain/closures';
+import { AppSettingsRepository } from '../../db/repositories/AppSettingsRepository';
+import { HouseholdRepository } from '../../db/repositories/HouseholdRepository';
+import { DEFAULT_HOUSEHOLD, Household, HouseholdEarner, HouseholdMode } from '../../domain/household';
 import { SplitRuleInput, SplitRuleRepository } from '../../db/repositories/SplitRuleRepository';
 import { CoupleSplitRule } from '../../domain/splitRules';
 import {
@@ -30,6 +33,8 @@ export function useSharedExpensesDomain(
   const [dashboardCostMode, setDashboardCostMode] = useState<'cash' | 'real_cost'>('cash');
   // Conta compartilhada ativa = dois apps pareados. Sem ela, não existe rateio.
   const [isSharedAccountActive, setIsSharedAccountActive] = useState(false);
+  // Como a casa funciona (v23): sem pareamento vale sempre o padrão
+  const [household, setHousehold] = useState<Household>(DEFAULT_HOUSEHOLD);
 
   // Regras de divisão (v14): cada aparelho tem as suas
   const [splitRules, setSplitRules] = useState<CoupleSplitRule[]>([]);
@@ -60,10 +65,36 @@ export function useSharedExpensesDomain(
 
   const refreshSharedAccountStatus = useCallback(async (): Promise<boolean> => {
     if (!db) return false;
-    const linked = await isCoupleLinked(db);
+    const [linked, house] = await Promise.all([isCoupleLinked(db), HouseholdRepository.get(db)]);
     setIsSharedAccountActive(linked);
+    // Mesma referência enquanto nada muda: não recalcula as telas a cada leitura
+    setHousehold((prev) => (JSON.stringify(prev) === JSON.stringify(house) ? prev : house));
     return linked;
   }, [db]);
+
+  const isSingleIncome = isSharedAccountActive && household.mode === 'single_income';
+
+  /** Troca o modo da casa; o outro aparelho recebe na próxima sincronização. */
+  const setHouseholdMode = useCallback(
+    async (mode: HouseholdMode, earner: HouseholdEarner): Promise<void> => {
+      if (!db) throw new Error('Database not ready');
+      await HouseholdRepository.setMode(db, mode, earner);
+      await AppSettingsRepository.set(db, 'pending_couple_sync', '1');
+      await refreshSharedAccountStatus();
+    },
+    [db, refreshSharedAccountStatus]
+  );
+
+  /** Conta que paga os gastos da casa lançados pela outra pessoa (só deste aparelho). */
+  const setHouseAccount = useCallback(
+    async (accountId: string, options: { linkPending: boolean }): Promise<void> => {
+      if (!db) throw new Error('Database not ready');
+      await HouseholdRepository.setHouseAccount(db, accountId, options);
+      await refreshSharedAccountStatus();
+      if (onAfterMutation) await onAfterMutation();
+    },
+    [db, refreshSharedAccountStatus, onAfterMutation]
+  );
 
   /** Percentuais sugeridos (ponderados pela renda) para pré-preencher um lançamento rateado. */
   const getSplitDefaults = useCallback(
@@ -242,9 +273,14 @@ export function useSharedExpensesDomain(
     confirmMonthClose,
     sharedSummary,
     setSharedSummary,
-    dashboardCostMode,
+    // Com uma renda só não há "minha parte": todo gasto da casa conta inteiro
+    dashboardCostMode: isSingleIncome ? ('cash' as const) : dashboardCostMode,
     setDashboardCostMode,
     isSharedAccountActive,
+    household,
+    isSingleIncome,
+    setHouseholdMode,
+    setHouseAccount,
     refreshSharedAccountStatus,
     getSplitDefaults,
     loadSharedSummary,

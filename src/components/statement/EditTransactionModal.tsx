@@ -11,6 +11,7 @@ import { typography } from '../../theme/typography';
 import { Transaction } from '../../types';
 import { formatDateTimeBR } from '../../utils/formatters';
 import { CategoryPickerContent } from '../categories/CategoryPickerContent';
+import { HouseExpenseToggle } from '../couple/HouseExpenseToggle';
 import { DateTimePickerModal } from '../DateTimePickerModal';
 import { OptionPickerContent, PickerOption } from '../OptionPickerModal';
 import { describePaymentAccount } from '../payment/paymentLabels';
@@ -189,7 +190,16 @@ const EditTransactionSheet: React.FC<{
                 divider
               />
             ) : null}
-            {form.isCredit ? (
+            {form.paidFromHouse ? (
+              <FieldRow
+                label="Sai da conta"
+                value="Conta da casa"
+                hint="Não mexe nas suas contas"
+                icon="home-outline"
+                color={colors.coupleLight}
+                divider
+              />
+            ) : form.isCredit ? (
               <FieldRow
                 label="Entra na fatura do cartão"
                 value={form.card?.name}
@@ -232,7 +242,16 @@ const EditTransactionSheet: React.FC<{
 
         {form.canSplit ? (
           <LockedFields locked={form.isLocked}>
-            <SplitRow form={form} />
+            {form.isHouseItem ? (
+              <HouseExpenseToggle
+                value={form.isShared}
+                onChange={form.setIsShared}
+                funding={form.houseFunding}
+                onChangeFunding={form.setHouseFunding}
+              />
+            ) : (
+              <SplitRow form={form} />
+            )}
           </LockedFields>
         ) : null}
 

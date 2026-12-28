@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { getPartnerName } from '../db/coupleLink';
+import { useFinancial } from '../context/FinancialContext';
+import { DEFAULT_PARTNER_NAME, getPartnerName } from '../db/coupleLink';
 import { useDatabase } from '../db/DatabaseContext';
 
-/** Nome do(a) parceiro(a) pareado(a) (ex.: "Bia"), ou "parceiro(a)" sem nome salvo. */
+/** Nome da outra pessoa (ex.: "Bia"), ou "seu par" sem nome salvo. Relido depois de sincronizar. */
 export function usePartnerName(): string {
   const { db } = useDatabase();
-  const [name, setName] = useState('parceiro(a)');
+  const { transactionsVersion } = useFinancial();
+  const [name, setName] = useState(DEFAULT_PARTNER_NAME);
   useEffect(() => {
     if (!db) return;
     let alive = true;
@@ -13,10 +15,10 @@ export function usePartnerName(): string {
       .then((value) => {
         if (alive) setName(value);
       })
-      .catch((err) => console.warn('[Casal] Falha ao ler o nome do parceiro', err));
+      .catch((err) => console.warn('[Casal] Falha ao ler o nome da outra pessoa', err));
     return () => {
       alive = false;
     };
-  }, [db]);
+  }, [db, transactionsVersion]);
   return name;
 }

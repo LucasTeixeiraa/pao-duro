@@ -78,6 +78,18 @@ describe('deriveSplitState (switch "Dividir" no Lançar)', () => {
     ).toEqual({ isShared: true, edited: true, myPct: 70, byRule: false });
   });
 
+  it('casal com uma renda só: todo gasto novo já é da casa, sem percentual nem regra', () => {
+    const base = { canSplit: true, rule: mercado, manual: untouched, defaultMyPct: 60, singleIncome: true };
+    expect(deriveSplitState({ ...base, source: null })).toMatchObject({ isShared: true, edited: false, byRule: false });
+    // Desligado na mão (gasto só meu) e atalho de um gasto pessoal: valem
+    expect(deriveSplitState({ ...base, source: 'manual' }).isShared).toBe(false);
+    expect(deriveSplitState({ ...base, source: 'template' }).isShared).toBe(false);
+    // Atalho de um gasto antigo dividido 70/30: continua da casa, sem o percentual
+    const template = { ...base, source: 'template' as const, manual: { isShared: true, edited: true, myPct: 70 } };
+    expect(deriveSplitState(template)).toMatchObject({ isShared: true, edited: false });
+    expect(deriveSplitState({ ...base, source: null, canSplit: false }).isShared).toBe(false);
+  });
+
   it('desligar no switch vale só para aquele lançamento (escolha manual vence)', () => {
     expect(
       deriveSplitState({ source: 'manual', canSplit: true, rule: moradia, manual: untouched, defaultMyPct: 60 })

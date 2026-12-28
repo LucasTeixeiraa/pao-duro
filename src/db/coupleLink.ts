@@ -18,10 +18,18 @@ export async function isCoupleLinked(db: SQLiteDatabase): Promise<boolean> {
   return rows.length === PAIRING_KEYS.length;
 }
 
-/** Nome do(a) parceiro(a) informado no pareamento, ou um rótulo neutro. */
+/**
+ * Como chamar a outra pessoa enquanto o nome dela não chega (só vem na primeira sincronização).
+ * Funciona depois de "de" e "com": "renda de seu par".
+ */
+export const DEFAULT_PARTNER_NAME = 'seu par';
+
+/** Nome da outra pessoa, vindo do convite ou da sincronização, ou um rótulo neutro. */
 export async function getPartnerName(db: SQLiteDatabase): Promise<string> {
   const row = await db.getFirstAsync<{ value: string }>(
     "SELECT value FROM app_settings WHERE key = 'couple_partner_name'"
   );
-  return row?.value?.trim() || 'parceiro(a)';
+  const name = row?.value?.trim();
+  // 'parceiro(a)' era gravado como nome por versões antigas
+  return !name || name === 'parceiro(a)' ? DEFAULT_PARTNER_NAME : name;
 }

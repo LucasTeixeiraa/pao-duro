@@ -50,31 +50,31 @@ export const InfoHelpPresets = {
   },
 
   coupleSync: {
-    title: 'A Dois: rateio e acerto',
-    subtitle: 'Sincronização E2EE offline-first e acerto mensal',
+    title: 'Como usar a dois',
+    subtitle: 'Dois celulares, cada um com o seu app',
     steps: [
       {
-        title: 'Pareamento por QR Code',
+        title: 'Escolha como a casa funciona',
         description:
-          'Aponte a câmera para parear ambos os aparelhos com uma chave de criptografia simétrica de ponta a ponta.',
+          'Cada um com a sua renda: vocês dividem os gastos em comum e acertam depois. Uma renda só: o dinheiro é da casa, sem dívida nem acerto.',
       },
       {
-        title: 'Dividir uma despesa',
+        title: 'Conecte os celulares',
         description:
-          'Ao lançar uma despesa, ative "Dividir esta despesa". O percentual vem preenchido pela proporção das rendas do mês e pode ser editado.',
+          'Um cria o convite e o outro lê o QR Code (ou cola o código) em Ajustes › Celular da outra pessoa.',
       },
       {
-        title: 'Conta feita em centavos',
+        title: 'Lance normalmente',
         description:
-          'O sistema calcula a divisão justa pela renda mensal usando a Regra do Resto, sem perda de centavos.',
+          'Só o que você marcar como despesa dividida ou gasto da casa vai para o outro celular. O resto é só seu.',
       },
       {
-        title: 'Liquidação com 1 Toque',
+        title: 'Sincronize',
         description:
-          'No final do mês, "Fechar Mês e Liquidar Acerto" calcula o saldo líquido exato e gera a transação de ajuste.',
+          'Em Planejar › A Dois: pelo Drive, se os dois usam a mesma conta Google, ou enviando o arquivo por mensagem.',
       },
     ],
-    note: 'Sincronização com arquivos separados por usuário (userA/userB) previne conflitos mesmo sem internet.',
+    note: 'O que vocês trocam vai cifrado: só os dois celulares conseguem ler.',
   },
 };
 

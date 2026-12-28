@@ -62,4 +62,21 @@ describe('buildEditedTransaction', () => {
     const updated = buildEditedTransaction(transfer, draftOf(transfer, { destinationId: 'a3', category: salary, title: ' ' }));
     expect(updated).toMatchObject({ destinationAccountId: 'a3', categoryId: 'c1', title: 'Cinema' });
   });
+
+  it('gasto da casa: guarda a origem do dinheiro; deixando de ser da casa, a origem some', () => {
+    const tx: Transaction = { ...base, isShared: true, paidBy: 'me', houseFunding: 'house' };
+    expect(buildEditedTransaction(tx, draftOf(tx, { houseFunding: 'received', accountId: 'a1' }))).toMatchObject({
+      isShared: true, houseFunding: 'received', accountId: 'a1',
+    });
+    const mine = buildEditedTransaction(tx, draftOf(tx, { houseFunding: 'house', isShared: false }));
+    expect(mine).toMatchObject({ isShared: false, paidBy: undefined });
+    expect(mine.houseFunding).toBeUndefined();
+  });
+
+  it('gasto dividido antigo não vira gasto da casa ao editar', () => {
+    const tx: Transaction = { ...base, isShared: true, paidBy: 'partner', customMyWeightPct: 40 };
+    const updated = buildEditedTransaction(tx, draftOf(tx, { title: 'Outro' }));
+    expect(updated).toMatchObject({ isShared: true, paidBy: 'partner', customMyWeightPct: 40 });
+    expect(updated.houseFunding).toBeUndefined();
+  });
 });

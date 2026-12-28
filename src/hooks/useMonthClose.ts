@@ -152,7 +152,7 @@ export function useMonthClose(monthKey: string) {
   }, [creditCards, transactions, invoicePayments, monthEnd]);
 
   const coupleOpenItems = useMemo(
-    () => (monthTx ?? []).filter((t) => t.isShared && !t.settlementId).length,
+    () => (monthTx ?? []).filter((t) => t.isShared && !t.houseFunding && !t.settlementId).length,
     [monthTx]
   );
 

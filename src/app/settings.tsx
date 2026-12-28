@@ -3,7 +3,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { BackupModal } from '../components/settings/BackupModal';
-import { CoupleSyncPairingModal } from '../components/couple/CoupleSyncPairingModal';
+import { CoupleSettingsGroup } from '../components/settings/CoupleSettingsGroup';
 import { FixedExpensesModal } from '../components/FixedExpensesModal';
 import { PaymentMethodsSheet } from '../components/payment/PaymentMethodsSheet';
 import { ScreenContainer } from '../components/ScreenContainer';
@@ -26,7 +26,6 @@ import { useDatabase } from '../db/DatabaseContext';
 import { SETTING_KEYS } from '../db/repositories';
 import { useBooleanSetting } from '../hooks/useBooleanSetting';
 import { useSheet } from '../hooks/useSheet';
-import { CoupleSyncMetadata, CoupleSyncService } from '../services/coupleSyncService';
 import {
   CloudBackupMetadata,
   formatBytes,
@@ -37,11 +36,11 @@ import { layout, radius, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { formatDateBR } from '../utils/formatters';
 
-type OpenModal = 'fixed' | 'payment' | 'backup' | 'pairing' | null;
+type OpenModal = 'fixed' | 'payment' | 'backup' | 'house' | 'pairing' | null;
 
 /** `/settings?open=backup` já abre a folha pedida (nuvem do cabeçalho, atalhos das Análises). */
 const modalFromParam = (open?: string): OpenModal =>
-  open === 'fixed' || open === 'payment' || open === 'backup' || open === 'pairing' ? open : null;
+  open === 'fixed' || open === 'payment' || open === 'backup' || open === 'house' || open === 'pairing' ? open : null;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -74,7 +73,6 @@ export default function SettingsScreen() {
   }
   const profileSheet = useSheet();
   const [cloudMeta, setCloudMeta] = useState<CloudBackupMetadata | null>(null);
-  const [syncMeta, setSyncMeta] = useState<CoupleSyncMetadata | null>(null);
   const [resetVisible, setResetVisible] = useState(false);
   const [autoOpenKeyboard, setAutoOpenKeyboard] = useBooleanSetting(
     SETTING_KEYS.autoOpenAmountKeyboard,
@@ -87,22 +85,17 @@ export default function SettingsScreen() {
   const [appLock, setAppLockStored] = useBooleanSetting(SETTING_KEYS.appLockEnabled, false);
   const [isResetting, setIsResetting] = useState(false);
 
-  // Estado do backup e do pareamento (relido ao fechar as folhas que mexem neles).
+  // Estado do backup (relido ao fechar as folhas que mexem nele).
   // Request-ID: uma leitura antiga que termina depois não sobrescreve a mais nova.
   const metadataRequest = useRef(0);
   const loadMetadata = useCallback((): Promise<void> => {
     if (!db) return Promise.resolve();
     const requestId = ++metadataRequest.current;
-    return Promise.all([
-      GoogleDriveService.getCloudBackupMetadata(db),
-      CoupleSyncService.getSyncMetadata(db),
-    ])
-      .then(([cloud, sync]) => {
-        if (requestId !== metadataRequest.current) return;
-        setCloudMeta(cloud);
-        setSyncMeta(sync);
+    return GoogleDriveService.getCloudBackupMetadata(db)
+      .then((cloud) => {
+        if (requestId === metadataRequest.current) setCloudMeta(cloud);
       })
-      .catch((err: unknown) => console.warn('[Ajustes] Falha ao ler o estado do backup/sync', err));
+      .catch((err: unknown) => console.warn('[Ajustes] Falha ao ler o estado do backup', err));
   }, [db]);
 
   useEffect(() => {
@@ -112,6 +105,7 @@ export default function SettingsScreen() {
   const closeModal = useCallback(() => {
     setModal(null);
     void loadMetadata();
+    // Restaurar um backup pode mudar a conexão do casal
     void refreshSharedAccountStatus();
   }, [loadMetadata, refreshSharedAccountStatus]);
 
@@ -195,31 +189,7 @@ export default function SettingsScreen() {
         />
       </SettingsGroup>
 
-      <SettingsGroup title="A dois">
-        <SettingsRow
-          icon="people-outline"
-          color={colors.couple}
-          label="Conta compartilhada"
-          description={
-            syncMeta?.isPaired
-              ? `Pareado com ${syncMeta.partnerName || 'a outra pessoa'} · criptografia de ponta a ponta`
-              : 'Pareie dois aparelhos por QR Code para dividir despesas'
-          }
-          badge={syncMeta?.isPaired ? 'Pareado' : 'Parear'}
-          badgeColor={syncMeta?.isPaired ? colors.income : colors.textSecondary}
-          onPress={() => setModal('pairing')}
-          divider={syncMeta?.isPaired}
-        />
-        {syncMeta?.isPaired ? (
-          <SettingsRow
-            icon="git-branch-outline"
-            color={colors.couple}
-            label="Regras de divisão"
-            description="Percentual próprio por categoria"
-            onPress={() => router.push('/split-rules')}
-          />
-        ) : null}
-      </SettingsGroup>
+      <CoupleSettingsGroup sheet={modal === 'house' || modal === 'pairing' ? modal : null} onOpenSheet={setModal} />
 
       <MonthCloseSettings />
 
@@ -302,21 +272,12 @@ export default function SettingsScreen() {
       <FixedExpensesModal visible={modal === 'fixed'} onClose={closeModal} />
       <PaymentMethodsSheet visible={modal === 'payment'} onClose={closeModal} />
       <BackupModal visible={modal === 'backup'} onClose={closeModal} />
-      <CoupleSyncPairingModal
-        visible={modal === 'pairing'}
-        onClose={closeModal}
-        onPairingComplete={() => {
-          void loadMetadata();
-          void refreshSharedAccountStatus();
-        }}
-      />
-
       <ConfirmActionModal
         visible={resetVisible}
         variant="danger"
         title="Apagar tudo e recomeçar"
         description="Apagar todos os dados deste aparelho e voltar ao estado inicial? Não dá para desfazer."
-        accountingEffect="São apagados lançamentos, contas, caixinhas, cartões, faturas, categorias, formas de pagamento e acertos. O pareamento e os backups no Drive continuam como estão."
+        accountingEffect="São apagados lançamentos, contas, caixinhas, cartões, faturas, categorias, formas de pagamento e acertos. A conexão com a outra pessoa e os backups no Drive continuam como estão."
         confirmLabel="Apagar tudo"
         cancelLabel="Cancelar"
         isLoading={isResetting}

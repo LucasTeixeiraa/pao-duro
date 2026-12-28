@@ -200,8 +200,10 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           </Text>
           {isShared ? (
             <View style={styles.sharedBadge}>
-              <Ionicons name="people" size={11} color={colors.coupleLight} />
-              <Text style={styles.sharedBadgeText}>{formatPercentage(myWeight, 0)}</Text>
+              <Ionicons name={transaction.houseFunding ? 'home' : 'people'} size={11} color={colors.coupleLight} />
+              <Text style={styles.sharedBadgeText}>
+                {transaction.houseFunding ? 'Casa' : formatPercentage(myWeight, 0)}
+              </Text>
             </View>
           ) : null}
           {transaction.receiptUri ? (

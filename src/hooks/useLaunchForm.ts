@@ -12,6 +12,7 @@ import {
   TransactionClassification,
 } from '../types';
 import { AccountSource, resolveAccount } from '../domain/funding/resolveAccount';
+import { HouseFunding } from '../domain/household';
 import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/splitRules';
 import { promptContributionAfterSalary } from './contributionPrompt';
 import { isCreditMethodName as isCreditName } from '../utils/billing';
@@ -50,6 +51,8 @@ export function useLaunchForm() {
     updatePaymentMethod,
     suggestCategoryForTitle,
     isSharedAccountActive,
+    isSingleIncome,
+    household,
     getSplitDefaults,
     sharedSummary,
     splitRules,
@@ -114,6 +117,101 @@ export function useLaunchForm() {
     return activeCategory.subcategories[0];
   }, [activeCategory, selectedSubcategory]);
 
+  // ─── Rateio (só existe com conta compartilhada ativa) ───────────────────────
+  const canSplit = isSharedAccountActive && !isIncome && !isTransfer;
+  // Quem mexeu no switch neste lançamento; enquanto ninguém mexeu, vale a regra da categoria
+  const [splitSource, setSplitSource] = useState<SplitSource>(null);
+  const [isShared, setIsShared] = useState(false);
+  const [defaultMyPct, setDefaultMyPct] = useState(
+    () => sharedSummary?.settlement.myWeightPct ?? 50
+  );
+  const [mySplitPct, setMySplitPctState] = useState(defaultMyPct);
+  const [splitEdited, setSplitEdited] = useState(false);
+
+  // Percentual sugerido: proporção das rendas no mês do lançamento
+  const launchMonthKey = dateTime.slice(0, 7);
+  useEffect(() => {
+    if (!isSharedAccountActive) return;
+    let alive = true;
+    getSplitDefaults(launchMonthKey)
+      .then((d) => {
+        if (alive) setDefaultMyPct(clampPct(d.myWeightPct));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [isSharedAccountActive, getSplitDefaults, launchMonthKey]);
+
+  // Regra de divisão (A Dois › Regras de divisão) da categoria/subcategoria escolhida
+  const activeSplitRule = useMemo(
+    () =>
+      activeCategory
+        ? resolveSplitRule(
+            splitRules,
+            {
+              categoryId: activeCategory.id,
+              subcategory: activeSubcategory,
+              categoryActive: activeCategory.isActive !== false,
+            },
+            defaultMyPct
+          )
+        : null,
+    [splitRules, activeCategory, activeSubcategory, defaultMyPct]
+  );
+  const split = useMemo(
+    () =>
+      deriveSplitState({
+        source: splitSource,
+        canSplit,
+        rule: activeSplitRule,
+        manual: { isShared, edited: splitEdited, myPct: mySplitPct },
+        defaultMyPct,
+        singleIncome: isSingleIncome,
+      }),
+    [splitSource, canSplit, activeSplitRule, isShared, splitEdited, mySplitPct, defaultMyPct, isSingleIncome]
+  );
+  // Uma renda só: quem não tem renda diz de onde saiu o dinheiro (fica para os próximos)
+  const [fundingChoice, setHouseFunding] = useState<HouseFunding>('house');
+  const canChooseFunding = isSingleIncome && household.earner === 'partner' && split.isShared;
+  const houseFunding: HouseFunding | undefined =
+    isSingleIncome && split.isShared ? (canChooseFunding ? fundingChoice : 'house') : undefined;
+  /** O dinheiro sai da conta da casa, no outro aparelho: aqui não mexe em conta nem cartão */
+  const paidFromHouse = canChooseFunding && houseFunding === 'house';
+  const effectiveMyPct = split.myPct;
+  const effectivePartnerPct = roundTo2Decimals(100 - effectiveMyPct);
+
+  // Os chips de percentual só aparecem com o switch ligado: mexer neles fixa a escolha manual
+  const setMySplitPct = useCallback((value: number) => {
+    setSplitSource('manual');
+    setIsShared(true);
+    setMySplitPctState(clampPct(value));
+    setSplitEdited(true);
+  }, []);
+  const resetSplitToDefault = useCallback(() => {
+    setSplitSource('manual');
+    setIsShared(true);
+    setSplitEdited(false);
+  }, []);
+  /** Desligar a regra vale só para este lançamento. */
+  const toggleShared = useCallback(() => {
+    setSplitSource('manual');
+    setIsShared(!split.isShared);
+    setSplitEdited(false);
+  }, [split.isShared]);
+  /** Atalhos (Repetir último/favoritos): copia o rateio do lançamento original; a regra não sobrescreve. */
+  const applySharedTemplate = useCallback((shared: boolean, myPct?: number, funding?: HouseFunding) => {
+    setSplitSource('template');
+    setIsShared(shared);
+    if (funding) setHouseFunding(funding);
+    if (shared && myPct !== undefined && myPct !== null) {
+      setMySplitPctState(clampPct(myPct));
+      setSplitEdited(true);
+    } else {
+      setSplitEdited(false);
+    }
+  }, []);
+
   // ─── Forma de pagamento, conta e cartão ─────────────────────────────────────
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
@@ -143,7 +241,7 @@ export function useLaunchForm() {
 
   // Compra no crédito vai para a fatura do cartão e não mexe no saldo de nenhuma conta
   const isCreditPurchase =
-    !isIncome && !isTransfer && isCreditName(activePaymentMethod?.name) && activeCard !== null;
+    !isIncome && !isTransfer && !paidFromHouse && isCreditName(activePaymentMethod?.name) && activeCard !== null;
   const canInstallment = classification === 'despesa_variavel' && isCreditPurchase;
 
   // Conta: trocada à mão → forma escolhida → categoria → forma pré-selecionada → primeira ativa
@@ -166,6 +264,7 @@ export function useLaunchForm() {
   const canLinkAccount =
     accountSource === 'manual' &&
     !isTransfer &&
+    !paidFromHouse &&
     !isCreditName(activePaymentMethod?.name) &&
     activePaymentMethod !== null &&
     activePaymentMethod.accountId !== activeAccount?.id;
@@ -239,92 +338,6 @@ export function useLaunchForm() {
     }
     setSuggestedRule(null);
   }, [suggestedRule, categories]);
-
-  // ─── Rateio (só existe com conta compartilhada ativa) ───────────────────────
-  const canSplit = isSharedAccountActive && !isIncome && !isTransfer;
-  // Quem mexeu no switch neste lançamento; enquanto ninguém mexeu, vale a regra da categoria
-  const [splitSource, setSplitSource] = useState<SplitSource>(null);
-  const [isShared, setIsShared] = useState(false);
-  const [defaultMyPct, setDefaultMyPct] = useState(
-    () => sharedSummary?.settlement.myWeightPct ?? 50
-  );
-  const [mySplitPct, setMySplitPctState] = useState(defaultMyPct);
-  const [splitEdited, setSplitEdited] = useState(false);
-
-  // Percentual sugerido: proporção das rendas no mês do lançamento
-  const launchMonthKey = dateTime.slice(0, 7);
-  useEffect(() => {
-    if (!isSharedAccountActive) return;
-    let alive = true;
-    getSplitDefaults(launchMonthKey)
-      .then((d) => {
-        if (alive) setDefaultMyPct(clampPct(d.myWeightPct));
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [isSharedAccountActive, getSplitDefaults, launchMonthKey]);
-
-  // Regra de divisão (A Dois › Regras de divisão) da categoria/subcategoria escolhida
-  const activeSplitRule = useMemo(
-    () =>
-      activeCategory
-        ? resolveSplitRule(
-            splitRules,
-            {
-              categoryId: activeCategory.id,
-              subcategory: activeSubcategory,
-              categoryActive: activeCategory.isActive !== false,
-            },
-            defaultMyPct
-          )
-        : null,
-    [splitRules, activeCategory, activeSubcategory, defaultMyPct]
-  );
-  const split = useMemo(
-    () =>
-      deriveSplitState({
-        source: splitSource,
-        canSplit,
-        rule: activeSplitRule,
-        manual: { isShared, edited: splitEdited, myPct: mySplitPct },
-        defaultMyPct,
-      }),
-    [splitSource, canSplit, activeSplitRule, isShared, splitEdited, mySplitPct, defaultMyPct]
-  );
-  const effectiveMyPct = split.myPct;
-  const effectivePartnerPct = roundTo2Decimals(100 - effectiveMyPct);
-
-  // Os chips de percentual só aparecem com o switch ligado: mexer neles fixa a escolha manual
-  const setMySplitPct = useCallback((value: number) => {
-    setSplitSource('manual');
-    setIsShared(true);
-    setMySplitPctState(clampPct(value));
-    setSplitEdited(true);
-  }, []);
-  const resetSplitToDefault = useCallback(() => {
-    setSplitSource('manual');
-    setIsShared(true);
-    setSplitEdited(false);
-  }, []);
-  /** Desligar a regra vale só para este lançamento. */
-  const toggleShared = useCallback(() => {
-    setSplitSource('manual');
-    setIsShared(!split.isShared);
-    setSplitEdited(false);
-  }, [split.isShared]);
-  /** Atalhos (Repetir último/favoritos): copia o rateio do lançamento original; a regra não sobrescreve. */
-  const applySharedTemplate = useCallback((shared: boolean, myPct?: number) => {
-    setSplitSource('template');
-    setIsShared(shared);
-    if (shared && myPct !== undefined && myPct !== null) {
-      setMySplitPctState(clampPct(myPct));
-      setSplitEdited(true);
-    } else {
-      setSplitEdited(false);
-    }
-  }, []);
 
   // ─── Transferência ──────────────────────────────────────────────────────────
   const [transferKind, setTransferKind] = useState<TransferKind>('bank_to_bank');
@@ -460,9 +473,10 @@ export function useLaunchForm() {
         paymentMethodId: activePaymentMethod?.id,
         paymentMethodName: activePaymentMethod?.name,
         creditCardId: isCreditPurchase ? activeCard?.id : undefined,
-        accountId: isCreditPurchase ? undefined : activeAccount?.id,
+        accountId: isCreditPurchase || paidFromHouse ? undefined : activeAccount?.id,
         isShared: shared,
         paidBy: shared ? ('me' as const) : undefined,
+        houseFunding: shared ? houseFunding : undefined,
         // Sem edição manual, o lançamento acompanha o rateio do mês (proporção das rendas)
         customMyWeightPct: shared && split.edited ? effectiveMyPct : undefined,
         customPartnerWeightPct: shared && split.edited ? effectivePartnerPct : undefined,
@@ -499,7 +513,7 @@ export function useLaunchForm() {
     cents, isPrivacyMode, isTransfer, isFixed, isIncome, transferAccount, transferKind, transferDestAccount,
     transferVault, transferBetweenAccounts, saveDateTime, title, activeCategory, activeSubcategory,
     addFixedExpense, deleteFixedExpense, activePaymentMethod, recurrence, customIntervalMonths, dueDay, durationMode, durationMonths, fixedLaunchNow,
-    canSplit, split, classification, isCreditPurchase, activeCard, activeAccount,
+    canSplit, split, houseFunding, paidFromHouse, classification, isCreditPurchase, activeCard, activeAccount,
     effectiveMyPct, effectivePartnerPct, selectedTags, receiptUri, canInstallment,
     installmentsCount, addInstallmentTransactions, addTransaction, resetAfterSave, savingsGoals, transactions,
   ]);
@@ -513,13 +527,13 @@ export function useLaunchForm() {
       ? transferKind === 'vault_to_bank'
         ? null
         : transferAccount
-      : isIncome || isCreditPurchase
+      : isIncome || isCreditPurchase || paidFromHouse
         ? null
         : activeAccount;
     if (!source) return null;
     const balanceAfterCents = toCents(source.balance) - cents;
     return balanceAfterCents < 0 ? { accountName: source.name, balanceAfterCents } : null;
-  }, [cents, isFixed, fixedLaunchNow, isTransfer, transferKind, transferAccount, isIncome, isCreditPurchase, activeAccount]);
+  }, [cents, isFixed, fixedLaunchNow, isTransfer, transferKind, transferAccount, isIncome, isCreditPurchase, paidFromHouse, activeAccount]);
 
   return {
     // básico
@@ -540,6 +554,8 @@ export function useLaunchForm() {
     splitByRule: split.byRule,
     defaultMyPct, mySplitPct: effectiveMyPct, partnerSplitPct: effectivePartnerPct,
     setMySplitPct, resetSplitToDefault,
+    // casa com uma renda só
+    isSingleIncome, canChooseFunding, houseFunding, setHouseFunding, paidFromHouse,
     // transferência
     transferKind, setTransferKind, transferAccount, setTransferOriginId,
     transferDestAccount, setTransferDestAccountId, transferVault, setTransferVaultId,

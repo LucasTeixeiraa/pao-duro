@@ -1,4 +1,5 @@
 import type { Category, CreditCard, PaymentMethod, Transaction, TransactionClassification } from '../../types';
+import type { HouseFunding } from '../household';
 import { isCreditMethodName } from '../../utils/billing';
 import { fromCents } from '../../utils/currencyMath';
 
@@ -18,6 +19,8 @@ export interface EditDraft {
   card?: CreditCard;
   hasActiveCard: boolean;
   isShared: boolean;
+  /** Casal com uma renda só: de onde saiu o dinheiro. Ausente = gasto dividido (ou só meu) */
+  houseFunding?: HouseFunding;
   tags: string[];
   receiptUri?: string;
 }
@@ -77,5 +80,6 @@ export function buildEditedTransaction(original: Transaction, draft: EditDraft):
     accountId: isCredit ? undefined : draft.accountId || undefined,
     isShared,
     paidBy: isShared ? original.paidBy || 'me' : undefined,
+    houseFunding: isShared ? draft.houseFunding : undefined,
   };
 }

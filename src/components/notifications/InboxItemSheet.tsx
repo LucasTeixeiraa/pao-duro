@@ -12,6 +12,7 @@ import { isExpenseClassification } from '../../utils/classification';
 import { fromCents } from '../../utils/currencyMath';
 import { isCreditMethodName } from '../../utils/billing';
 import { CategoryPickerContent } from '../categories/CategoryPickerContent';
+import { HouseExpenseToggle } from '../couple/HouseExpenseToggle';
 import { OptionPickerContent, PickerOption } from '../OptionPickerModal';
 import { describePaymentAccount } from '../payment/paymentLabels';
 import { Button, Card, FieldRow, ModalSheet, MoneyText } from '../ui';
@@ -28,6 +29,8 @@ interface InboxItemSheetProps {
   onSetCategory: (id: string, categoryId: string, subcategory: string | null) => Promise<void>;
   onSetLink: (id: string, link: { accountId: string } | { creditCardId: string }) => Promise<void>;
   onSetPaymentMethod: (id: string, paymentMethodId: string) => Promise<void>;
+  /** Casal com uma renda só: gasto da casa ou só meu */
+  onSetShared: (id: string, shared: boolean) => Promise<void>;
   /** Lança só este item (`reviewed` quando ele pedia revisão). */
   onApprove: (item: InboxItem) => Promise<void>;
   onDismiss: (item: InboxItem) => void;
@@ -49,10 +52,11 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
   onSetCategory,
   onSetLink,
   onSetPaymentMethod,
+  onSetShared,
   onApprove,
   onDismiss,
 }) => {
-  const { categories, accounts, creditCards, paymentMethods, isPrivacyMode } = useFinancial();
+  const { categories, accounts, creditCards, paymentMethods, isPrivacyMode, isSingleIncome } = useFinancial();
   // Sem categoria é o que falta em quase todo aviso novo: a folha já abre na escolha
   const [step, setStep] = useState<Step>(state === 'sem_categoria' ? 'category' : 'detail');
   const [error, setError] = useState<string | null>(null);
@@ -221,6 +225,10 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
             />
           </Card>
         )}
+
+        {isSingleIncome && !isIncome && state !== 'manual' ? (
+          <HouseExpenseToggle value={item.isShared} onChange={(next) => void run(() => onSetShared(item.id, next))} />
+        ) : null}
 
         {state === 'revisar' ? (
           <Text style={[styles.notice, styles.couple]}>

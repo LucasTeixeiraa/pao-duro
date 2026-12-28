@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useFinancial } from '../../context/FinancialContext';
 import { useCoupleGoals } from '../../hooks/useCoupleGoals';
 import { useSheet } from '../../hooks/useSheet';
 import { colors } from '../../theme/colors';
@@ -8,7 +9,7 @@ import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { CoupleGoal } from '../../types';
 import { planCoupleGoal, PersonShare } from '../../utils/coupleGoals';
-import { formatPercentage } from '../../utils/formatters';
+import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
 import { Button, Card, ConfirmActionModal, EmptyState, IconButton, MoneyText, ProgressBar, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { CoupleGoalContributionSheet, CoupleGoalFormSheet } from './CoupleGoalSheets';
@@ -23,7 +24,8 @@ interface CoupleGoalsSectionProps {
 
 /**
  * Metas compartilhadas do casal: alvo, quanto cada um já aportou e quanto falta
- * de cada parte, dividida pela proporção das rendas. Vão no arquivo cifrado do casal.
+ * de cada parte, dividida pela proporção das rendas (com uma renda só, toda de quem a tem).
+ * Vão no arquivo cifrado do casal.
  */
 export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
   myIncome,
@@ -31,6 +33,7 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
   partnerName,
   isPrivacyMode,
 }) => {
+  const { isSingleIncome } = useFinancial();
   const { goals, createGoal, updateGoal, contribute, deleteGoal } = useCoupleGoals();
   const formSheet = useSheet<CoupleGoal>();
   const contributionSheet = useSheet<CoupleGoal>();
@@ -75,9 +78,14 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
       {goals.length === 0 ? (
         <Card variant="default">
           <EmptyState
+            compact
             icon="heart-outline"
             title="Nenhuma meta a dois"
-            description="Crie uma meta (viagem, reserva, casa) e veja quanto cada um precisa aportar pela proporção das rendas."
+            description={
+              isSingleIncome
+                ? 'Crie uma meta (viagem, reserva, casa) e acompanhem juntos quanto falta.'
+                : 'Crie uma meta (viagem, reserva, casa) e veja quanto cada um precisa aportar pela proporção das rendas.'
+            }
             actionLabel="Criar meta"
             onAction={() => formSheet.open()}
           />
@@ -110,8 +118,8 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
                 </View>
                 <ProgressBar progress={plan.progressPct} color={plan.done ? colors.income : goal.color} height={8} />
                 <View style={styles.shares}>
-                  {shareLine('Você', plan.me)}
-                  {shareLine(partnerName, plan.partner)}
+                  {plan.me.pct > 0 || plan.me.contributed > 0 ? shareLine('Você', plan.me) : null}
+                  {plan.partner.pct > 0 || plan.partner.contributed > 0 ? shareLine(capitalizeFirst(partnerName), plan.partner) : null}
                 </View>
                 {!plan.done && plan.me.remaining > 0 ? (
                   <Text style={styles.hint}>
@@ -137,7 +145,8 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
             );
           })}
           <Text style={styles.footnote}>
-            A divisão segue a proporção das rendas do mês. Seus aportes chegam para {partnerName} ao sincronizar.
+            {isSingleIncome ? '' : 'A divisão segue a proporção das rendas do mês. '}Seus aportes chegam para {partnerName} ao
+            sincronizar.
           </Text>
         </View>
       )}

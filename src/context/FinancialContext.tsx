@@ -79,6 +79,7 @@ import {
   getPendingFixedTotalInMonth,
   isDueDateLaunched,
 } from '../utils/recurrence';
+import { Household, HouseholdEarner, HouseholdMode, isPaidWithReceivedMoney } from '../domain/household';
 import { myShareCents } from '../domain/myShare';
 import {
   useAccountsAndVaultsDomain,
@@ -258,6 +259,12 @@ export interface FinancialContextData {
   setDashboardCostMode: (mode: 'cash' | 'real_cost') => void;
   /** Há conta compartilhada ativa (dois apps pareados)? Sem ela, não existe rateio. */
   isSharedAccountActive: boolean;
+  /** Como a casa funciona (dividir ou uma renda só). Sem pareamento, sempre o padrão. */
+  household: Household;
+  /** Pareado e com uma renda só: gasto da casa, sem divisão nem acerto. */
+  isSingleIncome: boolean;
+  setHouseholdMode: (mode: HouseholdMode, earner: HouseholdEarner) => Promise<void>;
+  setHouseAccount: (accountId: string, options: { linkPending: boolean }) => Promise<void>;
   /** Relê o estado do pareamento (chamar após parear ou desparear). */
   refreshSharedAccountStatus: () => Promise<boolean>;
   /** Percentuais sugeridos, ponderados pela renda, para pré-preencher um lançamento rateado. */
@@ -729,7 +736,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     const expensesByCategoryName = new Map<string, number>();
 
     for (const tx of transactionsDomain.periodTransactions) {
-      if (!isExpenseClassification(tx.classification)) continue;
+      if (!isExpenseClassification(tx.classification) || isPaidWithReceivedMoney(tx)) continue;
       expensesByCategoryId.set(tx.categoryId, (expensesByCategoryId.get(tx.categoryId) || 0) + tx.amount);
       expensesByCategoryName.set(tx.categoryName, (expensesByCategoryName.get(tx.categoryName) || 0) + tx.amount);
     }
@@ -789,7 +796,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     let wantsSpent = 0;
 
     for (const tx of transactionsDomain.periodTransactions) {
-      if (!isExpenseClassification(tx.classification)) continue;
+      if (!isExpenseClassification(tx.classification) || isPaidWithReceivedMoney(tx)) continue;
       const catLower = tx.categoryName.toLowerCase();
       const subLower = (tx.subcategory || '').toLowerCase();
       const isEssential =
@@ -922,6 +929,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       const dayTransactions = monthTxs.filter(
         (tx) =>
           tx.date.startsWith(dayStr) &&
+          !isPaidWithReceivedMoney(tx) &&
           (tx.classification === 'receita' || isExpenseClassification(tx.classification))
       );
       for (const tx of dayTransactions) {
@@ -1082,6 +1090,10 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       dashboardCostMode: sharedDomain.dashboardCostMode,
       setDashboardCostMode: sharedDomain.setDashboardCostMode,
       isSharedAccountActive: sharedDomain.isSharedAccountActive,
+      household: sharedDomain.household,
+      isSingleIncome: sharedDomain.isSingleIncome,
+      setHouseholdMode: sharedDomain.setHouseholdMode,
+      setHouseAccount: sharedDomain.setHouseAccount,
       refreshSharedAccountStatus: sharedDomain.refreshSharedAccountStatus,
       getSplitDefaults: sharedDomain.getSplitDefaults,
       loadSharedSummary: sharedDomain.loadSharedSummary,
@@ -1194,6 +1206,10 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       sharedDomain.dashboardCostMode,
       sharedDomain.setDashboardCostMode,
       sharedDomain.isSharedAccountActive,
+      sharedDomain.household,
+      sharedDomain.isSingleIncome,
+      sharedDomain.setHouseholdMode,
+      sharedDomain.setHouseAccount,
       sharedDomain.refreshSharedAccountStatus,
       sharedDomain.getSplitDefaults,
       sharedDomain.loadSharedSummary,

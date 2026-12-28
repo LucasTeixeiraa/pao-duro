@@ -170,7 +170,7 @@ export const SharedExpenseRepository = {
   },
 
   /**
-   * Retorna as transações compartilhadas do mês especificado.
+   * Gastos divididos do mês, os que entram no acerto. Gasto da casa (uma renda só) não entra.
    */
   async getSharedTransactionsByMonth(
     db: SQLiteDatabase,
@@ -178,7 +178,7 @@ export const SharedExpenseRepository = {
   ): Promise<Transaction[]> {
     const rows = await db.getAllAsync<SharedTxRow>(
       `SELECT * FROM transactions
-       WHERE substr(date, 1, 7) = ? AND is_shared = 1
+       WHERE substr(date, 1, 7) = ? AND is_shared = 1 AND house_funding IS NULL
        ORDER BY date DESC, created_at DESC`,
       [monthKey]
     );
@@ -214,7 +214,7 @@ export const SharedExpenseRepository = {
          COALESCE(SUM(CASE WHEN paid_by = 'partner' THEN amount ELSE 0 END), 0) AS partner_paid,
          COALESCE(SUM(CASE WHEN paid_by != 'partner' THEN amount ELSE 0 END), 0) AS my_paid
        FROM transactions
-       WHERE substr(date, 1, 7) = ? AND is_shared = 1`,
+       WHERE substr(date, 1, 7) = ? AND is_shared = 1 AND house_funding IS NULL`,
       [monthKey]
     );
 
@@ -629,7 +629,7 @@ export const SharedExpenseRepository = {
       await db.runAsync(
         `UPDATE transactions
          SET settlement_id = ?
-         WHERE substr(date, 1, 7) = ? AND is_shared = 1 AND (settlement_id IS NULL OR settlement_id = '')`,
+         WHERE substr(date, 1, 7) = ? AND is_shared = 1 AND house_funding IS NULL AND (settlement_id IS NULL OR settlement_id = '')`,
         [settlement.id, monthKey]
       );
       // Espelho em `closures` (lote legacy_month com o mesmo id)

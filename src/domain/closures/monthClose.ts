@@ -1,6 +1,7 @@
-import { TransactionClassification } from '../../types';
+import { Transaction } from '../../types';
 import { isExpenseClassification } from '../../utils/classification';
 import { fromCents, roundTo2Decimals, toCents } from '../../utils/currencyMath';
+import { isPaidWithReceivedMoney } from '../household/funding';
 import { MonthCloseSummary } from './types';
 
 /** Os 6 passos do fechamento guiado (BACKLOG 27), nesta ordem. */
@@ -29,7 +30,7 @@ export function computeMonthClosePreview(input: {
   monthKey: string;
   /** Data de fechamento do mês ('YYYY-MM-DD'): backup a partir dela conta como feito */
   closeDate: string;
-  transactions: { classification: TransactionClassification; amount: number }[];
+  transactions: Pick<Transaction, 'classification' | 'amount' | 'houseFunding' | 'paidBy'>[];
   pendingFixedCount: number;
   invoicesToPayCount: number;
   isCoupleActive: boolean;
@@ -43,6 +44,7 @@ export function computeMonthClosePreview(input: {
   let incomeC = 0;
   let expenseC = 0;
   for (const tx of input.transactions) {
+    if (isPaidWithReceivedMoney(tx)) continue;
     if (tx.classification === 'receita') incomeC += toCents(tx.amount);
     else if (isExpenseClassification(tx.classification)) expenseC += toCents(tx.amount);
   }

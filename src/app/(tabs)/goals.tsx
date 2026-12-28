@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AnalysisSection } from '../../components/analysis/AnalysisSection';
 import { CoupleSection, CoupleView } from '../../components/couple/CoupleSection';
-import { CoupleSyncPairingModal } from '../../components/couple/CoupleSyncPairingModal';
 import { MonthSelector } from '../../components/MonthSelector';
 import { BudgetLimitSheet } from '../../components/plan/BudgetLimitSheet';
 import { BudgetList } from '../../components/plan/BudgetList';
@@ -59,7 +58,6 @@ export default function PlanScreen() {
     categoryBudgets,
     dashboardPeriod,
     isSharedAccountActive,
-    refreshSharedAccountStatus,
     reloadAllData,
     isPrivacyMode,
     setSelectedMonth,
@@ -82,7 +80,6 @@ export default function PlanScreen() {
   const budgetSheet = useSheet<{ category: Category; suggestedCents?: number }>();
   const [goalToDelete, setGoalToDelete] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [pairingVisible, setPairingVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const monthKey = dashboardPeriod.monthKey || getCurrentMonthKey();
@@ -248,10 +245,10 @@ export default function PlanScreen() {
               <EmptyState
                 compact
                 icon="people-outline"
-                title="Divide despesas com alguém?"
-                description="Pareie os dois aparelhos para ratear pela renda e acertar as contas no fim do mês."
-                actionLabel="Parear aparelhos"
-                onAction={() => setPairingVisible(true)}
+                title="Cuida da casa com alguém?"
+                description="Conectem os dois celulares para dividir gastos ou cuidar juntos do orçamento da casa."
+                actionLabel="Usar a dois"
+                onAction={() => router.push({ pathname: '/settings', params: { open: 'house' } })}
               />
             </Card>
           ) : null}
@@ -277,14 +274,6 @@ export default function PlanScreen() {
         visible={transferSheet.visible}
         preset={transferSheet.payload}
         onClose={transferSheet.close}
-      />
-      <CoupleSyncPairingModal
-        visible={pairingVisible}
-        onClose={() => {
-          setPairingVisible(false);
-          void refreshSharedAccountStatus();
-        }}
-        onPairingComplete={() => void refreshSharedAccountStatus()}
       />
       <ConfirmActionModal
         visible={Boolean(goalToDelete)}

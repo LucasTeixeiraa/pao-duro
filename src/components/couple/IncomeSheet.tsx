@@ -44,7 +44,7 @@ export const IncomeSheet: React.FC<IncomeSheetProps> = ({ visible, monthKey, par
       const nextMyOverride = automatic
         ? null
         : myTouched
-          ? (myCents <= 0 ? null : fromCents(myCents))
+          ? fromCents(myCents)
           : (settlement?.myOverrideIncome ?? null);
       await updateCoupleSettlement(monthKey, {
         partnerIncome: nextPartnerIncome,
@@ -88,7 +88,11 @@ export const IncomeSheet: React.FC<IncomeSheetProps> = ({ visible, monthKey, par
         {!automatic ? (
           <MoneyField
             label="Minha renda"
-            hint={isPrivacyMode && !myTouched ? 'Valor atual oculto pelo modo privacidade.' : undefined}
+            hint={
+              isPrivacyMode && !myTouched
+                ? 'Valor atual oculto pelo modo privacidade.'
+                : 'Sem renda? Deixe zerado: a divisão passa toda para quem tem.'
+            }
             cents={myCents}
             onChangeCents={(value) => {
               setMyTouched(true);

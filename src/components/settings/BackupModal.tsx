@@ -3,12 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFinancial } from '../../context/FinancialContext';
 import { useBackupActions } from '../../hooks/useBackupActions';
+import { backupOwner } from '../../services/driveBackups';
 import { formatBytes, GDRIVE_CONFIG } from '../../services/googleDriveService';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatDateBR } from '../../utils/formatters';
 import { Button, Card, ConfirmActionModal, InfoHelpButton, InfoHelpPresets, ModalSheet, SegmentedControl } from '../ui';
+import { OptionPickerContent } from '../OptionPickerModal';
 import { PreUpdateCopyCard } from './PreUpdateCopyCard';
 
 type BackupTab = 'export' | 'import';
@@ -31,6 +33,37 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
   const backup = useBackupActions(visible, onClose);
   const { busy, cloud, isConnected, pending } = backup;
   const isExport = tab === 'export';
+
+  if (backup.choices) {
+    return (
+      <ModalSheet
+        visible={visible}
+        onClose={onClose}
+        onBack={backup.cancelChoice}
+        title="Qual backup restaurar?"
+        subtitle="Há mais de um celular salvando nesta conta Google"
+        scrollable={false}
+        contentStyle={styles.picker}
+      >
+        <OptionPickerContent
+          options={backup.choices.files.map((f) => ({
+            value: f.id,
+            label: backupOwner(f) ? `Backup de ${backupOwner(f)}` : f.name.replace(/\.json$/, ''),
+            subtitle: [f.modifiedTime ? formatDateBR(f.modifiedTime) : null, formatBytes(Number(f.size))].filter(Boolean).join(' · '),
+            icon: 'cloud-outline',
+            iconFamily: 'ionicons',
+            color: colors.googleBlue,
+          }))}
+          onSelect={(opt) => {
+            const file = backup.choices?.files.find((f) => f.id === opt.value);
+            if (file) backup.chooseBackup(file);
+          }}
+          searchable={false}
+          hideSelectionIndicator
+        />
+      </ModalSheet>
+    );
+  }
 
   return (
     <>
@@ -129,7 +162,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
         description={
           pending?.from === 'file'
             ? `"${pending.file.name}" tem ${pending.file.transactionsCount} lançamentos e ${pending.file.categoriesCount} categorias.`
-            : `Vale o backup mais recente da pasta "${GDRIVE_CONFIG.FOLDER_NAME}".`
+            : pending
+              ? `${backupOwner(pending.file) ? `Backup de ${backupOwner(pending.file)}` : 'Backup'} no Google Drive${
+                  pending.file.modifiedTime ? `, salvo em ${formatDateBR(pending.file.modifiedTime)}` : ''
+                }.`
+              : ''
         }
         accountingEffect="Todos os dados atuais deste aparelho são substituídos. Não dá para desfazer."
         confirmLabel="Restaurar"
@@ -143,6 +180,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  picker: { paddingHorizontal: spacing[8], paddingTop: spacing[6], paddingBottom: 0 },
   content: { gap: spacing[6], paddingBottom: spacing[6] },
   card: { gap: spacing[6] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[6] },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { usePartnerName } from '../../hooks/usePartnerName';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -20,6 +21,7 @@ export const CoupleBalanceCard: React.FC<CoupleBalanceCardProps> = ({
   isPrivacyMode,
   onPress,
 }) => {
+  const partnerName = usePartnerName();
   const settled = summary?.settlement.status === 'settled';
   const receiver = summary?.netReceiver ?? 'none';
   const amount = maskValue(formatCurrency(summary?.netAmount ?? 0), isPrivacyMode);
@@ -71,7 +73,7 @@ export const CoupleBalanceCard: React.FC<CoupleBalanceCardProps> = ({
             )}
           </Text>
           <Text style={styles.detail} numberOfLines={1}>
-            {detail} · rateio {myPct} você / {partnerPct} parceiro(a)
+            {detail} · rateio {myPct} você / {partnerPct} {partnerName}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={layout.iconSm} color={colors.textMuted} />
