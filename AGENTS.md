@@ -102,6 +102,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Ciclo e estado de fatura de cartão | `src/utils/billing.ts` |
 | Classificações que contam como gasto | `src/utils/classification.ts` |
 | Regras de lançamento (normalização antes de gravar) | `src/db/repositories/TransactionRepository.ts` |
+| De qual conta o dinheiro sai (forma de pagamento, categoria) | `src/domain/funding/resolveAccount.ts` |
 | Divisão do casal | `src/domain/splitRules.ts`, `src/db/coupleLink.ts` |
 | Fechamentos do mês | `src/domain/closures/`, `src/app/month-close.tsx` |
 | Captura de notificações (fila v18) | `src/domain/notifications/`, `NotificationInboxRepository.ts`, `modules/notification-capture/` |
@@ -129,7 +130,7 @@ As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude
   - a divisão (`isShared`) só é mantida quando o casal está pareado;
   - os percentuais da divisão sempre somam 100;
   - uma transferência interna precisa de origem e destino válidos;
-  - um lançamento sem conta herda a conta padrão da categoria (`categories.account_id`).
+  - um lançamento sem conta herda a conta padrão da categoria (`categories.account_id`) ou, sem ela, a da forma de pagamento (`payment_methods.account_id`). No Lançar, a forma que a pessoa escolheu vem antes da categoria (`resolveAccount`).
 - **Categorias nunca são apagadas, só inativadas** (`is_active`). `useFinancial().categories` traz só as ativas; `allCategories` inclui as inativas.
 - **Ajuste de saldo** tem classificação própria (`ajuste_saldo`): valor com sinal e categoria técnica `cat-ajuste`. Nunca conta como receita nem despesa. Para somar gastos, use `isExpenseClassification`.
 - **Saldos são desnormalizados** (`accounts.balance`, `savings_goals.current_amount`). Criar ou apagar um lançamento ou transferência ajusta, ou desfaz, o saldo **na mesma transação SQL**.

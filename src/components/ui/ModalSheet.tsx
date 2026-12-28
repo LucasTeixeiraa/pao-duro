@@ -25,6 +25,13 @@ export interface ModalSheetProps {
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   scrollable?: boolean;
+  /**
+   * Folha num passo interno (ex.: escolher a categoria): mostra a seta e faz o Voltar do
+   * Android retornar ao passo anterior em vez de fechar a folha.
+   */
+  onBack?: () => void;
+  /** Ocupa a altura máxima (listas longas, para não mudar de tamanho ao buscar) */
+  tall?: boolean;
 }
 
 export const ModalSheet: React.FC<ModalSheetProps> = ({
@@ -35,6 +42,8 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   children,
   contentStyle,
   scrollable = true,
+  onBack,
+  tall = false,
 }) => {
   // Voltar/ESC com o teclado aberto só fecha o teclado (não perde o que foi digitado)
   const handleRequestClose = useCallback(() => {
@@ -42,8 +51,9 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
       Keyboard.dismiss();
       return;
     }
-    onClose();
-  }, [onClose]);
+    if (onBack) onBack();
+    else onClose();
+  }, [onClose, onBack]);
 
   return (
     <Modal
@@ -65,12 +75,23 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
           accessibilityLabel="Fechar janela modal"
         />
 
-        <View style={styles.sheetContainer}>
+        <View style={[styles.sheetContainer, tall && styles.tall]}>
           {/* Top handle pill for visual cue */}
           <View style={styles.handleBar} />
 
           {/* Header */}
           <View style={styles.headerRow}>
+            {onBack ? (
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={onBack}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Voltar"
+              >
+                <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
+              </TouchableOpacity>
+            ) : null}
             <View style={styles.headerTextContainer}>
               <Text style={styles.title} numberOfLines={1}>
                 {title}
@@ -104,7 +125,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
               {children}
             </ScrollView>
           ) : (
-            <View style={[styles.staticContent, contentStyle]}>{children}</View>
+            <View style={[styles.staticContent, tall && styles.fill, contentStyle]}>{children}</View>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -138,6 +159,19 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 12,
     elevation: 24,
+  },
+  tall: {
+    height: '88%',
+  },
+  fill: {
+    flex: 1,
+  },
+  backButton: {
+    width: 48,
+    height: 48,
+    marginLeft: -spacing[6],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   handleBar: {
     width: 38,

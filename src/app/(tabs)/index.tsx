@@ -19,6 +19,7 @@ import { AmountInput, AmountInputHandle } from '../../components/launch/AmountIn
 import { DescriptionField } from '../../components/launch/DescriptionField';
 import { FixedExpenseFields } from '../../components/launch/FixedExpenseFields';
 import { InstallmentsSelector } from '../../components/launch/InstallmentsSelector';
+import { LinkAccountChip } from '../../components/launch/LinkAccountChip';
 import { LaunchHeader } from '../../components/launch/LaunchHeader';
 import { LaunchPicker, LaunchPickers } from '../../components/launch/LaunchPickers';
 import { LaunchShortcuts } from '../../components/launch/LaunchShortcuts';
@@ -228,6 +229,8 @@ export default function LaunchScreen() {
                     />
                   )}
                 </Card>
+
+                <LinkAccountChip form={form} />
 
                 {form.canInstallment ? (
                   <InstallmentsSelector

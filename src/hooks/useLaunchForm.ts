@@ -11,6 +11,7 @@ import {
   SavingsGoal,
   TransactionClassification,
 } from '../types';
+import { AccountSource, resolveAccount } from '../domain/funding/resolveAccount';
 import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/splitRules';
 import { promptContributionAfterSalary } from './contributionPrompt';
 import { isCreditMethodName as isCreditName } from '../utils/billing';
@@ -46,6 +47,7 @@ export function useLaunchForm() {
     addInstallmentTransactions,
     addFixedExpense,
     deleteFixedExpense,
+    updatePaymentMethod,
     suggestCategoryForTitle,
     isSharedAccountActive,
     getSplitDefaults,
@@ -144,26 +146,40 @@ export function useLaunchForm() {
     !isIncome && !isTransfer && isCreditName(activePaymentMethod?.name) && activeCard !== null;
   const canInstallment = classification === 'despesa_variavel' && isCreditPurchase;
 
-  // Conta: escolha manual → conta vinculada à categoria → conta da forma de pagamento → primeira ativa
+  // Conta: trocada à mão → forma escolhida → categoria → forma pré-selecionada → primeira ativa
+  const [paymentChosen, setPaymentChosen] = useState(false);
   const { activeAccount, accountSource } = useMemo((): {
     activeAccount: Account | null;
-    accountSource: 'manual' | 'category' | 'payment' | 'default';
+    accountSource: AccountSource;
   } => {
-    const find = (id?: string | null) => (id ? accounts.find((a) => a.id === id) : undefined);
-    const manual = find(selectedAccountId);
-    if (manual) return { activeAccount: manual, accountSource: 'manual' };
-    const fromCategory = find(activeCategory?.accountId);
-    if (fromCategory) return { activeAccount: fromCategory, accountSource: 'category' };
-    const fromPayment = find(activePaymentMethod?.accountId);
-    if (fromPayment) return { activeAccount: fromPayment, accountSource: 'payment' };
-    return { activeAccount: activeAccounts[0] ?? accounts[0] ?? null, accountSource: 'default' };
-  }, [accounts, activeAccounts, selectedAccountId, activeCategory, activePaymentMethod]);
+    const { accountId, source } = resolveAccount({
+      accounts,
+      manualId: selectedAccountId,
+      paymentAccountId: activePaymentMethod?.accountId,
+      paymentChosen,
+      categoryAccountId: activeCategory?.accountId,
+    });
+    return { activeAccount: accounts.find((a) => a.id === accountId) ?? null, accountSource: source };
+  }, [accounts, selectedAccountId, activeCategory, activePaymentMethod, paymentChosen]);
+
+  // Conta trocada à mão: oferece gravar como padrão da forma de pagamento
+  const canLinkAccount =
+    accountSource === 'manual' &&
+    !isTransfer &&
+    !isCreditName(activePaymentMethod?.name) &&
+    activePaymentMethod !== null &&
+    activePaymentMethod.accountId !== activeAccount?.id;
+  const linkAccountToPayment = useCallback(async () => {
+    if (!activePaymentMethod || !activeAccount) return;
+    await updatePaymentMethod({ ...activePaymentMethod, accountId: activeAccount.id });
+    setPaymentChosen(true);
+    setSelectedAccountId(null);
+  }, [activePaymentMethod, activeAccount, updatePaymentMethod]);
 
   const selectCategory = useCallback((cat: Category) => {
     setSelectedCategoryId(cat.id);
+    // Trocar de categoria não desfaz a conta nem a forma de pagamento escolhidas à mão
     setSelectedSubcategory(cat.subcategories[0]);
-    // A categoria manda na conta: com vínculo, usa a conta dela; sem vínculo, volta ao padrão
-    setSelectedAccountId(cat.accountId ?? null);
   }, []);
 
   const selectClassification = useCallback(
@@ -174,7 +190,7 @@ export function useLaunchForm() {
       const first = sortedByOrder(categories, type)[0];
       setSelectedCategoryId(first?.id ?? null);
       setSelectedSubcategory(first?.subcategories[0]);
-      setSelectedAccountId(first?.accountId ?? null);
+      setSelectedAccountId(null);
     },
     [categories]
   );
@@ -182,8 +198,9 @@ export function useLaunchForm() {
   const selectPaymentMethod = useCallback(
     (id: string) => {
       setSelectedPaymentMethodId(id);
+      setPaymentChosen(true);
+      setSelectedAccountId(null);
       const method = paymentMethods.find((p) => p.id === id);
-      if (method?.accountId) setSelectedAccountId(method.accountId);
       if (!isCreditName(method?.name)) setInstallmentsCount(1);
     },
     [paymentMethods]
@@ -215,9 +232,11 @@ export function useLaunchForm() {
       if (cat.classification !== 'despesa_variavel') setInstallmentsCount(1);
       setSelectedCategoryId(cat.id);
       setSelectedSubcategory(suggestedRule.subcategory ?? cat.subcategories[0]);
-      setSelectedAccountId(cat.accountId ?? null);
     }
-    if (suggestedRule.paymentMethodId) setSelectedPaymentMethodId(suggestedRule.paymentMethodId);
+    if (suggestedRule.paymentMethodId) {
+      setSelectedPaymentMethodId(suggestedRule.paymentMethodId);
+      setPaymentChosen(true);
+    }
     setSuggestedRule(null);
   }, [suggestedRule, categories]);
 
@@ -513,7 +532,7 @@ export function useLaunchForm() {
     suggestedRule, applySuggestion,
     // pagamento
     activePaymentMethod, selectPaymentMethod,
-    activeAccount, accountSource, setSelectedAccountId, overdraft,
+    activeAccount, accountSource, setSelectedAccountId, canLinkAccount, linkAccountToPayment, overdraft,
     activeCards, activeCard, setSelectedCardId, isCreditPurchase,
     canInstallment, installmentsCount, setInstallmentsCount,
     // rateio

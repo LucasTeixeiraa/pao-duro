@@ -2,6 +2,7 @@
  * Lançar uma ocorrência de conta fixa já cadastrada (pelo aviso, pelo Início ou
  * pelo Calendário), sem redigitar nada.
  */
+import { resolveAccount } from '../funding/resolveAccount';
 import { Account, Category, CreditCard, FixedExpense, PaymentMethod, Transaction } from '../../types';
 import { isCreditMethodName } from '../../utils/billing';
 import { fromCents } from '../../utils/currencyMath';
@@ -46,13 +47,13 @@ export function resolveFixedFunding({
       active[0];
     if (card) return { creditCardId: card.id };
   }
-  const find = (id?: string | null) => (id ? accounts.find((a) => a.id === id) : undefined);
-  const account =
-    find(category?.accountId) ??
-    find(paymentMethod?.accountId) ??
-    accounts.find((a) => a.isActive) ??
-    accounts[0];
-  return { accountId: account?.id };
+  const { accountId } = resolveAccount({
+    accounts,
+    paymentChosen: false,
+    paymentAccountId: paymentMethod?.accountId,
+    categoryAccountId: category?.accountId,
+  });
+  return { accountId: accountId ?? undefined };
 }
 
 export function buildFixedOccurrence(input: FixedOccurrenceInput): Omit<Transaction, 'id' | 'createdAt'> {

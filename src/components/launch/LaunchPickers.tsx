@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
-import { Account } from '../../types';
+import { Account, PaymentMethod } from '../../types';
+import { describePaymentAccount } from '../payment/paymentLabels';
 import { formatCurrency, maskValue } from '../../utils/formatters';
 import { OptionPickerModal, PickerOption } from '../OptionPickerModal';
 
@@ -21,7 +22,7 @@ interface LaunchPickersProps {
   active: LaunchPicker;
   onClose: () => void;
   accounts: Account[];
-  paymentMethods: { id: string; name: string; icon: string; color: string; isFavorite: boolean }[];
+  paymentMethods: PaymentMethod[];
   vaults: { id: string; name: string; color: string; currentAmount: number }[];
   isPrivacyMode: boolean;
 }
@@ -73,12 +74,13 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
       paymentMethods.map((pm) => ({
         value: pm.id,
         label: pm.name,
+        subtitle: describePaymentAccount(pm, accounts, form.isIncome),
         icon: pm.icon,
         iconFamily: 'ionicons',
         color: pm.color,
         badgeText: pm.isFavorite ? 'Preferida' : undefined,
       })),
-    [paymentMethods]
+    [paymentMethods, accounts, form.isIncome]
   );
   const accountOptions = useMemo<PickerOption[]>(
     () =>
