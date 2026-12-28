@@ -10,6 +10,8 @@ import { errorMessage, sheetStyles } from '../wallet/sheetStyles';
 interface BudgetLimitSheetProps {
   visible: boolean;
   category: Category | null;
+  /** Valor proposto quando a categoria ainda não tem teto (Análises › Onde economizar) */
+  suggestedCents?: number;
   onClose: () => void;
   /** Abre Categorias, onde o teto também pode ser removido */
   onMoreOptions: () => void;
@@ -19,12 +21,13 @@ interface BudgetLimitSheetProps {
 export const BudgetLimitSheet: React.FC<BudgetLimitSheetProps> = ({
   visible,
   category,
+  suggestedCents = 0,
   onClose,
   onMoreOptions,
 }) => {
   const { updateCategory, isPrivacyMode, notificationPrefs } = useFinancial();
   const currentCents = toCents(category?.budgetLimit ?? 0);
-  const [cents, setCents] = useState(currentCents);
+  const [cents, setCents] = useState(currentCents || suggestedCents);
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -47,7 +50,9 @@ export const BudgetLimitSheet: React.FC<BudgetLimitSheetProps> = ({
         <MoneyField
           label="Limite mensal"
           hint={
-            notificationPrefs.budgetAlertsEnabled
+            !currentCents && suggestedCents > 0
+              ? 'Sugestão: sua média recente sem o que passou do normal. Mude como quiser.'
+              : notificationPrefs.budgetAlertsEnabled
               ? 'Vale para todos os meses. Você recebe um aviso aos 80% e aos 100%.'
               : 'Vale para todos os meses.'
           }
@@ -55,7 +60,7 @@ export const BudgetLimitSheet: React.FC<BudgetLimitSheetProps> = ({
           onChangeCents={setCents}
           // Modo Privacidade: o teto atual fica mascarado até tocar no campo
           concealed={isPrivacyMode}
-          autoFocus={!isPrivacyMode}
+          autoFocus={!isPrivacyMode && !suggestedCents}
         />
         <Button
           label="Salvar teto"

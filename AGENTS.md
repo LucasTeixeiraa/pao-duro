@@ -111,6 +111,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Comprovante e cupom (Compartilhar, OCR no aparelho) | `src/domain/receipts/`, `modules/receipt-import/`, `plugins/withReceiptShare.js` |
 | Lançar por voz | `src/domain/voice/`, `modules/voice-input/` |
 | Conciliação de extrato | `src/domain/reconciliation/`, `src/app/import.tsx` |
+| Análises (onde economizar, o que mudou, ritmo, tendência, hábitos) | `src/domain/analysis/` (puro), `src/hooks/useAnalysis.ts`, `src/components/analysis/` |
 | Fluxo de caixa (60 dias) | `src/domain/cashflow/` |
 | Fixas detectadas, parcelas em aberto | `src/domain/commitments/` |
 | Aporte programado e despesas anuais (caixinhas) | `src/domain/savings/` (`scheduledContribution.ts`, `annualProvision.ts`) |
