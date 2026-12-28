@@ -165,11 +165,18 @@ export default function EventScreen() {
             </Card>
           )}
         </View>
-
-        <Button label="Excluir" icon="trash-outline" variant="ghostDanger" fullWidth onPress={() => setConfirmDelete(true)} />
       </View>
 
-      <EventFormSheet key={`event-${sheet.sheetKey}`} visible={sheet.visible} event={event} onClose={sheet.close} />
+      <EventFormSheet
+        key={`event-${sheet.sheetKey}`}
+        visible={sheet.visible}
+        event={event}
+        onClose={sheet.close}
+        onRequestDelete={() => {
+          sheet.close();
+          setConfirmDelete(true);
+        }}
+      />
       <TransactionActionModals actions={actions} />
       <ConfirmActionModal
         visible={confirmDelete}

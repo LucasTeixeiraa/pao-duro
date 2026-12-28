@@ -18,9 +18,17 @@ interface EventFormSheetProps {
   event: SpendingEvent | null;
   onClose: () => void;
   onSaved?: (event: SpendingEvent) => void;
+  /** A exclusão (com confirmação) fica com quem abriu a folha */
+  onRequestDelete?: () => void;
 }
 
-export const EventFormSheet: React.FC<EventFormSheetProps> = ({ visible, event, onClose, onSaved }) => {
+export const EventFormSheet: React.FC<EventFormSheetProps> = ({
+  visible,
+  event,
+  onClose,
+  onSaved,
+  onRequestDelete,
+}) => {
   const { events, saveEvent, isPrivacyMode } = useFinancial();
   const [name, setName] = useState(event?.name ?? '');
   const [startDate, setStartDate] = useState(() => event?.startDate ?? getTodayDateString());
@@ -113,6 +121,9 @@ export const EventFormSheet: React.FC<EventFormSheetProps> = ({ visible, event, 
             disabled={!name.trim() || saving}
             onPress={() => void submit()}
           />
+          {event && onRequestDelete ? (
+            <Button label="Excluir" icon="trash-outline" variant="ghostDanger" fullWidth onPress={onRequestDelete} />
+          ) : null}
         </View>
       </ModalSheet>
       <DateTimePickerModal
