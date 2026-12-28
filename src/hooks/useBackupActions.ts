@@ -11,6 +11,7 @@ import { CloudBackupMetadata, formatBytes, GDRIVE_CONFIG, GoogleDriveService } f
 import { DriveBackupFile } from '../services/driveBackups';
 import { describeGoogleAuthError, GoogleAuth } from '../services/googleAuth';
 import { getTodayDateString } from '../utils/formatters';
+import { isSaveAsAvailable, saveAs } from '../../modules/save-file';
 
 export interface PickedBackupFile {
   name: string;
@@ -19,7 +20,7 @@ export interface PickedBackupFile {
   transactionsCount: number;
 }
 
-type Busy = 'export' | 'pick' | 'connect' | 'upload' | 'restore' | null;
+type Busy = 'export' | 'share' | 'pick' | 'connect' | 'upload' | 'restore' | null;
 /** De onde vem a restauração que espera confirmação */
 export type PendingRestore = { from: 'file'; file: PickedBackupFile } | { from: 'cloud'; token: string; file: DriveBackupFile };
 
@@ -66,24 +67,44 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
     }
   };
 
+  /** Gera o backup na hora, num arquivo temporário do app */
+  const writeBackup = async () => {
+    const file = new File(Paths.cache, `backup-budgetcontrol-${getTodayDateString()}.json`);
+    file.create({ overwrite: true });
+    file.write(await exportBackupJSON());
+    return file;
+  };
+  const markFileBackup = async () => {
+    if (db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
+  };
+
+  const share = async (file: File) => {
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Este celular não permite compartilhar arquivos.');
+    await Sharing.shareAsync(file.uri, {
+      mimeType: 'application/json',
+      dialogTitle: 'Compartilhar backup (.json)',
+      UTI: 'public.json',
+    });
+    // O compartilhar não diz se a pessoa concluiu: vale a data em que o arquivo saiu do app
+    await markFileBackup();
+  };
+
+  /** Tela "Salvar em" do Android; sem ela, o compartilhar */
   const saveFile = () =>
     run('export', 'Não foi possível salvar o arquivo', 'Tente novamente.', async () => {
-      const json = await exportBackupJSON();
-      const file = new File(Paths.cache, `backup-budgetcontrol-${getTodayDateString()}.json`);
-      file.create({ overwrite: true });
-      file.write(json);
-      if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Backup salvo', `Arquivo gerado em:\n${file.uri}`);
+      const file = await writeBackup();
+      if (!isSaveAsAvailable()) {
+        await share(file);
         return;
       }
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/json',
-        dialogTitle: 'Salvar backup (.json)',
-        UTI: 'public.json',
-      });
-      // O Android não diz se a pessoa salvou: vale a data em que o arquivo saiu do app
-      if (db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
+      const savedName = await saveAs(file.uri, file.name, 'application/json');
+      if (savedName === null) return;
+      await markFileBackup();
+      Alert.alert('Backup salvo', `O arquivo "${savedName}" está na pasta que você escolheu.`);
     });
+
+  const shareFile = () =>
+    run('share', 'Não foi possível compartilhar o arquivo', 'Tente novamente.', async () => share(await writeBackup()));
 
   const pickFile = () =>
     run('pick', 'Não foi possível ler o arquivo', 'Escolha um backup .json do Pão Duro.', async () => {
@@ -180,6 +201,7 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
     pending,
     cancelRestore: () => setPending(null),
     saveFile,
+    shareFile,
     pickFile,
     connect,
     disconnect,

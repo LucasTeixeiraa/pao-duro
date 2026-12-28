@@ -91,6 +91,7 @@ modules/
                               # allowlist; JS: isPermissionGranted, openPermissionSettings, setAllowedPackages, drain, onCaptured
 ├── receipt-import/           # intent de Compartilhar + OCR no aparelho (ML Kit; PDF via PdfRenderer)
 ├── voice-input/              # reconhecedor de voz do Android (pt-BR, preferência offline)
+├── save-file/                # tela "Salvar em" do Android para o backup em arquivo
 └── home-widgets/             # 4 widgets (AppWidgetProvider + RemoteViews); desenham o retrato que o app manda
 plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), withReceiptShare.js (Compartilhar)
 ```
