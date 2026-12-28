@@ -694,6 +694,17 @@ export const TransactionRepository = {
     return rows.map(mapRowToTransaction);
   },
 
+  /** Categoria, subcategoria e data dos lançamentos desde `since` (YYYY-MM-DD), para achar as mais usadas. */
+  async listCategoryUsage(
+    db: SQLiteDatabase,
+    since: string
+  ): Promise<{ categoryId: string; subcategory: string | null; date: string }[]> {
+    return db.getAllAsync(
+      'SELECT category_id AS categoryId, subcategory, date FROM transactions WHERE date >= ?',
+      [since]
+    );
+  },
+
   async getById(db: SQLiteDatabase, id: string): Promise<Transaction | null> {
     const row = await db.getFirstAsync<TransactionRow>(
       'SELECT * FROM transactions WHERE id = ?',

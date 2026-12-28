@@ -1,10 +1,14 @@
 import React, { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
+import { spacing } from '../../theme/spacing';
 import { Account, PaymentMethod } from '../../types';
+import { CategoryPickerContent } from '../categories/CategoryPickerContent';
 import { describePaymentAccount } from '../payment/paymentLabels';
 import { formatCurrency, maskValue } from '../../utils/formatters';
 import { OptionPickerModal, PickerOption } from '../OptionPickerModal';
+import { ModalSheet } from '../ui';
 
 export type LaunchPicker =
   | 'category'
@@ -42,21 +46,6 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
 }) => {
   const { filteredCategories, activeCategory, activeCards, transferAccount } = form;
 
-  const categoryOptions = useMemo<PickerOption[]>(
-    () =>
-      filteredCategories.map((cat) => ({
-        value: cat.id,
-        label: cat.name,
-        subtitle:
-          cat.subcategories.length > 0
-            ? `${cat.subcategories.length} ${cat.subcategories.length === 1 ? 'subcategoria' : 'subcategorias'}`
-            : undefined,
-        icon: cat.icon,
-        iconFamily: 'material',
-        color: cat.color,
-      })),
-    [filteredCategories]
-  );
   const subcategoryOptions = useMemo<PickerOption[]>(
     () =>
       (activeCategory?.subcategories ?? []).map((sub, index) => ({
@@ -125,7 +114,7 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
 
   return (
     <>
-      <OptionPickerModal
+      <ModalSheet
         visible={active === 'category'}
         onClose={onClose}
         title="Categoria"
@@ -136,15 +125,22 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
             ? 'Categorias de despesa fixa'
             : 'Categorias de despesa'
         }
-        options={categoryOptions}
-        selectedValue={activeCategory?.id}
-        searchable={categoryOptions.length > 6}
-        searchPlaceholder="Buscar categoria"
-        onSelect={(opt) => {
-          const cat = filteredCategories.find((c) => c.id === opt.value);
-          if (cat) form.selectCategory(cat);
-        }}
-      />
+        tall
+        scrollable={false}
+        contentStyle={styles.categoryStep}
+      >
+        <CategoryPickerContent
+          categories={filteredCategories}
+          selected={{ categoryId: activeCategory?.id, subcategory: form.activeSubcategory }}
+          allowWhole={false}
+          onSelect={(choice) => {
+            const cat = filteredCategories.find((c) => c.id === choice.categoryId);
+            if (cat) form.selectCategory(cat);
+            if (choice.subcategory) form.setSelectedSubcategory(choice.subcategory);
+            onClose();
+          }}
+        />
+      </ModalSheet>
       <OptionPickerModal
         visible={active === 'subcategory'}
         onClose={onClose}
@@ -221,3 +217,7 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
     </>
   );
 };
+
+const styles = StyleSheet.create({
+  categoryStep: { paddingHorizontal: spacing[8], paddingTop: spacing[6], paddingBottom: 0 },
+});

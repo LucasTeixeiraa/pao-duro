@@ -17,6 +17,7 @@ const item = (over: Partial<InboxItem> = {}): InboxItem => ({
   status: 'pending',
   accountId: 'acc-1',
   creditCardId: null,
+  paymentMethodId: null,
   categoryId: 'cat-1',
   subcategory: null,
   isShared: false,

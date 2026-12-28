@@ -19,6 +19,8 @@ appId: ${APP_ID}
 - hideKeyboard
 - tapOn: "Categoria.*"
 - tapOn: "Compras & Lazer.*"
+# A categoria abre as subcategorias no lugar
+- tapOn: "Compras Gerais"
 - waitForAnimationToEnd
 - tapOn: "Descrição do lançamento"
 - inputText: "Teste Teto"

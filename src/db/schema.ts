@@ -64,7 +64,8 @@ export const NOTIFICATION_INBOX_TABLE_SQL = `
       transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,
       approval_batch_id TEXT,
       created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL,
+      payment_method_id TEXT REFERENCES payment_methods(id) ON DELETE SET NULL
     );
 `;
 
