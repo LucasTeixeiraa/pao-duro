@@ -65,6 +65,8 @@ export default function LaunchScreen() {
     initialClassification?: string;
     t?: string;
     focus?: string;
+    /** Dia do lançamento (revisão da semana) */
+    date?: string;
   }>();
   const {
     isLoading,
@@ -77,7 +79,7 @@ export default function LaunchScreen() {
   } = useFinancial();
   const form = useLaunchForm();
   const tabBarClearance = useTabBarClearance();
-  const { selectClassification, refreshDateToNow } = form;
+  const { selectClassification, refreshDateToNow, setDateTime } = form;
   // Comprovante compartilhado: preenche o formulário e avisa se já foi lançado
   useReceiptPrefill(form);
 
@@ -88,7 +90,7 @@ export default function LaunchScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Atalho vindo do menu rápido (segurar o +): aplica o tipo pedido a cada novo toque
+  // Atalho do menu rápido (segurar o +) ou da revisão: aplica o tipo ou o dia pedido a cada novo toque
   const shortcutKey = `${params.initialClassification ?? ''}|${params.t ?? ''}`;
   const [appliedShortcut, setAppliedShortcut] = useState('|');
   if (shortcutKey !== appliedShortcut) {
@@ -96,6 +98,7 @@ export default function LaunchScreen() {
     if (isClassification(params.initialClassification)) {
       selectClassification(params.initialClassification);
     }
+    if (params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)) setDateTime(`${params.date}T12:00`);
   }
 
   // Teclado: rodapé acima dele e rolagem até o campo focado (a barra de abas some)

@@ -53,6 +53,20 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="welcome"
+                options={{
+                  headerShown: false,
+                  animation: 'fade',
+                }}
+              />
+              <Stack.Screen
+                name="weekly-review"
+                options={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
                 name="month-close"
                 options={{
                   headerShown: false,

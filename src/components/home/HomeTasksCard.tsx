@@ -9,6 +9,7 @@ import { resolveMonthToOffer } from '../../domain/closures';
 import { daysWithoutLaunch, STALE_AFTER_DAYS } from '../../domain/home/staleData';
 import { useMonthCloseDay } from '../../hooks/useMonthCloseDay';
 import { usePendingInboxCount } from '../../hooks/useNotificationInbox';
+import { useWeeklyReviewOffer } from '../../hooks/useWeeklyReview';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -28,7 +29,7 @@ interface HomeTask {
 
 /**
  * O que falta fazer para os números do Início valerem: avisos do banco na fila,
- * dias sem lançar, contas sem saldo e mês a fechar. Some quando está tudo em dia.
+ * dias sem lançar, contas sem saldo, revisão da semana e mês a fechar. Some quando está tudo em dia.
  */
 export const HomeTasksCard: React.FC = () => {
   const router = useRouter();
@@ -43,6 +44,7 @@ export const HomeTasksCard: React.FC = () => {
   } = useFinancial();
   const { db } = useDatabase();
   const inboxCount = usePendingInboxCount();
+  const offerReview = useWeeklyReviewOffer();
   const [closeDay] = useMonthCloseDay();
   const [balancesVisible, setBalancesVisible] = useState(false);
   const today = getTodayDateString();
@@ -123,6 +125,16 @@ export const HomeTasksCard: React.FC = () => {
       title: 'Atualize o outro celular',
       caption: 'A versão de lá é antiga e não entende os gastos da casa',
       onPress: () => router.push({ pathname: '/settings', params: { open: 'pairing' } }),
+    });
+  }
+  if (offerReview) {
+    tasks.push({
+      key: 'weekly-review',
+      icon: 'checkbox-outline',
+      color: colors.info,
+      title: 'Revisão da semana',
+      caption: 'Dois minutos: dias sem lançar e gastos fora do normal',
+      onPress: () => router.push('/weekly-review'),
     });
   }
   if (monthToClose) {

@@ -168,31 +168,34 @@ export const AccountRepository = {
   },
 
   async delete(db: SQLiteDatabase, id: string): Promise<void> {
-    await db.withTransactionAsync(async () => {
-      // Desvincula antes de deletar para respeitar Foreign Keys e preservar histórico
-      await db.runAsync(
-        'UPDATE transactions SET account_id = NULL WHERE account_id = ?',
-        [id]
-      );
-      await db.runAsync(
-        'UPDATE transactions SET destination_account_id = NULL WHERE destination_account_id = ?',
-        [id]
-      );
-      await db.runAsync(
-        'UPDATE payment_methods SET account_id = NULL WHERE account_id = ?',
-        [id]
-      );
-      await db.runAsync(
-        'UPDATE credit_cards SET account_id = NULL WHERE account_id = ?',
-        [id]
-      );
-      await db.runAsync(
-        'UPDATE savings_goals SET account_id = NULL WHERE account_id = ?',
-        [id]
-      );
-      await db.runAsync('UPDATE categories SET account_id = NULL WHERE account_id = ?', [id]);
-      await db.runAsync('DELETE FROM accounts WHERE id = ?', [id]);
-    });
+    await db.withTransactionAsync(() => this.deleteWithinTransaction(db, id));
+  },
+
+  /** Exclusão dentro de uma transação já aberta (ex.: primeiro uso). */
+  async deleteWithinTransaction(db: SQLiteDatabase, id: string): Promise<void> {
+    // Desvincula antes de deletar para respeitar Foreign Keys e preservar histórico
+    await db.runAsync(
+      'UPDATE transactions SET account_id = NULL WHERE account_id = ?',
+      [id]
+    );
+    await db.runAsync(
+      'UPDATE transactions SET destination_account_id = NULL WHERE destination_account_id = ?',
+      [id]
+    );
+    await db.runAsync(
+      'UPDATE payment_methods SET account_id = NULL WHERE account_id = ?',
+      [id]
+    );
+    await db.runAsync(
+      'UPDATE credit_cards SET account_id = NULL WHERE account_id = ?',
+      [id]
+    );
+    await db.runAsync(
+      'UPDATE savings_goals SET account_id = NULL WHERE account_id = ?',
+      [id]
+    );
+    await db.runAsync('UPDATE categories SET account_id = NULL WHERE account_id = ?', [id]);
+    await db.runAsync('DELETE FROM accounts WHERE id = ?', [id]);
   },
 
   async updateBalance(
@@ -214,52 +217,62 @@ export const AccountRepository = {
     notes?: string,
     createAdjustmentTx: boolean = false
   ): Promise<void> {
+    await db.withTransactionAsync(() =>
+      this.adjustBalanceWithinTransaction(db, accountId, newBalance, { notes, createAdjustmentTx })
+    );
+  },
+
+  /** Ajuste dentro de uma transação já aberta. */
+  async adjustBalanceWithinTransaction(
+    db: SQLiteDatabase,
+    accountId: string,
+    newBalance: number,
+    { notes, createAdjustmentTx = false, title }: { notes?: string; createAdjustmentTx?: boolean; title?: string }
+  ): Promise<void> {
     const roundedNewBalance =
       Math.round(Number(newBalance) * 100) / 100;
 
-    await db.withTransactionAsync(async () => {
-      const current = await this.getById(db, accountId);
-      if (!current) {
-        throw new Error(`Conta não encontrada: ${accountId}`);
-      }
+    const current = await this.getById(db, accountId);
+    if (!current) {
+      throw new Error(`Conta não encontrada: ${accountId}`);
+    }
 
-      const diff = Math.round((roundedNewBalance - current.balance) * 100) / 100;
+    const diff = Math.round((roundedNewBalance - current.balance) * 100) / 100;
 
-      await db.runAsync('UPDATE accounts SET balance = ? WHERE id = ?', [
-        roundedNewBalance,
-        accountId,
-      ]);
+    await db.runAsync('UPDATE accounts SET balance = ? WHERE id = ?', [
+      roundedNewBalance,
+      accountId,
+    ]);
 
-      if (createAdjustmentTx && Math.abs(diff) >= 0.01) {
-        // Data e hora locais (toISOString usaria UTC e poderia cair no dia seguinte)
-        const now = new Date();
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-        await ensureAdjustmentCategory(db);
-        const txId = `tx-adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    if (createAdjustmentTx && Math.abs(diff) >= 0.01) {
+      // Data e hora locais (toISOString usaria UTC e poderia cair no dia seguinte)
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      await ensureAdjustmentCategory(db);
+      const txId = `tx-adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-        // Ajuste é um tipo próprio: valor com sinal, fora de receitas e despesas.
-        // O saldo já foi gravado acima, então o lançamento entra sem aplicar efeito de novo.
-        await db.runAsync(
-          `INSERT INTO transactions (
-            id, title, description, amount, date, classification,
-            category_id, category_name, category_icon, category_color,
-            account_id, is_fixed, created_at
-          ) VALUES (?, ?, ?, ?, ?, 'ajuste_saldo', ?, 'Ajuste de Saldo', 'tune', '#94A3B8', ?, 0, ?)`,
-          [
-            txId,
-            `Ajuste de Saldo - ${current.name}`,
-            notes ||
-              `Ajuste manual de saldo de R$ ${current.balance.toFixed(2)} para R$ ${roundedNewBalance.toFixed(2)}`,
-            diff,
-            dateStr,
-            ADJUSTMENT_CATEGORY_ID,
-            accountId,
-            Date.now(),
-          ]
-        );
-      }
-    });
+      // Ajuste é um tipo próprio: valor com sinal, fora de receitas e despesas.
+      // O saldo já foi gravado acima, então o lançamento entra sem aplicar efeito de novo.
+      await db.runAsync(
+        `INSERT INTO transactions (
+          id, title, description, amount, date, classification,
+          category_id, category_name, category_icon, category_color,
+          account_id, is_fixed, created_at
+        ) VALUES (?, ?, ?, ?, ?, 'ajuste_saldo', ?, 'Ajuste de Saldo', 'tune', '#94A3B8', ?, 0, ?)`,
+        [
+          txId,
+          `${title ?? 'Ajuste de Saldo'} - ${current.name}`,
+          notes ||
+            `Ajuste manual de saldo de R$ ${current.balance.toFixed(2)} para R$ ${roundedNewBalance.toFixed(2)}`,
+          diff,
+          dateStr,
+          ADJUSTMENT_CATEGORY_ID,
+          accountId,
+          Date.now(),
+        ]
+      );
+    }
   },
 
   async bulkInsert(db: SQLiteDatabase, accounts: Account[]): Promise<void> {

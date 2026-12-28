@@ -7,10 +7,9 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuickLaunchSheet } from '../../components/QuickLaunchSheet';
 import { FixedLaunchHost } from '../../components/launch/FixedLaunchSheet';
-import { OpeningBalanceSheet } from '../../components/wallet/OpeningBalanceSheet';
 import { useForecastAlert } from '../../hooks/useForecastAlert';
 import { useMonthlyAutoReport } from '../../hooks/useMonthlyAutoReport';
-import { useOpeningBalancePrompt } from '../../hooks/useOpeningBalancePrompt';
+import { useFirstRunRedirect } from '../../hooks/useFirstRun';
 import { useReminderResponses } from '../../hooks/useReminderResponses';
 import { useReminderSync } from '../../hooks/useReminderSync';
 import { colors } from '../../theme/colors';
@@ -37,8 +36,8 @@ const tabIcon = (name: MaterialIconName) => {
 export default function TabLayout() {
   const [quickLaunchVisible, setQuickLaunchVisible] = useState(false);
   const insets = useSafeAreaInsets();
-  // Primeiro uso: saldo atual de cada conta
-  const openingBalance = useOpeningBalancePrompt();
+  // App vazio: primeiro uso guiado
+  useFirstRunRedirect();
   // Aviso da previsão de fim de mês e relatório mensal automático no Drive
   useForecastAlert();
   useMonthlyAutoReport();
@@ -127,11 +126,6 @@ export default function TabLayout() {
       <QuickLaunchSheet
         visible={quickLaunchVisible}
         onClose={() => setQuickLaunchVisible(false)}
-      />
-      <OpeningBalanceSheet
-        visible={openingBalance.visible}
-        accounts={openingBalance.accounts}
-        onDone={openingBalance.finish}
       />
       <FixedLaunchHost />
     </View>

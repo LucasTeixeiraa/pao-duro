@@ -4,8 +4,12 @@ import { SQLiteDatabase } from 'expo-sqlite';
 export const SETTING_KEYS = {
   /** Abrir o teclado numérico do valor ao entrar em Lançar (padrão: sim) */
   autoOpenAmountKeyboard: 'auto_open_amount_keyboard',
-  /** Saldo inicial das contas já informado ou dispensado */
-  openingBalancePromptDone: 'opening_balance_prompt_done',
+  /** Primeiro uso guiado já feito ou pulado */
+  firstRunDone: 'first_run_done',
+  /** Fim ("AAAA-MM-DD") da última semana revisada */
+  weeklyReviewDoneEnd: 'weekly_review_done_end',
+  /** Sugerir a revisão da semana no Início (padrão: sim) */
+  weeklyReviewEnabled: 'weekly_review_enabled',
   /** Último aviso da previsão de fim de mês (JSON: mês, riscos, horário) */
   forecastAlertState: 'forecast_alert_state',
   /** Último mês ("YYYY-MM") cujo relatório PDF foi enviado ao Drive */

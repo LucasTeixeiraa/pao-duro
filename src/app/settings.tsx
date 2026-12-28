@@ -114,6 +114,7 @@ export default function SettingsScreen() {
     try {
       await resetToDefaults();
       setResetVisible(false);
+      router.replace('/welcome');
     } catch (err) {
       Alert.alert('Não foi possível apagar', errorMessage(err));
     } finally {

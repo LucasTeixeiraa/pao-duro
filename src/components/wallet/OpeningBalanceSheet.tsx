@@ -14,12 +14,12 @@ import { fromCents } from '../../utils/currencyMath';
 interface OpeningBalanceSheetProps {
   visible: boolean;
   accounts: Account[];
-  /** Fecha a folha (salvo ou dispensado): não volta a aparecer sozinha */
+  /** Fecha a folha (salvo ou dispensado) */
   onDone: () => void;
 }
 
 /**
- * Primeiro uso: pede o saldo atual de cada conta de uma vez.
+ * Início › "Informe o saldo das contas": pede o saldo atual de cada conta de uma vez.
  * Cada saldo informado vira um ajuste de saldo ("Saldo inicial"), que não conta
  * como receita nem despesa.
  */
