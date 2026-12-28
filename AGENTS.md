@@ -126,7 +126,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Lembretes e avisos agendados | `src/domain/reminders/`, `src/services/notifications.ts` |
 | Atalhos do ícone do app (deep links) | `plugins/withAndroidShortcuts.js`, `src/components/launch/LaunchShortcuts.tsx` |
 | Teclado em formulários longos | `src/hooks/useKeyboardAwareForm.ts` |
-| Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts` |
+| Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts`, `src/hooks/useBackupActions.ts`, `modules/save-file/` (tela "Salvar em") |
 | Tokens de design | `src/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`) |
 | Primitivos de UI | `src/components/ui/` (exportados por `index.ts`) |
 | Componentes por área | `src/components/{home,statement,launch,wallet,plan,couple,settings,categories,...}` |

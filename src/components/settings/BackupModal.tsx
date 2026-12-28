@@ -141,13 +141,24 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
             </Text>
             <Button
               label={isExport ? 'Salvar arquivo' : 'Escolher arquivo'}
-              icon={isExport ? 'share-outline' : 'folder-open-outline'}
+              icon={isExport ? 'save-outline' : 'folder-open-outline'}
               variant="secondary"
               fullWidth
               loading={busy === 'export' || busy === 'pick'}
               disabled={busy !== null}
               onPress={isExport ? backup.saveFile : backup.pickFile}
             />
+            {isExport ? (
+              <Button
+                label="Compartilhar"
+                icon="share-social-outline"
+                variant="ghost"
+                fullWidth
+                loading={busy === 'share'}
+                disabled={busy !== null}
+                onPress={backup.shareFile}
+              />
+            ) : null}
           </Card>
 
           {isExport ? null : <PreUpdateCopyCard onRestored={onClose} />}
