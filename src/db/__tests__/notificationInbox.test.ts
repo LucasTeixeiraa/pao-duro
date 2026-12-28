@@ -362,6 +362,7 @@ describe('forma de pagamento (v22)', () => {
   async function withMethods(): Promise<TestDatabase> {
     const db = await setup();
     db.raw.exec(`
+      DELETE FROM payment_methods;
       INSERT INTO payment_methods (id, name, icon, color, is_favorite, display_order, account_id) VALUES
         ('pm-pix', 'PIX', 'flash-outline', '#10B981', 1, 0, 'acc-nu'),
         ('pm-deb', 'Cartão de Débito', 'card-outline', '#10B981', 0, 1, 'acc-nu'),
@@ -422,6 +423,7 @@ describe('forma de pagamento (v22)', () => {
 
   it('sem formas cadastradas compatíveis, aprova como antes', async () => {
     const db = await setup();
+    db.raw.exec('DELETE FROM payment_methods');
     await ingest(db, [nuDebit()]);
     expect(first(db).payment_method_id).toBeNull();
     await NotificationInboxRepository.approve(db, [first(db).id]);

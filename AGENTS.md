@@ -64,7 +64,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 
 **Schema** (`src/db/schema.ts`): fonte única de tabelas, índices e triggers, com baseline v8.
 
-- `seedEssentials()` preenche só o que falta: categorias técnicas e tags padrão.
+- `seedEssentials()` preenche só o que falta: categorias técnicas, tags padrão e, se não houver nenhuma, as formas de pagamento padrão.
 - As contas padrão (Conta Corrente, Reserva / Poupança, Vale, Dinheiro) só são criadas **se a tabela de contas estiver vazia**.
 - Roda também depois de toda restauração de backup.
 
@@ -105,6 +105,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | De qual conta o dinheiro sai (forma de pagamento, categoria) | `src/domain/funding/resolveAccount.ts` |
 | Divisão do casal | `src/domain/splitRules.ts`, `src/db/coupleLink.ts` |
 | Fechamentos do mês | `src/domain/closures/`, `src/app/month-close.tsx` |
+| Escolha de categoria (mais usadas, busca, subcategoria no mesmo passo) | `src/domain/categories/categoryChoices.ts`, `src/components/categories/CategoryPickerContent.tsx` |
 | Captura de notificações (fila v18) | `src/domain/notifications/`, `NotificationInboxRepository.ts`, `modules/notification-capture/` |
 | Lançamento repetido (motor único de casamento, `external_id`) | `src/domain/matching/findMatches.ts` |
 | Comprovante e cupom (Compartilhar, OCR no aparelho) | `src/domain/receipts/`, `modules/receipt-import/`, `plugins/withReceiptShare.js` |

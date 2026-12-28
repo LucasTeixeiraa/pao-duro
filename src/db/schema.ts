@@ -1,4 +1,5 @@
 import { SQLiteDatabase } from 'expo-sqlite';
+import initialUserBackup from '../data/initialUserBackup.json';
 
 /**
  * Schema único do Pão Duro.
@@ -661,7 +662,7 @@ export async function normalizeLegacyAdjustments(db: SQLiteDatabase): Promise<vo
 
 /**
  * Dados mínimos para o app funcionar: categoria de transferência,
- * tags padrão e contas iniciais. Só preenche o que estiver faltando (idempotente).
+ * tags padrão, formas de pagamento e contas iniciais. Só preenche o que estiver faltando (idempotente).
  * Roda na criação do banco e depois de toda restauração de backup.
  */
 export async function seedEssentials(db: SQLiteDatabase): Promise<void> {
@@ -679,6 +680,18 @@ export async function seedEssentials(db: SQLiteDatabase): Promise<void> {
       await db.runAsync(
         'INSERT OR IGNORE INTO tags (id, name, color, icon, created_at) VALUES (?, ?, ?, ?, ?)',
         [id, name, color, icon, now]
+      );
+    }
+  }
+
+  // Backup antigo sem formas de pagamento: sem elas o Lançar e a fila de avisos ficam sem o que escolher
+  const methodCount = await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM payment_methods');
+  if (!methodCount || methodCount.count === 0) {
+    for (const pm of initialUserBackup.paymentMethods) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO payment_methods (id, name, icon, color, is_favorite, display_order)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [pm.id, pm.name, pm.icon, pm.color, pm.isFavorite ? 1 : 0, pm.order]
       );
     }
   }
