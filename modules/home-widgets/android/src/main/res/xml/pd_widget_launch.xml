@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- De hora em hora o Android redesenha: é o que troca o dia com o app fechado -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/pd_widget_launch_description"
+  android:initialLayout="@layout/pd_widget_loading"
+  android:minWidth="250dp"
+  android:minHeight="40dp"
+  android:minResizeWidth="180dp"
+  android:minResizeHeight="48dp"
+  android:previewLayout="@layout/pd_widget_launch"
+  android:resizeMode="horizontal"
+  android:targetCellWidth="4"
+  android:targetCellHeight="1"
+  android:updatePeriodMillis="3600000"
+  android:widgetCategory="home_screen" />

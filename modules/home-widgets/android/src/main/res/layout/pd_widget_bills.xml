@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pd_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="top"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+    <TextView
+      android:id="@+id/pd_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/pd_widget_bills"
+      android:textColor="@color/pd_widget_muted"
+      android:textSize="12sp"
+      android:paddingBottom="4dp" />
+
+    <LinearLayout
+      android:id="@+id/pd_row1"
+      android:layout_width="match_parent"
+      android:layout_height="34dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/pd_name1"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Conta de luz"
+          android:textColor="@color/pd_widget_text"
+          android:textSize="13sp" />
+
+        <TextView
+          android:id="@+id/pd_due1"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Vence amanhã"
+          android:textColor="@color/pd_widget_muted"
+          android:textSize="11sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/pd_value1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:maxLines="1"
+        android:text="R$ 160,00"
+        android:textColor="@color/pd_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/pd_row2"
+      android:layout_width="match_parent"
+      android:layout_height="34dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/pd_name2"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Fatura do cartão"
+          android:textColor="@color/pd_widget_text"
+          android:textSize="13sp" />
+
+        <TextView
+          android:id="@+id/pd_due2"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Em 4 dias"
+          android:textColor="@color/pd_widget_muted"
+          android:textSize="11sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/pd_value2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:maxLines="1"
+        android:text="R$ 890,00"
+        android:textColor="@color/pd_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/pd_row3"
+      android:layout_width="match_parent"
+      android:layout_height="34dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/pd_name3"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Aluguel"
+          android:textColor="@color/pd_widget_text"
+          android:textSize="13sp" />
+
+        <TextView
+          android:id="@+id/pd_due3"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="Dia 05/01"
+          android:textColor="@color/pd_widget_muted"
+          android:textSize="11sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/pd_value3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:maxLines="1"
+        android:text="R$ 1.800,00"
+        android:textColor="@color/pd_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/pd_row4"
+      android:layout_width="match_parent"
+      android:layout_height="34dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/pd_name4"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text=""
+          android:textColor="@color/pd_widget_text"
+          android:textSize="13sp" />
+
+        <TextView
+          android:id="@+id/pd_due4"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text=""
+          android:textColor="@color/pd_widget_muted"
+          android:textSize="11sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/pd_value4"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:maxLines="1"
+        android:text=""
+        android:textColor="@color/pd_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/pd_row5"
+      android:layout_width="match_parent"
+      android:layout_height="34dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/pd_name5"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text=""
+          android:textColor="@color/pd_widget_text"
+          android:textSize="13sp" />
+
+        <TextView
+          android:id="@+id/pd_due5"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text=""
+          android:textColor="@color/pd_widget_muted"
+          android:textSize="11sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/pd_value5"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:maxLines="1"
+        android:text=""
+        android:textColor="@color/pd_widget_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/pd_empty"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text=""
+      android:textColor="@color/pd_widget_muted"
+      android:textSize="13sp"
+      android:visibility="gone" />
+</LinearLayout>

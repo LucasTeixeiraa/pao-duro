@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
+import { areWidgetsAvailable } from '../../modules/home-widgets';
 import { BackupModal } from '../components/settings/BackupModal';
 import { CoupleSettingsGroup } from '../components/settings/CoupleSettingsGroup';
 import { FixedExpensesModal } from '../components/FixedExpensesModal';
@@ -10,6 +11,7 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { ProfileSheet } from '../components/settings/ProfileSheet';
 import { MonthCloseSettings } from '../components/settings/MonthCloseSettings';
 import { ReminderSettings } from '../components/settings/ReminderSettings';
+import { WidgetsSheet } from '../components/settings/WidgetsSheet';
 import { SettingsGroup, SettingsRow } from '../components/settings/SettingsRow';
 import { toggleAppLock } from '../components/security/AppLockGate';
 import {
@@ -36,11 +38,11 @@ import { layout, radius, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { formatDateBR } from '../utils/formatters';
 
-type OpenModal = 'fixed' | 'payment' | 'backup' | 'house' | 'pairing' | null;
+const MODALS = ['fixed', 'payment', 'backup', 'house', 'pairing', 'widgets'] as const;
+type OpenModal = (typeof MODALS)[number] | null;
 
 /** `/settings?open=backup` já abre a folha pedida (nuvem do cabeçalho, atalhos das Análises). */
-const modalFromParam = (open?: string): OpenModal =>
-  open === 'fixed' || open === 'payment' || open === 'backup' || open === 'house' || open === 'pairing' ? open : null;
+const modalFromParam = (open?: string): OpenModal => MODALS.find((m) => m === open) ?? null;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -231,7 +233,17 @@ export default function SettingsScreen() {
           description="O saldo do Início já mostra o que sobra depois das faturas"
           switchValue={discountInvoices}
           onSwitchChange={setDiscountInvoices}
+          divider={areWidgetsAvailable}
         />
+        {areWidgetsAvailable ? (
+          <SettingsRow
+            icon="apps-outline"
+            color={colors.info}
+            label="Widgets na tela inicial"
+            description="Para gastar hoje, lançar rápido e próximas contas"
+            onPress={() => setModal('widgets')}
+          />
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup title="Seus dados" right={<InfoHelpButton {...InfoHelpPresets.googleDriveBackup} />}>
@@ -273,6 +285,7 @@ export default function SettingsScreen() {
       <FixedExpensesModal visible={modal === 'fixed'} onClose={closeModal} />
       <PaymentMethodsSheet visible={modal === 'payment'} onClose={closeModal} />
       <BackupModal visible={modal === 'backup'} onClose={closeModal} />
+      <WidgetsSheet visible={modal === 'widgets'} onClose={() => setModal(null)} />
       <ConfirmActionModal
         visible={resetVisible}
         variant="danger"

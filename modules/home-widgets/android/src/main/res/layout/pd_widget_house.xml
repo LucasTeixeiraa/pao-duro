@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pd_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="8dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+    <TextView
+      android:id="@+id/pd_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/pd_widget_house"
+      android:textColor="@color/pd_widget_muted"
+      android:textSize="12sp" />
+    <TextView
+      android:id="@+id/pd_value"
+      android:layout_width="match_parent"
+      android:layout_height="28dp"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="Restam R$ 640,00"
+      android:textColor="@color/pd_widget_text"
+      android:gravity="center_vertical"
+      android:textSize="20sp"
+      android:textStyle="bold"
+      android:autoSizeMaxTextSize="20sp"
+      android:autoSizeMinTextSize="14sp"
+      android:autoSizeStepGranularity="1sp"
+      android:autoSizeTextType="uniform" />
+    <ProgressBar
+      android:id="@+id/pd_bar"
+      style="?android:attr/progressBarStyleHorizontal"
+      android:layout_width="match_parent"
+      android:layout_height="6dp"
+      android:layout_marginVertical="3dp"
+      android:max="100"
+      android:progress="68"
+      android:progressDrawable="@drawable/pd_widget_bar" />
+    <TextView
+      android:id="@+id/pd_caption"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="R$ 1.360,00 de R$ 2.000,00"
+      android:textColor="@color/pd_widget_muted"
+      android:textSize="11sp" />
+</LinearLayout>

@@ -1,0 +1,150 @@
+/**
+ * O que os widgets da tela inicial mostram. O Android os desenha com o app fechado, sem JS:
+ * por isso vai pronto, já formatado, um retrato para cada um dos próximos dias. Puro.
+ */
+import { colors } from '../../theme/colors';
+import type { Transaction } from '../../types';
+import { fromCents, toCents } from '../../utils/currencyMath';
+import { dueLabel } from '../../utils/dueLabel';
+import { addDaysToDateString, formatCurrency, maskValue } from '../../utils/formatters';
+import { computeHouseBudget, HouseBudget, HouseBudgetStatus } from '../household';
+
+/** Sem abrir o app por mais que isso, o widget pede para abrir. */
+export const WIDGET_DAYS = 14;
+const BILLS_AHEAD_DAYS = 30;
+const MAX_BILLS = 5;
+
+export interface WidgetBill {
+  kind: 'fixed' | 'invoice';
+  title: string;
+  amount: number;
+  /** 'AAAA-MM-DD' */
+  dueDate: string;
+}
+
+export interface WidgetInput {
+  today: string;
+  /** Ocultar valores: o texto já sai mascarado, então nem o aparelho guarda os números */
+  privacy: boolean;
+  /** Sobra do mês, já descontadas as fixas que faltam */
+  remainingBudget: number;
+  /** Casal com uma renda só, no celular de quem não a tem */
+  withoutIncome: boolean;
+  bills: WidgetBill[];
+  /** null = sem casal conectado */
+  house: { budgets: HouseBudget[]; transactions: Transaction[] } | null;
+}
+
+interface WidgetText {
+  title: string;
+  value: string;
+  caption: string;
+  color: string;
+}
+
+export interface WidgetDay {
+  today: WidgetText;
+  bills: { items: { title: string; value: string; due: string; color: string }[]; empty: string | null };
+  house: WidgetText & { progress: number | null; url: string };
+}
+
+export interface WidgetSnapshot {
+  version: 1;
+  days: Record<string, WidgetDay>;
+}
+
+const daysLeftInMonth = (date: string): number => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m, 0).getDate() - d + 1;
+};
+
+const daysBetween = (from: string, to: string): number => {
+  const utc = (date: string) => {
+    const [y, m, d] = date.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+};
+
+const untilEnd = (days: number): string =>
+  days === 1 ? 'último dia do mês' : `por dia, até o fim do mês (${days} dias)`;
+
+export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
+  const { today, privacy, bills, house } = input;
+  const money = (value: number) => maskValue(formatCurrency(value), privacy);
+  const shared = house?.transactions.filter((tx) => tx.isShared) ?? [];
+
+  const todayCard = (day: string, status: HouseBudgetStatus | null): WidgetText => {
+    if (input.withoutIncome) {
+      const title = 'A casa pode gastar hoje';
+      return status?.total && status.perDay !== null
+        ? {
+            title,
+            value: money(status.perDay),
+            caption: status.total.remaining > 0 ? untilEnd(daysLeftInMonth(day)) : 'o orçamento da casa acabou',
+            color: status.total.remaining > 0 ? colors.income : colors.expense,
+          }
+        : { title, value: '—', caption: 'Combinem um orçamento da casa', color: colors.textSecondary };
+    }
+    const title = 'Para gastar hoje';
+    if (day.slice(0, 7) !== today.slice(0, 7)) {
+      return { title, value: '—', caption: 'Mês novo: abra o app', color: colors.textSecondary };
+    }
+    const left = daysLeftInMonth(day);
+    const cents = Math.max(0, toCents(input.remainingBudget));
+    return {
+      title,
+      value: money(fromCents(Math.floor(cents / left))),
+      caption: cents > 0 ? untilEnd(left) : 'sem folga neste mês',
+      color: cents > 0 ? colors.income : colors.expense,
+    };
+  };
+
+  const billsCard = (day: string): WidgetDay['bills'] => {
+    const monthStart = `${day.slice(0, 7)}-01`;
+    const items = bills
+      .map((bill) => ({ bill, days: daysBetween(day, bill.dueDate) }))
+      .filter(({ bill, days }) => days <= BILLS_AHEAD_DAYS && (bill.kind === 'invoice' || bill.dueDate >= monthStart))
+      .sort((a, b) => a.days - b.days)
+      .slice(0, MAX_BILLS)
+      .map(({ bill, days }) => {
+        const due = dueLabel(days, bill.dueDate);
+        return { title: bill.title, value: money(bill.amount), due: due.text, color: due.color };
+      });
+    return { items, empty: items.length === 0 ? `Nada a pagar nos próximos ${BILLS_AHEAD_DAYS} dias` : null };
+  };
+
+  const houseCard = (day: string, status: HouseBudgetStatus | null): WidgetDay['house'] => {
+    const title = 'Orçamento da casa';
+    const url = `goals?tab=couple&view=summary&at=${day}`;
+    if (!status?.total) {
+      return {
+        title,
+        value: 'Sem orçamento',
+        caption: status ? 'Toque para combinar um valor' : 'Conecte o celular de vocês',
+        color: colors.textSecondary,
+        progress: null,
+        url: status ? url : 'settings?open=house',
+      };
+    }
+    const { remaining, usedPct, amount } = status.total;
+    return {
+      title,
+      value: `${remaining < 0 ? 'Passou' : 'Restam'} ${money(Math.abs(remaining))}`,
+      caption: `${money(status.spent)} de ${money(amount)}`,
+      color: usedPct >= 100 ? colors.expense : usedPct >= 80 ? colors.warning : colors.primary,
+      progress: privacy ? null : Math.min(100, usedPct),
+      url,
+    };
+  };
+
+  const days: Record<string, WidgetDay> = {};
+  for (let i = 0; i < WIDGET_DAYS; i++) {
+    const day = addDaysToDateString(today, i);
+    const status = house
+      ? computeHouseBudget({ budgets: house.budgets, transactions: shared, monthKey: day.slice(0, 7), today: day })
+      : null;
+    days[day] = { today: todayCard(day, status), bills: billsCard(day), house: houseCard(day, status) };
+  }
+  return { version: 1, days };
+}
