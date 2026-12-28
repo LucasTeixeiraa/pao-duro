@@ -130,7 +130,7 @@ export const HouseBudgetCard: React.FC<HouseBudgetCardProps> = ({
             />
           ) : null}
           {onAddCategory ? (
-            <Button label="Teto por categoria" variant="ghost" size="sm" icon="add" onPress={onAddCategory} />
+            <Button label="Por categoria" variant="ghost" size="sm" icon="add" onPress={onAddCategory} />
           ) : null}
         </View>
       ) : null}

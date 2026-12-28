@@ -7,6 +7,7 @@ import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { isExpenseClassification } from '../../utils/classification';
+import { capitalizeFirst } from '../../utils/formatters';
 import { Card, MoneyText, SectionHeader } from '../ui';
 import { CoupleGoalsSection } from './CoupleGoalsSection';
 import { CoupleSyncCard } from './CoupleSyncCard';
@@ -58,7 +59,7 @@ export const HouseSummaryTab: React.FC<{ monthKey: string; partnerName: string }
             </View>
             <View style={styles.right}>
               <Text style={styles.caption} numberOfLines={1}>
-                {partnerName}
+                {capitalizeFirst(partnerName)}
               </Text>
               <MoneyText value={status.paidByPartner} privacy={isPrivacyMode} style={styles.value} />
             </View>

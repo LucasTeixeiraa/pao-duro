@@ -6,7 +6,7 @@ import { Closure, formatClosurePeriod } from '../../domain/closures';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { getTodayDateString } from '../../utils/formatters';
+import { capitalizeFirst, getTodayDateString } from '../../utils/formatters';
 import { Badge, Button, Card, Chip, ConfirmActionModal, ModalSheet, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 
@@ -79,7 +79,7 @@ export const ClosureHistory: React.FC<ClosureHistoryProps> = ({
           <Text style={styles.conflictText}>
             {d.winner === 'remote'
               ? `O seu acerto de ${labelOf(d.localId)} usa gastos que ${partnerName} acertou antes. Desfaça o seu para valer o de ${partnerName}.`
-              : `${partnerName} fez um acerto com os mesmos gastos depois do seu (${labelOf(d.localId)}). O seu vale; no aparelho de ${partnerName}, o dele(a) precisa ser desfeito.`}
+              : `${capitalizeFirst(partnerName)} fez um acerto com os mesmos gastos depois do seu (${labelOf(d.localId)}). O seu vale; no aparelho de ${partnerName}, o de lá precisa ser desfeito.`}
           </Text>
         </View>
       ))}

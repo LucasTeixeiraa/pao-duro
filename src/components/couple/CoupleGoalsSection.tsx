@@ -9,7 +9,7 @@ import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { CoupleGoal } from '../../types';
 import { planCoupleGoal, PersonShare } from '../../utils/coupleGoals';
-import { formatPercentage } from '../../utils/formatters';
+import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
 import { Button, Card, ConfirmActionModal, EmptyState, IconButton, MoneyText, ProgressBar, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { CoupleGoalContributionSheet, CoupleGoalFormSheet } from './CoupleGoalSheets';
@@ -78,6 +78,7 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
       {goals.length === 0 ? (
         <Card variant="default">
           <EmptyState
+            compact
             icon="heart-outline"
             title="Nenhuma meta a dois"
             description={
@@ -118,7 +119,7 @@ export const CoupleGoalsSection: React.FC<CoupleGoalsSectionProps> = ({
                 <ProgressBar progress={plan.progressPct} color={plan.done ? colors.income : goal.color} height={8} />
                 <View style={styles.shares}>
                   {plan.me.pct > 0 || plan.me.contributed > 0 ? shareLine('Você', plan.me) : null}
-                  {plan.partner.pct > 0 || plan.partner.contributed > 0 ? shareLine(partnerName, plan.partner) : null}
+                  {plan.partner.pct > 0 || plan.partner.contributed > 0 ? shareLine(capitalizeFirst(partnerName), plan.partner) : null}
                 </View>
                 {!plan.done && plan.me.remaining > 0 ? (
                   <Text style={styles.hint}>

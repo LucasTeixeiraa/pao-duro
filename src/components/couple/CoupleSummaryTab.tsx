@@ -8,7 +8,7 @@ import { useSheet } from '../../hooks/useSheet';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { formatPercentage } from '../../utils/formatters';
+import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
 import { Button, Card, CardDivider, Chip, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { CoupleGoalsSection } from './CoupleGoalsSection';
@@ -136,7 +136,7 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
           </View>
           <View style={styles.metric}>
             <Text style={styles.caption} numberOfLines={1}>
-              {partnerName} pagou
+              {capitalizeFirst(partnerName)} pagou
             </Text>
             <MoneyText value={sharedSummary?.partnerPaid ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
           </View>
@@ -168,7 +168,7 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
           </View>
           <View style={styles.right}>
             <Text style={styles.caption} numberOfLines={1}>
-              {partnerName} · {formatPercentage(partnerPct, 2)}
+              {capitalizeFirst(partnerName)} · {formatPercentage(partnerPct, 2)}
             </Text>
             {partnerIncome > 0 ? (
               <MoneyText value={partnerIncome} privacy={isPrivacyMode} style={styles.metricValue} />

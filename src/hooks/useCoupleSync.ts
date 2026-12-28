@@ -7,15 +7,18 @@ import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { useFinancial } from '../context/FinancialContext';
+import { getPartnerName } from '../db/coupleLink';
 import { useDatabase } from '../db/DatabaseContext';
 import { AppSettingsRepository } from '../db/repositories';
 import { CoupleSyncResult, CoupleSyncService } from '../services/coupleSyncService';
 import { GoogleDriveService } from '../services/googleDriveService';
+import { capitalizeFirst } from '../utils/formatters';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** O que mudou aqui depois de sincronizar, em frases para a pessoa. */
 function describeResult(result: CoupleSyncResult, partnerName: string): string {
+  const name = capitalizeFirst(partnerName);
   const lines = [
     result.mergedCount > 0
       ? `${result.mergedCount} ${plural(result.mergedCount, 'novidade', 'novidades')} de ${partnerName}.`
@@ -23,11 +26,11 @@ function describeResult(result: CoupleSyncResult, partnerName: string): string {
   ];
   const c = result.closures;
   if (c && c.inserted > 0) {
-    lines.push(`${partnerName} confirmou ${c.inserted === 1 ? 'um acerto' : `${c.inserted} acertos`}. Veja em Cálculo do ajuste.`);
+    lines.push(`${name} confirmou ${c.inserted === 1 ? 'um acerto' : `${c.inserted} acertos`}. Veja em Cálculo do ajuste.`);
   }
   if (c && c.reverted > 0) {
     lines.push(
-      `${partnerName} desfez ${c.reverted === 1 ? 'um acerto' : `${c.reverted} acertos`}; os gastos voltaram para o cálculo.` +
+      `${name} desfez ${c.reverted === 1 ? 'um acerto' : `${c.reverted} acertos`}; os gastos voltaram para o cálculo.` +
         (c.revertedWithTransfer > 0
           ? ' O lançamento que você tinha registrado do seu lado foi apagado e o saldo da conta voltou.'
           : '')
@@ -38,7 +41,7 @@ function describeResult(result: CoupleSyncResult, partnerName: string): string {
   }
   if (result.conflicts > 0) {
     lines.push(
-      `${partnerName} mudou ou excluiu ${result.conflicts === 1 ? 'um gasto que já está' : `${result.conflicts} gastos que já estão`} num acerto confirmado aqui. Nada foi alterado: para aceitar, desfaça o acerto em Cálculo do ajuste e sincronize de novo.`
+      `${name} mudou ou excluiu ${result.conflicts === 1 ? 'um gasto que já está' : `${result.conflicts} gastos que já estão`} num acerto confirmado aqui. Nada foi alterado: para aceitar, desfaça o acerto em Cálculo do ajuste e sincronize de novo.`
     );
   }
   return lines.join('\n\n');
@@ -65,7 +68,8 @@ export function useCoupleSync(partnerName: string, onSynced?: () => void | Promi
       await reloadAllData();
       await onSynced?.();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('Sincronizado', describeResult(result, partnerName));
+      // O nome da outra pessoa pode ter chegado agora
+      Alert.alert('Sincronizado', describeResult(result, db ? await getPartnerName(db) : partnerName));
     } catch (err) {
       Alert.alert('Não foi possível sincronizar', err instanceof Error ? err.message : 'Tente novamente.');
     } finally {

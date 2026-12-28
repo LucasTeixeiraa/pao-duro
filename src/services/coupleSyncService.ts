@@ -1,6 +1,7 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 import { closuresToSyncItems, ClosureSyncItem } from '../domain/closures';
 import { HouseFunding, isHouseFunding, resolveSyncedHouseAccount } from '../domain/household';
+import { DEFAULT_PARTNER_NAME } from '../db/coupleLink';
 import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories/AppSettingsRepository';
 import { ClosureMergeSummary, ClosureRepository } from '../db/repositories/ClosureRepository';
 import { HouseBudgetRepository, HouseBudgetSyncItem } from '../db/repositories/HouseBudgetRepository';
@@ -479,7 +480,7 @@ export const CoupleSyncService = {
     const invite: CouplePairingInfo = {
       coupleSecretKey: secretKey,
       folderId: DRIVE_FOLDER_PENDING,
-      partnerName: (await AppSettingsRepository.get(db, 'profile_name'))?.trim() || 'parceiro(a)',
+      partnerName: (await AppSettingsRepository.get(db, 'profile_name'))?.trim() ?? '',
       // Papel de quem convida: quem lê assume o outro
       deviceRole: meta.deviceRole ?? 'userA',
     };
@@ -501,14 +502,14 @@ export const CoupleSyncService = {
     if (invite.coupleSecretKey === (await AppSettingsRepository.get(db, 'couple_secret_key'))) {
       throw new Error('Este convite é deste celular (ou já foi lido aqui). Leia-o no celular da outra pessoa.');
     }
-    const partnerName = invite.partnerName?.trim() || 'parceiro(a)';
+    const partnerName = invite.partnerName?.trim() ?? '';
     await this.setPairingInfo(db, {
       coupleSecretKey: invite.coupleSecretKey,
       folderId: invite.folderId || DRIVE_FOLDER_PENDING,
       partnerName,
       deviceRole: invite.deviceRole === 'userB' ? 'userA' : 'userB',
     });
-    return partnerName;
+    return partnerName || DEFAULT_PARTNER_NAME;
   },
 
   /**
