@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
@@ -8,33 +7,11 @@ import { HouseholdRepository } from '../../db/repositories';
 import { HouseholdEarner } from '../../domain/household';
 import { usePartnerName } from '../../hooks/usePartnerName';
 import { colors } from '../../theme/colors';
-import { layout, radius, spacing } from '../../theme/spacing';
+import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { Button, Chip, ModalSheet, MoneyText, SegmentedControl } from '../ui';
+import { Button, Chip, ModalSheet, MoneyText } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
-
-type Choice = 'solo' | 'split' | 'single_income';
-
-const OPTIONS: { key: Choice; icon: React.ComponentProps<typeof Ionicons>['name']; title: string; text: string }[] = [
-  {
-    key: 'solo',
-    icon: 'person-outline',
-    title: 'Só eu',
-    text: 'O app é só seu. Nada de divisão nas telas.',
-  },
-  {
-    key: 'split',
-    icon: 'people-outline',
-    title: 'A dois, cada um com a sua renda',
-    text: 'Vocês dividem os gastos em comum pela renda ou meio a meio e acertam as contas depois.',
-  },
-  {
-    key: 'single_income',
-    icon: 'home-outline',
-    title: 'A dois, com uma renda só',
-    text: 'O dinheiro da casa é um só: sem dívida nem acerto. Quem não tem renda também lança gastos.',
-  },
-];
+import { EarnerChoice, HouseholdChoice, HouseholdOptions } from './HouseholdOptions';
 
 interface HouseholdModeSheetProps {
   visible: boolean;
@@ -49,7 +26,7 @@ export const HouseholdModeSheet: React.FC<HouseholdModeSheetProps> = ({ visible,
   const { isSharedAccountActive, household, setHouseholdMode, setHouseAccount, activeAccounts, isPrivacyMode } =
     useFinancial();
   const partnerName = usePartnerName();
-  const [choice, setChoice] = useState<Choice>(isSharedAccountActive ? household.mode : 'solo');
+  const [choice, setChoice] = useState<HouseholdChoice>(isSharedAccountActive ? household.mode : 'solo');
   const [earner, setEarner] = useState<HouseholdEarner>(household.earner);
   const [accountId, setAccountId] = useState<string | null>(household.accountId);
   const [pending, setPending] = useState({ count: 0, total: 0 });
@@ -128,38 +105,7 @@ export const HouseholdModeSheet: React.FC<HouseholdModeSheetProps> = ({ visible,
       }
     >
       <View style={styles.content}>
-        {OPTIONS.map((option) => {
-          const selected = option.key === choice;
-          return (
-            <TouchableOpacity
-              key={option.key}
-              style={[styles.option, selected && styles.optionSelected]}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                setChoice(option.key);
-              }}
-              activeOpacity={0.8}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              accessibilityLabel={`${option.title}. ${option.text}`}
-            >
-              <Ionicons
-                name={option.icon}
-                size={layout.iconMd}
-                color={selected ? colors.coupleLight : colors.textSecondary}
-              />
-              <View style={styles.flex}>
-                <Text style={styles.title}>{option.title}</Text>
-                <Text style={styles.caption}>{option.text}</Text>
-              </View>
-              <Ionicons
-                name={selected ? 'radio-button-on' : 'radio-button-off'}
-                size={layout.iconMd}
-                color={selected ? colors.coupleLight : colors.textMuted}
-              />
-            </TouchableOpacity>
-          );
-        })}
+        <HouseholdOptions choice={choice} onChange={setChoice} />
 
         {choice === 'solo' && isSharedAccountActive ? (
           <Text style={styles.caption}>
@@ -169,18 +115,11 @@ export const HouseholdModeSheet: React.FC<HouseholdModeSheetProps> = ({ visible,
 
         {single ? (
           <>
-            <View style={styles.block}>
-              <Text style={styles.label}>Quem tem a renda?</Text>
-              <SegmentedControl<HouseholdEarner>
-                options={[
-                  { key: 'me', label: 'Eu', color: colors.coupleLight },
-                  { key: 'partner', label: wasSolo ? 'A outra pessoa' : partnerName, color: colors.coupleLight },
-                ]}
-                value={earner}
-                onChange={setEarner}
-                accessibilityLabel="Quem tem a renda"
-              />
-            </View>
+            <EarnerChoice
+              value={earner}
+              onChange={setEarner}
+              partnerLabel={wasSolo ? 'A outra pessoa' : partnerName}
+            />
             {iEarn ? (
               <View style={styles.block}>
                 <Text style={styles.label}>Conta da casa</Text>
@@ -239,18 +178,6 @@ export const HouseholdModeSheet: React.FC<HouseholdModeSheetProps> = ({ visible,
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing[6], paddingBottom: spacing[6] },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[6],
-    minHeight: 64,
-    padding: spacing[7],
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  optionSelected: { borderColor: colors.couple, backgroundColor: colors.coupleSoft },
-  title: { ...typography.text.cardTitle, color: colors.textPrimary },
   caption: { ...typography.text.caption, color: colors.textSecondary },
   label: { ...typography.text.caption, color: colors.textPrimary, fontWeight: typography.weight.bold },
   block: { gap: spacing[4] },

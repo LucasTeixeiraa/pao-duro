@@ -11,7 +11,7 @@ import { SettingsGroup, SettingsRow } from './SettingsRow';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
-/** Grupo "Mês e relatórios" de Ajustes: calendário, fechamento do mês e relatório. */
+/** Grupo "Mês e relatórios" de Ajustes: calendário, revisão da semana, fechamento do mês e relatório. */
 export const MonthCloseSettings: React.FC = () => {
   const router = useRouter();
   const [day, setDay] = useMonthCloseDay();
@@ -32,6 +32,14 @@ export const MonthCloseSettings: React.FC = () => {
           label="Calendário"
           description="Vencimentos, faturas e lançamentos dia a dia"
           onPress={() => router.push('/calendar')}
+          divider
+        />
+        <SettingsRow
+          icon="checkbox-outline"
+          color={colors.info}
+          label="Revisão da semana"
+          description="Dois minutos para conferir o que ficou para trás"
+          onPress={() => router.push('/weekly-review')}
           divider
         />
         <SettingsRow
