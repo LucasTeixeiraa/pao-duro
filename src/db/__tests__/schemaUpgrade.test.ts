@@ -10,6 +10,7 @@
  * - 37a57f2 … b5ad815: baseline v8 e cada migração seguinte (v10 … v15).
  */
 import initialUserBackup from '../../data/initialUserBackup.json';
+import * as v23 from '../migrations/v23_household';
 import { BackupPayloadData, exportDatabaseToBackupJSON, replaceDatabaseDataFromBackup } from '../backupRestore';
 import { bootstrapDatabase } from '../bootstrap';
 import { migrations } from '../migrations';
@@ -550,5 +551,33 @@ describe('v22: forma de pagamento na fila de avisos', () => {
     expect(db.raw.prepare("SELECT payment_method_id FROM notification_inbox WHERE id = 'ntf-a'").get()).toEqual({
       payment_method_id: null,
     });
+  });
+});
+
+describe('v23: uma renda só e orçamento da casa', () => {
+  it('banco antigo sobe com a coluna e a tabela, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(23);
+    expect(snapshotUserData(db)).toEqual(before);
+    expect(db.raw.prepare('SELECT count(*) AS n FROM transactions WHERE house_funding IS NOT NULL').get()).toEqual({ n: 0 });
+    expect(db.raw.prepare('SELECT count(*) AS n FROM house_budgets').get()).toEqual({ n: 0 });
+  });
+
+  it('a migration sozinha, sem o reparo do boot, também acrescenta tudo', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    db.raw.exec(`
+      DROP TRIGGER trg_tx_touch_house_funding;
+      ALTER TABLE transactions DROP COLUMN house_funding;
+      DROP TABLE house_budgets;
+    `);
+    await v23.up(db);
+    await v23.up(db);
+    const names = (db.raw.prepare("SELECT name FROM sqlite_master WHERE name IN ('house_budgets', 'trg_tx_touch_house_funding')").all() as { name: string }[]).map((r) => r.name);
+    expect(names.sort()).toEqual(['house_budgets', 'trg_tx_touch_house_funding']);
+    expect((db.raw.prepare('PRAGMA table_info(transactions)').all() as { name: string }[]).some((c) => c.name === 'house_funding')).toBe(true);
   });
 });

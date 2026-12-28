@@ -9,11 +9,19 @@ import {
   TransferType,
 } from '../../types';
 import { checkTransactionEdit, SETTLED_LOCK_MESSAGE } from '../../domain/closures/editLock';
+import {
+  HouseFunding,
+  houseWeightPct,
+  isHouseFunding,
+  resolveHouseFunding,
+  resolveSyncedHouseAccount,
+} from '../../domain/household';
 import { roundTo2Decimals } from '../../utils/currencyMath';
 import { normalizeText } from '../../utils/text';
 import { isCoupleLinked } from '../coupleLink';
 import { undoInvoicePaymentWithinTransaction } from '../invoicePaymentLedger';
 import { ensureTransferCategory } from '../schema';
+import { HouseholdRepository } from './HouseholdRepository';
 import { TagRepository } from './TagRepository';
 
 interface TransactionRow {
@@ -47,6 +55,7 @@ interface TransactionRow {
   paid_by?: string | null;
   custom_my_weight_pct?: number | null;
   custom_partner_weight_pct?: number | null;
+  house_funding?: string | null;
   settlement_id?: string | null;
   closure_id?: string | null;
   created_at: number;
@@ -108,6 +117,7 @@ const mapRowToTransaction = (r: TransactionRow): Transaction => ({
   paidBy: (r.paid_by as 'me' | 'partner') ?? undefined,
   customMyWeightPct: r.custom_my_weight_pct ?? undefined,
   customPartnerWeightPct: r.custom_partner_weight_pct ?? undefined,
+  houseFunding: isHouseFunding(r.house_funding) ? r.house_funding : undefined,
   settlementId: r.settlement_id ?? undefined,
   closureId: r.closure_id ?? undefined,
   isFixed: r.is_fixed === 1,
@@ -363,19 +373,32 @@ export interface TransactionWriteOptions {
    * do app). Só `SharedExpenseRepository.settleMonth` usa.
    */
   coupleSettlement?: boolean;
+  /**
+   * Gasto que chegou do outro aparelho: a origem do dinheiro e a conta já vêm
+   * resolvidas pelo merge e não são sugeridas de novo aqui.
+   */
+  fromPartner?: boolean;
 }
 
 /**
  * Aplica as regras de domínio antes de gravar um lançamento:
  * 1. Rateio só existe com conta compartilhada ativa (apps pareados).
- * 2. Percentuais do rateio sempre somam 100.
+ * 2. Percentuais do rateio sempre somam 100. Com uma renda só, o gasto em comum é da
+ *    casa: não tem rateio nem acerto, e guarda de onde saiu o dinheiro.
  * 3. Transferência interna precisa de origem e destino válidos.
  * 4. Sem conta informada, vale a conta padrão da categoria.
  */
 async function normalizeForWrite<T extends TransactionInput>(
   db: SQLiteDatabase,
   input: T,
-  options: { resolveAccount: boolean; checkVaultFunds: boolean; coupleSettlement?: boolean }
+  options: {
+    resolveAccount: boolean;
+    checkVaultFunds: boolean;
+    coupleSettlement?: boolean;
+    fromPartner?: boolean;
+    /** Edição de um gasto que já era em comum: a origem do dinheiro gravada (null = dividido) */
+    previousFunding?: HouseFunding | null;
+  }
 ): Promise<T> {
   const tx: T = { ...input };
   const isTransfer = tx.classification === 'transferencia_interna';
@@ -403,12 +426,41 @@ async function normalizeForWrite<T extends TransactionInput>(
   }
 
   // 1 e 2 — Rateio
+  let paidFromHouseAccount = false;
   if (tx.isShared && (isTransfer || isAdjustment || !(await isCoupleLinked(db)))) {
     tx.isShared = false;
   }
   if (tx.isShared) {
-    tx.paidBy = tx.paidBy ?? 'me';
-    if (tx.customMyWeightPct !== undefined && tx.customMyWeightPct !== null) {
+    const paidBy = tx.paidBy ?? 'me';
+    tx.paidBy = paidBy;
+    if (options.fromPartner) {
+      tx.houseFunding = isHouseFunding(tx.houseFunding) ? tx.houseFunding : undefined;
+    } else {
+      const household = await HouseholdRepository.get(db);
+      tx.houseFunding =
+        resolveHouseFunding({
+          household,
+          paidBy,
+          requested: tx.houseFunding,
+          previous: options.previousFunding,
+          hasOwnMoney: Boolean(tx.accountId || tx.creditCardId),
+        }) ?? undefined;
+      // Pago com a conta da casa por quem não tem a renda: o dinheiro sai do outro aparelho.
+      // Na edição, só quando a origem mudou (a conta de um gasto antigo não é desfeita).
+      paidFromHouseAccount =
+        tx.houseFunding === 'house' &&
+        options.previousFunding !== 'house' &&
+        paidBy === 'me' &&
+        household.earner === 'partner';
+      if (paidFromHouseAccount) {
+        tx.accountId = undefined;
+        tx.creditCardId = undefined;
+      }
+    }
+    if (tx.houseFunding) {
+      tx.customMyWeightPct = houseWeightPct(tx.houseFunding, paidBy);
+      tx.customPartnerWeightPct = 100 - tx.customMyWeightPct;
+    } else if (tx.customMyWeightPct !== undefined && tx.customMyWeightPct !== null) {
       const mine = Math.max(0, Math.min(100, roundTo2Decimals(tx.customMyWeightPct)));
       tx.customMyWeightPct = mine;
       tx.customPartnerWeightPct = roundTo2Decimals(100 - mine);
@@ -422,6 +474,7 @@ async function normalizeForWrite<T extends TransactionInput>(
     tx.paidBy = 'me';
     tx.customMyWeightPct = undefined;
     tx.customPartnerWeightPct = undefined;
+    tx.houseFunding = undefined;
     tx.settlementId = undefined;
   }
 
@@ -471,6 +524,7 @@ async function normalizeForWrite<T extends TransactionInput>(
     options.resolveAccount &&
     !tx.accountId &&
     !tx.creditCardId &&
+    !paidFromHouseAccount &&
     tx.paidBy !== 'partner'
   ) {
     const category = await db.getFirstAsync<{ account_id: string | null }>(
@@ -620,11 +674,11 @@ export const TransactionRepository = {
     return rows.map(mapRowToTransaction);
   },
 
-  /** Despesas divididas ainda fora de qualquer acerto do casal (todas as datas, mais antigas antes). */
+  /** Despesas divididas ainda fora de qualquer acerto do casal (todas as datas, mais antigas antes). Gasto da casa não entra. */
   async getOpenShared(db: SQLiteDatabase): Promise<Transaction[]> {
     const rows = await db.getAllAsync<TransactionRow>(
       `SELECT * FROM transactions
-       WHERE is_shared = 1 AND (settlement_id IS NULL OR settlement_id = '')
+       WHERE is_shared = 1 AND house_funding IS NULL AND (settlement_id IS NULL OR settlement_id = '')
        ORDER BY date ASC, created_at ASC`
     );
     return rows.map(mapRowToTransaction);
@@ -1308,6 +1362,7 @@ export const TransactionRepository = {
       resolveAccount: options.resolveAccount ?? true,
       checkVaultFunds: true,
       coupleSettlement: options.coupleSettlement,
+      fromPartner: options.fromPartner,
     });
     const id =
       tx.id || `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1337,6 +1392,7 @@ export const TransactionRepository = {
       paidBy: tx.paidBy,
       customMyWeightPct: tx.customMyWeightPct,
       customPartnerWeightPct: tx.customPartnerWeightPct,
+      houseFunding: tx.houseFunding,
       settlementId: tx.settlementId,
       isFixed: tx.isFixed ?? false,
       fixedExpenseId: tx.fixedExpenseId,
@@ -1357,8 +1413,8 @@ export const TransactionRepository = {
         payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
-        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         newTx.id,
         newTx.title,
@@ -1390,6 +1446,7 @@ export const TransactionRepository = {
         newTx.paidBy ?? 'me',
         newTx.customMyWeightPct ?? null,
         newTx.customPartnerWeightPct ?? null,
+        newTx.houseFunding ?? null,
         newTx.settlementId ?? null,
         newTx.createdAt,
       ]
@@ -1417,8 +1474,8 @@ export const TransactionRepository = {
           payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
-          is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1456,6 +1513,7 @@ export const TransactionRepository = {
             paidBy: tx.paidBy,
             customMyWeightPct: tx.customMyWeightPct,
             customPartnerWeightPct: tx.customPartnerWeightPct,
+            houseFunding: tx.houseFunding,
             settlementId: tx.settlementId,
             isFixed: tx.isFixed ?? false,
             fixedExpenseId: tx.fixedExpenseId,
@@ -1500,6 +1558,7 @@ export const TransactionRepository = {
             record.paidBy ?? 'me',
             record.customMyWeightPct ?? null,
             record.customPartnerWeightPct ?? null,
+            record.houseFunding ?? null,
             record.settlementId ?? null,
             record.createdAt,
           ]);
@@ -1537,6 +1596,7 @@ export const TransactionRepository = {
     const tx = await normalizeForWrite(db, rawTx, {
       resolveAccount: false,
       checkVaultFunds: false,
+      previousFunding: original?.isShared ? (original.houseFunding ?? null) : undefined,
     });
     // Vínculos com lotes vêm do banco, nunca da tela (estado da tela pode estar velho)
     tx.closureId = original?.closureId;
@@ -1545,6 +1605,7 @@ export const TransactionRepository = {
       tx.paidBy = original.paidBy;
       tx.customMyWeightPct = original.customMyWeightPct;
       tx.customPartnerWeightPct = original.customPartnerWeightPct;
+      tx.houseFunding = original.houseFunding;
       tx.settlementId = original.settlementId;
     } else if (original) {
       tx.settlementId = undefined;
@@ -1592,7 +1653,7 @@ export const TransactionRepository = {
              credit_card_id = ?, is_fixed = ?, fixed_expense_id = ?, import_hash = ?, external_id = ?,
              receipt_uri = ?, installment_group_id = ?, installment_number = ?, total_installments = ?,
              account_id = ?, destination_account_id = ?, savings_goal_id = ?, transfer_type = ?,
-             is_shared = ?, paid_by = ?, custom_my_weight_pct = ?, custom_partner_weight_pct = ?, settlement_id = ?
+             is_shared = ?, paid_by = ?, custom_my_weight_pct = ?, custom_partner_weight_pct = ?, house_funding = ?, settlement_id = ?
          WHERE id = ?`,
         [
           tx.title,
@@ -1624,6 +1685,7 @@ export const TransactionRepository = {
           tx.paidBy ?? 'me',
           tx.customMyWeightPct ?? null,
           tx.customPartnerWeightPct ?? null,
+          tx.houseFunding ?? null,
           tx.settlementId ?? null,
           tx.id,
         ]
@@ -1690,7 +1752,8 @@ export const TransactionRepository = {
    * aparelho. Use dentro de `withTransactionAsync`. Respeita a trava do acerto
    * (`checkTransactionEdit`): item travado devolve 'locked' e nada muda.
    * O saldo segue o próprio lançamento local (estorna e reaplica); se ele passa a
-   * ser pago pela outra pessoa, sai da conta/cartão deste aparelho.
+   * ser pago pela outra pessoa, sai da conta/cartão deste aparelho. Gasto da casa pago
+   * com a conta da casa segue `resolveSyncedHouseAccount`.
    */
   async applyPartnerEditWithinTransaction(
     db: SQLiteDatabase,
@@ -1703,6 +1766,8 @@ export const TransactionRepository = {
       subcategory?: string;
       paidBy: 'me' | 'partner';
       customMyWeightPct?: number | null;
+      /** undefined = pacote antigo, sem o campo: a origem gravada aqui continua */
+      houseFunding?: HouseFunding | null;
       updatedAt: number;
     }
   ): Promise<'applied' | 'locked' | 'missing'> {
@@ -1714,8 +1779,26 @@ export const TransactionRepository = {
     if (!(amount > 0)) throw new Error('Valor inválido recebido no sync do casal.');
     const date = normalizeDate(incoming.date);
     const leavesMyAccount = incoming.paidBy === 'partner';
-    const mine =
-      incoming.customMyWeightPct === undefined || incoming.customMyWeightPct === null
+    const funding = incoming.houseFunding === undefined ? original.houseFunding : (incoming.houseFunding ?? undefined);
+    let accountId = leavesMyAccount ? undefined : original.accountId;
+    let creditCardId = leavesMyAccount ? undefined : original.creditCardId;
+    if (funding) {
+      const changed = funding !== original.houseFunding || incoming.paidBy !== (original.paidBy ?? 'me');
+      const household = await HouseholdRepository.get(db);
+      accountId =
+        resolveSyncedHouseAccount({
+          household,
+          paidBy: incoming.paidBy,
+          funding,
+          changed,
+          current: original.accountId,
+        }) ?? undefined;
+      // Passou a sair da conta da casa: também deixa a fatura do cartão deste aparelho
+      if (changed && funding === 'house' && household.earner === 'partner') creditCardId = undefined;
+    }
+    const mine = funding
+      ? houseWeightPct(funding, incoming.paidBy)
+      : incoming.customMyWeightPct === undefined || incoming.customMyWeightPct === null
         ? null
         : Math.max(0, Math.min(100, roundTo2Decimals(incoming.customMyWeightPct)));
     const next: Transaction = {
@@ -1728,8 +1811,9 @@ export const TransactionRepository = {
       paidBy: incoming.paidBy,
       customMyWeightPct: mine ?? undefined,
       customPartnerWeightPct: mine === null ? undefined : roundTo2Decimals(100 - mine),
-      accountId: leavesMyAccount ? undefined : original.accountId,
-      creditCardId: leavesMyAccount ? undefined : original.creditCardId,
+      houseFunding: funding,
+      accountId,
+      creditCardId,
       paymentMethodId: leavesMyAccount ? undefined : original.paymentMethodId,
       paymentMethodName: leavesMyAccount ? undefined : original.paymentMethodName,
     };
@@ -1747,7 +1831,7 @@ export const TransactionRepository = {
     await db.runAsync(
       `UPDATE transactions
        SET title = ?, amount = ?, date = ?, classification = ?, subcategory = ?, paid_by = ?,
-           custom_my_weight_pct = ?, custom_partner_weight_pct = ?, account_id = ?, credit_card_id = ?,
+           custom_my_weight_pct = ?, custom_partner_weight_pct = ?, house_funding = ?, account_id = ?, credit_card_id = ?,
            payment_method_id = ?, payment_method_name = ?, updated_at = ?
        WHERE id = ?`,
       [
@@ -1759,6 +1843,7 @@ export const TransactionRepository = {
         next.paidBy ?? 'me',
         next.customMyWeightPct ?? null,
         next.customPartnerWeightPct ?? null,
+        next.houseFunding ?? null,
         next.accountId ?? null,
         next.creditCardId ?? null,
         next.paymentMethodId ?? null,
@@ -1844,8 +1929,8 @@ export const TransactionRepository = {
           payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
-          is_shared, paid_by, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_shared, paid_by, house_funding, settlement_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1880,6 +1965,7 @@ export const TransactionRepository = {
             tx.transferType ?? null,
             tx.isShared ? 1 : 0,
             tx.paidBy ?? 'me',
+            tx.houseFunding ?? null,
             tx.settlementId ?? null,
             tx.createdAt,
           ]);

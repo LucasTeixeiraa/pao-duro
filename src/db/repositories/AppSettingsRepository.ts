@@ -28,6 +28,16 @@ export const SETTING_KEYS = {
   lastCloudBackupDate: 'last_cloud_backup_date',
   /** Último backup salvo em arquivo (ISO; só do aparelho) */
   lastFileBackupDate: 'last_file_backup_date',
+  /** Como a casa funciona: 'split' (cada um com a sua renda) ou 'single_income' (uma renda só) */
+  householdMode: 'household_mode',
+  /** Quem tem a renda no modo de uma renda só: 'me' ou 'partner' */
+  householdEarner: 'household_earner',
+  /** Última mudança do modo da casa (ms): decide qual aparelho vale */
+  householdUpdatedAt: 'household_updated_at',
+  /** Conta que paga os gastos da casa lançados pela outra pessoa (não vai para o outro aparelho) */
+  householdAccountId: 'household_account_id',
+  /** Versão do último pacote do casal recebido (só do aparelho) */
+  partnerPayloadVersion: 'couple_partner_payload_version',
 } as const;
 
 export const AppSettingsRepository = {

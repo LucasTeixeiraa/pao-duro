@@ -35,6 +35,23 @@ export async function addColumnIfNotExists(
 }
 
 /**
+ * Orçamento da casa (v23): tetos combinados pelo casal. A chave é o nome da categoria
+ * normalizado (ou 'total'), porque os ids das categorias mudam de um aparelho para o
+ * outro. A remoção é lógica para chegar ao outro lado.
+ */
+export const HOUSE_BUDGETS_TABLE_SQL = `
+    CREATE TABLE IF NOT EXISTS house_budgets (
+      key TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      icon TEXT NOT NULL,
+      color TEXT NOT NULL,
+      amount REAL NOT NULL,
+      updated_at INTEGER NOT NULL,
+      is_deleted INTEGER NOT NULL DEFAULT 0
+    );
+`;
+
+/**
  * Captura de notificações (v18): fila de notificações interpretadas aguardando
  * aprovação. Estado só do aparelho: fora do backup e do sync do casal, limpa em
  * reset/restauração. Valores em centavos inteiros; horários em ms.
@@ -205,6 +222,8 @@ export const TABLES_SQL = `
       closure_id TEXT,
       -- v17: última edição de conteúdo (ms). NULL = nunca editado; leia COALESCE(updated_at, created_at)
       updated_at INTEGER,
+      -- v23: gasto da casa com uma renda só ('house' | 'received'). NULL = dividido ou só meu
+      house_funding TEXT,
       FOREIGN KEY (category_id) REFERENCES categories(id),
       FOREIGN KEY (credit_card_id) REFERENCES credit_cards(id)
     );
@@ -366,7 +385,7 @@ export const TABLES_SQL = `
       id TEXT PRIMARY KEY,
       deleted_at INTEGER NOT NULL
     );
-${NOTIFICATION_INBOX_TABLE_SQL}`;
+${HOUSE_BUDGETS_TABLE_SQL}${NOTIFICATION_INBOX_TABLE_SQL}`;
 
 export interface SchemaColumn {
   name: string;
@@ -550,6 +569,7 @@ ${NOTIFICATION_INBOX_INDEXES_SQL}
   `);
 
   await createCoupleSyncTriggers(db);
+  await createHouseFundingTrigger(db);
 }
 
 /** Agora em ms dentro do SQLite (mesma escala do Date.now()). */
@@ -600,6 +620,20 @@ export async function createCoupleSyncTriggers(db: SQLiteDatabase): Promise<void
     FOR EACH ROW WHEN OLD.is_shared = 0 AND NEW.is_shared = 1
     BEGIN
       DELETE FROM sync_tombstones WHERE id = NEW.id;
+    END;
+  `);
+}
+
+/** Trocar só a origem do dinheiro de um gasto da casa (v23) também é edição: precisa viajar. */
+export async function createHouseFundingTrigger(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync(`
+    CREATE TRIGGER IF NOT EXISTS trg_tx_touch_house_funding
+    AFTER UPDATE OF house_funding ON transactions
+    FOR EACH ROW WHEN NEW.updated_at IS OLD.updated_at AND NEW.house_funding IS NOT OLD.house_funding
+    BEGIN
+      UPDATE transactions
+      SET updated_at = MAX(${NOW_MS_SQL}, COALESCE(OLD.updated_at, OLD.created_at) + 1)
+      WHERE id = NEW.id;
     END;
   `);
 }

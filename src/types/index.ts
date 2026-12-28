@@ -1,3 +1,4 @@
+import type { HouseFunding } from '../domain/household/types';
 import type { Institution, Modality } from '../domain/notifications/types';
 
 export type CategoryClassification =
@@ -124,6 +125,8 @@ export interface Transaction {
   paidBy?: 'me' | 'partner';
   customMyWeightPct?: number; // Porcentagem do usuário para esta despesa (ex: 60.00 ou 50.00)
   customPartnerWeightPct?: number; // Porcentagem do parceiro para esta despesa (ex: 40.00 ou 50.00)
+  /** Gasto da casa com uma renda só (v23): de onde saiu o dinheiro. Ausente = dividido (acerto) ou só meu */
+  houseFunding?: HouseFunding;
   settlementId?: string;
   /** Fechamento do mês (v15): editar só mostra aviso */
   closureId?: string;

@@ -1,7 +1,10 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 import { closuresToSyncItems, ClosureSyncItem } from '../domain/closures';
-import { AppSettingsRepository } from '../db/repositories/AppSettingsRepository';
+import { HouseFunding, isHouseFunding, resolveSyncedHouseAccount } from '../domain/household';
+import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories/AppSettingsRepository';
 import { ClosureMergeSummary, ClosureRepository } from '../db/repositories/ClosureRepository';
+import { HouseBudgetRepository, HouseBudgetSyncItem } from '../db/repositories/HouseBudgetRepository';
+import { HouseholdRepository, HouseholdSyncItem } from '../db/repositories/HouseholdRepository';
 import { CoupleGoalRepository, CoupleGoalSyncItem } from '../db/repositories/CoupleGoalRepository';
 import { SharedExpenseRepository } from '../db/repositories/SharedExpenseRepository';
 import { TransactionRepository } from '../db/repositories/TransactionRepository';
@@ -42,6 +45,8 @@ export interface SharedTransactionSyncItem {
   /** v4: percentuais próprios do item, do ponto de vista de quem enviou */
   customMyWeightPct?: number | null;
   customPartnerWeightPct?: number | null;
+  /** v5: gasto da casa (uma renda só). null = dividido; ausente = pacote antigo */
+  houseFunding?: HouseFunding | null;
   isDeleted?: boolean;
 }
 
@@ -82,9 +87,13 @@ export interface CoupleSyncPayload {
    * um APK antigo (v3) ignora o campo em vez de tentar inserir um item vazio.
    */
   deletedSharedTransactions?: SharedTransactionTombstone[];
+  /** v5: como a casa funciona (última escolha vence) */
+  household?: HouseholdSyncItem;
+  /** v5: orçamento da casa (última edição de cada teto vence) */
+  houseBudgets?: HouseBudgetSyncItem[];
 }
 
-export const COUPLE_SYNC_PAYLOAD_VERSION = 4;
+export const COUPLE_SYNC_PAYLOAD_VERSION = 5;
 
 /** Tombstones mais velhos que isto não viajam mais (o outro lado já teve tempo de receber). */
 const TOMBSTONE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
@@ -267,6 +276,7 @@ export const CoupleSyncService = {
       AppSettingsRepository.delete(db, 'couple_sync_folder_id'),
       AppSettingsRepository.delete(db, 'pending_couple_sync'),
       AppSettingsRepository.delete(db, 'last_couple_sync_date'),
+      AppSettingsRepository.delete(db, SETTING_KEYS.partnerPayloadVersion),
     ]);
   },
 
@@ -295,11 +305,12 @@ export const CoupleSyncService = {
       updated_at: number;
       custom_my_weight_pct: number | null;
       custom_partner_weight_pct: number | null;
+      house_funding: string | null;
     }>(
       `SELECT id, title, amount, date, classification, category_name, category_color,
               category_icon, subcategory, paid_by, settlement_id, created_at,
               COALESCE(updated_at, created_at) AS updated_at,
-              custom_my_weight_pct, custom_partner_weight_pct
+              custom_my_weight_pct, custom_partner_weight_pct, house_funding
        FROM transactions
        WHERE is_shared = 1
        ORDER BY date DESC, created_at DESC
@@ -337,6 +348,8 @@ export const CoupleSyncService = {
       version: COUPLE_SYNC_PAYLOAD_VERSION,
       coupleGoals,
       closures,
+      household: await HouseholdRepository.toSyncItem(db, role),
+      houseBudgets: await HouseBudgetRepository.getAllIncludingDeleted(db),
       senderRole: role,
       senderName: userName,
       exportedAt: Date.now(),
@@ -362,6 +375,7 @@ export const CoupleSyncService = {
         updatedAt: tx.updated_at,
         customMyWeightPct: tx.custom_my_weight_pct,
         customPartnerWeightPct: tx.custom_partner_weight_pct,
+        houseFunding: isHouseFunding(tx.house_funding) ? tx.house_funding : null,
       })),
       deletedSharedTransactions: tombstoneRows.map((t) => ({
         id: t.id,
@@ -469,6 +483,13 @@ export const CoupleSyncService = {
     let conflicts = 0;
 
     await db.withTransactionAsync(async () => {
+      // 0. Como a casa funciona: vem antes dos gastos, que dependem de quem tem a renda
+      await HouseholdRepository.setPartnerPayloadVersion(db, partnerPayload.version);
+      if (await HouseholdRepository.mergeFromPartnerWithinTransaction(db, partnerPayload.household, partnerPayload.senderRole)) {
+        affected++;
+      }
+      const household = await HouseholdRepository.get(db);
+
       // 1. Renda da outra pessoa em todos os meses recebidos. Mês quitado guarda a
       //    renda, mas os pesos e o líquido do acerto confirmado ficam como estão.
       for (const m of partnerPayload.months ?? []) {
@@ -543,7 +564,12 @@ export const CoupleSyncService = {
             'SELECT id, name, icon, color FROM categories WHERE name = ? LIMIT 1',
             [item.categoryName]
           );
-          // resolveAccount: false — o gasto do outro aparelho nunca debita conta daqui
+          // resolveAccount: false — o gasto do outro aparelho nunca puxa a conta padrão daqui.
+          // Só o pago com a conta da casa sai de uma conta: a escolhida por quem tem a renda.
+          const houseFunding = isHouseFunding(item.houseFunding) ? item.houseFunding : undefined;
+          const accountId = houseFunding
+            ? resolveSyncedHouseAccount({ household, paidBy: localPaidBy, funding: houseFunding, changed: true })
+            : null;
           await TransactionRepository.insertWithinTransaction(
             db,
             {
@@ -560,10 +586,12 @@ export const CoupleSyncService = {
               isShared: true,
               paidBy: localPaidBy,
               customMyWeightPct: mirroredMyPct(item),
+              houseFunding,
+              accountId: accountId ?? undefined,
               settlementId: item.settlementId,
               createdAt: item.createdAt,
             },
-            { resolveAccount: false }
+            { resolveAccount: false, fromPartner: true }
           );
           await db.runAsync('UPDATE transactions SET updated_at = ? WHERE id = ?', [incomingUpdatedAt, item.id]);
           insertedIds.push(item.id);
@@ -581,6 +609,7 @@ export const CoupleSyncService = {
           subcategory: item.subcategory,
           paidBy: localPaidBy,
           customMyWeightPct: mirroredMyPct(item) ?? null,
+          houseFunding: item.houseFunding === null || isHouseFunding(item.houseFunding) ? item.houseFunding : undefined,
           updatedAt: incomingUpdatedAt,
         };
         const status = await TransactionRepository.applyPartnerEditWithinTransaction(db, item.id, edit);
@@ -635,6 +664,11 @@ export const CoupleSyncService = {
           db,
           partnerPayload.coupleGoals
         );
+      }
+
+      // 5. Orçamento da casa: última edição de cada teto vence
+      if (Array.isArray(partnerPayload.houseBudgets)) {
+        affected += await HouseBudgetRepository.mergeFromPartnerWithinTransaction(db, partnerPayload.houseBudgets);
       }
     });
 

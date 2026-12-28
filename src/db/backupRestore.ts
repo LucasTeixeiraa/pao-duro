@@ -15,7 +15,9 @@ import {
   Transaction,
 } from '../types';
 import { CoupleGoalRepository } from './repositories/CoupleGoalRepository';
+import { HouseBudgetRepository, HouseBudgetSyncItem } from './repositories/HouseBudgetRepository';
 import { SplitRuleRepository } from './repositories/SplitRuleRepository';
+import { isHouseFunding } from '../domain/household';
 import { CoupleSplitRule } from '../domain/splitRules';
 import { Closure } from '../domain/closures';
 import { ClosureRepository, CLOSURE_DIVERGENCES_KEY } from './repositories/ClosureRepository';
@@ -55,6 +57,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   // Cópias feitas antes de atualizar: são arquivos deste aparelho
   SETTING_KEYS.preUpdateCopies,
   SETTING_KEYS.lastFileBackupDate,
+  // Versão do app da outra pessoa: relida a cada sincronização
+  SETTING_KEYS.partnerPayloadVersion,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');
@@ -91,6 +95,8 @@ export interface BackupPayloadData {
   coupleGoals?: CoupleGoal[];
   /** Regras de divisão do casal (v14); backups antigos não têm */
   coupleSplitRules?: CoupleSplitRule[];
+  /** Orçamento da casa (v23); backups antigos não têm */
+  houseBudgets?: HouseBudgetSyncItem[];
   /** Lotes de fechamento (v15); backups antigos não têm — os acertos mensais viram lotes ao restaurar */
   closures?: Closure[];
   appSettings?: AppSettingItem[];
@@ -281,6 +287,7 @@ export async function exportDatabaseToBackupJSON(
       paid_by: string | null;
       custom_my_weight_pct: number | null;
       custom_partner_weight_pct: number | null;
+      house_funding: string | null;
       settlement_id: string | null;
       closure_id: string | null;
       created_at: number;
@@ -324,6 +331,7 @@ export async function exportDatabaseToBackupJSON(
   // Metas do casal (inclusive as excluídas, para o "apagado" não voltar no outro aparelho)
   const coupleGoals = await CoupleGoalRepository.getAllIncludingDeleted(db);
   const coupleSplitRules = await SplitRuleRepository.getAll(db);
+  const houseBudgets = await HouseBudgetRepository.getAllIncludingDeleted(db);
   const closures = await ClosureRepository.getAll(db);
 
   // Agrupa subcategorias
@@ -372,6 +380,7 @@ export async function exportDatabaseToBackupJSON(
     paidBy: (tx.paid_by as 'me' | 'partner') ?? undefined,
     customMyWeightPct: tx.custom_my_weight_pct ?? undefined,
     customPartnerWeightPct: tx.custom_partner_weight_pct ?? undefined,
+    houseFunding: isHouseFunding(tx.house_funding) ? tx.house_funding : undefined,
     settlementId: tx.settlement_id ?? undefined,
     closureId: tx.closure_id ?? undefined,
     isFixed: tx.is_fixed === 1,
@@ -521,6 +530,7 @@ export async function exportDatabaseToBackupJSON(
     })),
     coupleGoals,
     coupleSplitRules,
+    houseBudgets,
     closures,
     appSettings,
   };
@@ -566,6 +576,7 @@ export async function replaceDatabaseDataFromBackup(
   await db.runAsync('DELETE FROM couple_settlements');
   await db.runAsync('DELETE FROM couple_goals');
   await db.runAsync('DELETE FROM couple_split_rules');
+  await db.runAsync('DELETE FROM house_budgets');
   await db.runAsync('DELETE FROM accounts');
   await db.runAsync('DELETE FROM category_subcategories');
   await db.runAsync('DELETE FROM categories');
@@ -797,6 +808,9 @@ export async function replaceDatabaseDataFromBackup(
     }
   }
 
+  // 7c. Inserção: Orçamento da casa (v23)
+  if (Array.isArray(data.houseBudgets)) await HouseBudgetRepository.restoreWithinTransaction(db, data.houseBudgets);
+
   // 8. Inserção: Tags
   if (Array.isArray(data.tags) && data.tags.length > 0) {
     const tagStmt = await db.prepareAsync(
@@ -953,8 +967,8 @@ export async function replaceDatabaseDataFromBackup(
         payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
-        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, closure_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, closure_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const tx of data.transactions) {
@@ -1013,6 +1027,7 @@ export async function replaceDatabaseDataFromBackup(
           tx.paidBy ?? 'me',
           tx.customMyWeightPct ?? null,
           tx.customPartnerWeightPct ?? null,
+          isHouseFunding(tx.houseFunding) ? tx.houseFunding : null,
           tx.settlementId ?? null,
           tx.closureId ?? null,
           tx.createdAt || Date.now(),

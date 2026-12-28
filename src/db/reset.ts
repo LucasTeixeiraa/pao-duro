@@ -16,7 +16,7 @@ export async function resetDatabaseToDefaults(
   await db.withTransactionAsync(async () => {
     await replaceDatabaseDataFromBackup(db, initialData);
     await db.runAsync(
-      "DELETE FROM app_settings WHERE key IN ('seeded_default_cards', 'seeded_default_goals')"
+      "DELETE FROM app_settings WHERE key IN ('seeded_default_cards', 'seeded_default_goals', 'household_account_id')"
     );
     await db.runAsync("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('privacy_mode', 'false')");
   });
