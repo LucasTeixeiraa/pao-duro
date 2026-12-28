@@ -194,14 +194,6 @@ export default function SettingsScreen() {
           label="Calendário de contas"
           description="Vencimentos e previsão do mês"
           onPress={() => router.push('/calendar')}
-          divider
-        />
-        <SettingsRow
-          icon="trophy-outline"
-          color={colors.brand}
-          label="Conquistas"
-          description="Sequência de dias e medalhas"
-          onPress={() => router.push('/achievements')}
         />
       </SettingsGroup>
 

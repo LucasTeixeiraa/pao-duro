@@ -22,6 +22,8 @@ export const SETTING_KEYS = {
   budgetAlertsSent: 'budget_alerts_sent',
   /** Pedir digital/PIN do aparelho ao abrir o app (padrão: não; só do aparelho) */
   appLockEnabled: 'app_lock_enabled',
+  /** Cópias do banco feitas antes de atualizar (JSON; só do aparelho) */
+  preUpdateCopies: 'pre_update_copies',
 } as const;
 
 export const AppSettingsRepository = {

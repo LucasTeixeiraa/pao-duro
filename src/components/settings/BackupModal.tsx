@@ -17,6 +17,7 @@ import { File, Paths } from 'expo-file-system';
 import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { ConfirmActionModal, InfoHelpButton } from '../ui';
+import { PreUpdateCopyCard } from './PreUpdateCopyCard';
 import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
 import {
@@ -568,6 +569,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 </TouchableOpacity>
               )}
             </View>
+
+            {activeTab === 'import' ? <PreUpdateCopyCard onRestored={onClose} /> : null}
 
             {/* DIVISOR DE MÉTODOS */}
             <View style={styles.sectionDividerRow}>

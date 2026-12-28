@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { File } from 'expo-file-system';
 import { SQLiteDatabase } from 'expo-sqlite';
-import { AchievementRepository } from '../../db/repositories/AchievementRepository';
 import { CategoryRulesRepository } from '../../db/repositories/CategoryRulesRepository';
 import {
   StatementImportDefaults,
@@ -16,7 +15,6 @@ import {
   Tag,
   Transaction,
   TransactionClassification,
-  UserAchievement,
 } from '../../types';
 import { ParsedBankTransaction } from '../../utils/bankStatementParser';
 import { addMonthsToDateString } from '../../utils/formatters';
@@ -34,35 +32,6 @@ const deleteLocalReceipt = (uri?: string) => {
   }
 };
 
-function computeActiveStreak(txs: Transaction[]): number {
-  if (!txs || txs.length === 0) return 0;
-  const uniqueDates = Array.from(
-    new Set(txs.map((t) => t.date.slice(0, 10)))
-  ).sort().reverse();
-
-  if (uniqueDates.length === 0) return 0;
-  // Datas locais: toISOString usaria UTC e viraria o dia às 21h no Brasil
-  const localDay = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const now = new Date();
-  const today = localDay(now);
-  const yesterday = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-
-  if (uniqueDates[0] !== today && uniqueDates[0] !== yesterday) {
-    return 0;
-  }
-
-  let streak = 0;
-  const [y, m, d] = uniqueDates[0].split('-').map(Number);
-  const expected = new Date(y, m - 1, d);
-  for (const dateStr of uniqueDates) {
-    if (dateStr !== localDay(expected)) break;
-    streak++;
-    expected.setDate(expected.getDate() - 1);
-  }
-  return streak;
-}
-
 export function useTransactionsDomain(
   db: SQLiteDatabase | null,
   getDashboardPeriod: () => DashboardPeriodFilter,
@@ -77,19 +46,16 @@ export function useTransactionsDomain(
   const [tagExpenses, setTagExpenses] = useState<
     { tag: Tag; amount: number; count: number }[]
   >([]);
-  const [achievements, setAchievements] = useState<UserAchievement[]>([]);
-  const [activeStreakDays, setActiveStreakDays] = useState(0);
 
   const reloadTransactionsAndRules = useCallback(async () => {
     if (!db) return;
     const period = getDashboardPeriod();
-    const [allTxs, months, rules, loadedTags, tagExps, achs] = await Promise.all([
+    const [allTxs, months, rules, loadedTags, tagExps] = await Promise.all([
       TransactionRepository.getAll(db),
       TransactionRepository.getAvailableMonths(db),
       CategoryRulesRepository.getAll(db),
       TagRepository.getAll(db),
       TagRepository.getExpensesByTagRange(db, period.startDate, period.endDate),
-      AchievementRepository.getAll(db),
     ]);
     setTransactions(allTxs);
     setTransactionsVersion((v) => v + 1);
@@ -97,8 +63,6 @@ export function useTransactionsDomain(
     setCategoryRules(rules);
     setTags(loadedTags);
     setTagExpenses(tagExps);
-    setAchievements(achs);
-    setActiveStreakDays(computeActiveStreak(allTxs));
   }, [db, getDashboardPeriod]);
 
   const addTransaction = useCallback(
@@ -125,12 +89,6 @@ export function useTransactionsDomain(
       ).then(async () => {
         const rules = await CategoryRulesRepository.getAll(db);
         setCategoryRules(rules);
-      });
-
-      setActiveStreakDays(computeActiveStreak(updated));
-      void AchievementRepository.checkAndRefreshAchievements(db).then(async () => {
-        const achs = await AchievementRepository.getAll(db);
-        setAchievements(achs);
       });
 
       void TagRepository.getExpensesByTagRange(db, period.startDate, period.endDate).then(
@@ -191,12 +149,6 @@ export function useTransactionsDomain(
       ).then(async () => {
         const rules = await CategoryRulesRepository.getAll(db);
         setCategoryRules(rules);
-      });
-
-      setActiveStreakDays(computeActiveStreak(updated));
-      void AchievementRepository.checkAndRefreshAchievements(db).then(async () => {
-        const achs = await AchievementRepository.getAll(db);
-        setAchievements(achs);
       });
 
       if (onAfterMutation) void onAfterMutation();
@@ -377,14 +329,6 @@ export function useTransactionsDomain(
     [db]
   );
 
-  const refreshAchievements = useCallback(async (): Promise<UserAchievement[]> => {
-    if (!db) return [];
-    await AchievementRepository.checkAndRefreshAchievements(db);
-    const updated = await AchievementRepository.getAll(db);
-    setAchievements(updated);
-    return updated;
-  }, [db]);
-
   const importBankTransactions = useCallback(
     async (
       items: ParsedBankTransaction[],
@@ -395,12 +339,11 @@ export function useTransactionsDomain(
       const result = await StatementImportRepository.importBatch(db, items, defaults);
 
       await reloadTransactionsAndRules();
-      await refreshAchievements();
       if (onAfterMutation) void onAfterMutation();
 
       return result;
     },
-    [db, reloadTransactionsAndRules, refreshAchievements, onAfterMutation]
+    [db, reloadTransactionsAndRules, onAfterMutation]
   );
 
   return {
@@ -417,10 +360,6 @@ export function useTransactionsDomain(
     setTags,
     tagExpenses,
     setTagExpenses,
-    achievements,
-    setAchievements,
-    activeStreakDays,
-    setActiveStreakDays,
     reloadTransactionsAndRules,
     addTransaction,
     addInstallmentTransactions,
@@ -433,7 +372,6 @@ export function useTransactionsDomain(
     addTag,
     deleteTag,
     getTransactionTags,
-    refreshAchievements,
     importBankTransactions,
   };
 }

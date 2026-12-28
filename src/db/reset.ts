@@ -6,7 +6,7 @@ import { BackupPayloadData, replaceDatabaseDataFromBackup } from './backupRestor
  * "Restaurar padrões": volta o banco ao estado de instalação nova numa única transação.
  * A restauração apaga todas as tabelas de dados (inclusive closures, metas e regras do
  * casal, acertos e tombstones) e termina no seedEssentials, então as categorias técnicas
- * (transferência, ajuste, fatura), tags, conquistas e contas padrão sempre voltam.
+ * (transferência, ajuste, fatura), tags e contas padrão sempre voltam.
  * O pareamento do casal é do aparelho e não é desfeito. Se algo falhar, nada muda.
  */
 export async function resetDatabaseToDefaults(

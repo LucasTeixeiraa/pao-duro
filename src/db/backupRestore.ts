@@ -13,7 +13,6 @@ import {
   SavingsGoal,
   Tag,
   Transaction,
-  UserAchievement,
 } from '../types';
 import { CoupleGoalRepository } from './repositories/CoupleGoalRepository';
 import { SplitRuleRepository } from './repositories/SplitRuleRepository';
@@ -53,6 +52,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   SETTING_KEYS.budgetAlertsSent,
   // Bloqueio com digital: restaurar num celular sem digital nem PIN não pode trancar o app
   SETTING_KEYS.appLockEnabled,
+  // Cópias feitas antes de atualizar: são arquivos deste aparelho
+  SETTING_KEYS.preUpdateCopies,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');
@@ -84,7 +85,6 @@ export interface BackupPayloadData {
   tags?: Tag[];
   transactionTags?: TransactionTagItem[];
   categoryRules?: CategoryRule[];
-  userAchievements?: UserAchievement[];
   coupleSettlements?: CoupleSettlement[];
   /** Metas do casal (v10); backups antigos não têm */
   coupleGoals?: CoupleGoal[];
@@ -133,7 +133,6 @@ export async function exportDatabaseToBackupJSON(
     tags,
     transactionTags,
     categoryRules,
-    userAchievements,
     coupleSettlements,
     appSettings,
   ] = await Promise.all([
@@ -284,6 +283,7 @@ export async function exportDatabaseToBackupJSON(
       settlement_id: string | null;
       closure_id: string | null;
       created_at: number;
+      updated_at: number | null;
     }>('SELECT * FROM transactions ORDER BY date DESC, created_at DESC'),
     db.getAllAsync<Tag>('SELECT * FROM tags ORDER BY name ASC'),
     db.getAllAsync<TransactionTagItem>('SELECT * FROM transaction_tags'),
@@ -298,18 +298,6 @@ export async function exportDatabaseToBackupJSON(
       match_count: number;
       last_used_at: number;
     }>('SELECT * FROM category_rules ORDER BY match_count DESC'),
-    db.getAllAsync<{
-      id: string;
-      badge_key: string;
-      title: string;
-      description: string;
-      icon: string;
-      category: string;
-      progress: number;
-      target: number;
-      unlocked_at: number | null;
-      created_at: number;
-    }>('SELECT * FROM user_achievements ORDER BY created_at ASC'),
     db.getAllAsync<{
       id: string;
       month_key: string;
@@ -395,6 +383,8 @@ export async function exportDatabaseToBackupJSON(
     installmentNumber: tx.installment_number ?? undefined,
     totalInstallments: tx.total_installments ?? undefined,
     createdAt: tx.created_at,
+    // Última edição: o sync do casal decide por ela qual versão do item vale
+    updatedAt: tx.updated_at ?? undefined,
   }));
 
   const payload: BackupPayloadData = {
@@ -510,18 +500,6 @@ export async function exportDatabaseToBackupJSON(
       matchCount: cr.match_count,
       lastUsedAt: cr.last_used_at,
     })),
-    userAchievements: userAchievements.map((ua) => ({
-      id: ua.id,
-      badgeKey: ua.badge_key,
-      title: ua.title,
-      description: ua.description,
-      icon: ua.icon,
-      category: ua.category as UserAchievement['category'],
-      progress: ua.progress,
-      target: ua.target,
-      unlockedAt: ua.unlocked_at ?? undefined,
-      createdAt: ua.created_at,
-    })),
     coupleSettlements: coupleSettlements.map((cs) => ({
       id: cs.id,
       monthKey: cs.month_key,
@@ -593,7 +571,6 @@ export async function replaceDatabaseDataFromBackup(
   await db.runAsync('DELETE FROM payment_methods');
   await db.runAsync('DELETE FROM tags');
   await db.runAsync('DELETE FROM category_rules');
-  await db.runAsync('DELETE FROM user_achievements');
   if (Array.isArray(data.appSettings) && data.appSettings.length > 0) {
     await db.runAsync(`DELETE FROM app_settings WHERE key NOT IN (${DEVICE_ONLY_SQL_LIST})`);
   }
@@ -883,32 +860,6 @@ export async function replaceDatabaseDataFromBackup(
     }
   }
 
-  // 10. Inserção: Conquistas
-  if (Array.isArray(data.userAchievements) && data.userAchievements.length > 0) {
-    const uaStmt = await db.prepareAsync(
-      `INSERT INTO user_achievements (id, badge_key, title, description, icon, category, progress, target, unlocked_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    try {
-      for (const ua of data.userAchievements) {
-        await uaStmt.executeAsync([
-          ua.id,
-          ua.badgeKey,
-          ua.title,
-          ua.description,
-          ua.icon,
-          ua.category,
-          ua.progress,
-          ua.target,
-          ua.unlockedAt ?? null,
-          ua.createdAt || Date.now(),
-        ]);
-      }
-    } finally {
-      await uaStmt.finalizeAsync();
-    }
-  }
-
   // 11. Inserção: Faturas de Cartão
   if (Array.isArray(data.creditCardInvoices) && data.creditCardInvoices.length > 0) {
     const invStmt = await db.prepareAsync(
@@ -1001,8 +952,8 @@ export async function replaceDatabaseDataFromBackup(
         payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
-        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, closure_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, settlement_id, closure_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const tx of data.transactions) {
@@ -1064,6 +1015,7 @@ export async function replaceDatabaseDataFromBackup(
           tx.settlementId ?? null,
           tx.closureId ?? null,
           tx.createdAt || Date.now(),
+          tx.updatedAt ?? null,
         ]);
       }
     } finally {
@@ -1151,7 +1103,7 @@ export async function replaceDatabaseDataFromBackup(
   }
 
   // 17. Garante o mínimo para o app funcionar (categoria de transferência,
-  // conquistas, tags e contas padrão) quando o backup não traz esses dados
+  // tags e contas padrão) quando o backup não traz esses dados
   await seedEssentials(db);
   // Backups de antes da v11 trazem pagamentos de fatura sem o lançamento no Extrato
   await backfillInvoicePaymentTransactions(db);
