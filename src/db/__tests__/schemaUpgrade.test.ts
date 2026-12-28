@@ -581,3 +581,16 @@ describe('v23: uma renda só e orçamento da casa', () => {
     expect((db.raw.prepare('PRAGMA table_info(transactions)').all() as { name: string }[]).some((c) => c.name === 'house_funding')).toBe(true);
   });
 });
+
+describe('v24: viagens e eventos', () => {
+  it('banco antigo sobe com a coluna e a tabela, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(24);
+    expect(snapshotUserData(db)).toEqual(before);
+    expect(db.raw.prepare('SELECT count(*) AS n FROM transactions WHERE event_id IS NOT NULL').get()).toEqual({ n: 0 });
+    expect(db.raw.prepare('SELECT count(*) AS n FROM spending_events').get()).toEqual({ n: 0 });
+  });
+});

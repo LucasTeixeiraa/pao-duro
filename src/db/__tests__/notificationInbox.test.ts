@@ -6,6 +6,7 @@
 import { NotificationInboxRepository } from '../repositories/NotificationInboxRepository';
 import { RawNotification } from '../../domain/notifications/types';
 import { CoupleSyncService } from '../../services/coupleSyncService';
+import { EventRepository } from '../repositories/EventRepository';
 import { HouseholdRepository } from '../repositories/HouseholdRepository';
 import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
 
@@ -240,6 +241,21 @@ describe('aprovação em lote, desfazer e descartar', () => {
     // Crédito não mexe em conta; débito tira, entrada põe
     expect(balance(db, 'acc-nu')).toBeCloseTo(1000 - 23.5 + 1200, 2);
     expect(rows(db).every((r) => r.status === 'approved' && r.approval_batch_id === batchId && r.transaction_id)).toBe(true);
+  });
+
+  it('compra feita durante uma viagem já entra nela; entrada de dinheiro não', async () => {
+    const db = await setup();
+    const trip = await EventRepository.save(db, {
+      name: 'Praia', startDate: '2026-12-14', endDate: '2026-12-15', budget: null, color: '#06B6D4',
+    });
+    await ingest(db, [nuDebit(), nuPixIn(T0 + 1)]);
+    const ids = await pendingIds(db);
+    await NotificationInboxRepository.updateSuggestion(db, ids[1], { categoryId: 'cat-salario', subcategory: null });
+    await NotificationInboxRepository.approve(db, ids);
+    expect(db.raw.prepare('SELECT classification, event_id FROM transactions ORDER BY rowid').all()).toEqual([
+      { classification: 'despesa_variavel', event_id: trip.id },
+      { classification: 'receita', event_id: null },
+    ]);
   });
 
   it('é tudo ou nada: um item sem categoria, ou com revisão pendente, barra o lote inteiro', async () => {

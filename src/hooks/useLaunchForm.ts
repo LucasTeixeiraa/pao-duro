@@ -12,6 +12,7 @@ import {
   TransactionClassification,
 } from '../types';
 import { AccountSource, resolveAccount } from '../domain/funding/resolveAccount';
+import { eventForDate } from '../domain/events/events';
 import { HouseFunding } from '../domain/household';
 import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/splitRules';
 import { promptContributionAfterSalary } from './contributionPrompt';
@@ -56,6 +57,7 @@ export function useLaunchForm() {
     getSplitDefaults,
     sharedSummary,
     splitRules,
+    events,
     isPrivacyMode,
   } = useFinancial();
 
@@ -211,6 +213,14 @@ export function useLaunchForm() {
       setSplitEdited(false);
     }
   }, []);
+
+  // ─── Viagem ou evento ───────────────────────────────────────────────────────
+  // O gasto das datas dele já entra; desligar vale só para este lançamento
+  const [eventOff, setEventOff] = useState(false);
+  const activeEvent = useMemo(
+    () => (classification === 'despesa_variavel' ? eventForDate(events, dateTime.slice(0, 10)) : null),
+    [classification, events, dateTime]
+  );
 
   // ─── Forma de pagamento, conta e cartão ─────────────────────────────────────
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string | null>(null);
@@ -390,6 +400,7 @@ export function useLaunchForm() {
     setSplitSource(null);
     setIsShared(false);
     setSplitEdited(false);
+    setEventOff(false);
     // Categoria, conta, forma de pagamento e data ficam para lançamentos em sequência
   }, []);
 
@@ -477,6 +488,7 @@ export function useLaunchForm() {
         isShared: shared,
         paidBy: shared ? ('me' as const) : undefined,
         houseFunding: shared ? houseFunding : undefined,
+        eventId: eventOff ? undefined : activeEvent?.id,
         // Sem edição manual, o lançamento acompanha o rateio do mês (proporção das rendas)
         customMyWeightPct: shared && split.edited ? effectiveMyPct : undefined,
         customPartnerWeightPct: shared && split.edited ? effectivePartnerPct : undefined,
@@ -513,7 +525,7 @@ export function useLaunchForm() {
     cents, isPrivacyMode, isTransfer, isFixed, isIncome, transferAccount, transferKind, transferDestAccount,
     transferVault, transferBetweenAccounts, saveDateTime, title, activeCategory, activeSubcategory,
     addFixedExpense, deleteFixedExpense, activePaymentMethod, recurrence, customIntervalMonths, dueDay, durationMode, durationMonths, fixedLaunchNow,
-    canSplit, split, houseFunding, paidFromHouse, classification, isCreditPurchase, activeCard, activeAccount,
+    canSplit, split, houseFunding, paidFromHouse, eventOff, activeEvent, classification, isCreditPurchase, activeCard, activeAccount,
     effectiveMyPct, effectivePartnerPct, selectedTags, receiptUri, canInstallment,
     installmentsCount, addInstallmentTransactions, addTransaction, resetAfterSave, savingsGoals, transactions,
   ]);
@@ -556,6 +568,8 @@ export function useLaunchForm() {
     setMySplitPct, resetSplitToDefault,
     // casa com uma renda só
     isSingleIncome, canChooseFunding, houseFunding, setHouseFunding, paidFromHouse,
+    // viagem ou evento
+    activeEvent, inEvent: !eventOff, setInEvent: (value: boolean) => setEventOff(!value),
     // transferência
     transferKind, setTransferKind, transferAccount, setTransferOriginId,
     transferDestAccount, setTransferDestAccountId, transferVault, setTransferVaultId,

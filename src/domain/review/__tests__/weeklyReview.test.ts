@@ -92,4 +92,14 @@ describe('buildWeeklyReview', () => {
     );
     expect(review.totalCents).toBe(2000);
   });
+
+  it('gasto de viagem não é "fora do normal" nem puxa o normal para cima; repetido continua avisando', () => {
+    const high = tx('2026-12-22', 900, { eventId: 'e1' });
+    expect(buildWeeklyReview([...usual, high], today).unusual).toEqual([]);
+    expect(buildWeeklyReview([...usual, high], today).totalCents).toBe(90000);
+    const trips = usual.map((t) => ({ ...t, id: `${t.id}e`, amount: 900, eventId: 'e1' }));
+    expect(buildWeeklyReview([...usual, ...trips, tx('2026-12-22', 900)], today).unusual.map((u) => u.typicalCents)).toEqual([10000]);
+    const twin = tx('2026-12-22', 900, { eventId: 'e1' });
+    expect(buildWeeklyReview([...usual, high, twin], today).unusual.map((u) => u.reason)).toEqual(['repeated']);
+  });
 });

@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { AnalysisSection } from '../../components/analysis/AnalysisSection';
 import { CoupleSection, CoupleView } from '../../components/couple/CoupleSection';
 import { MonthSelector } from '../../components/MonthSelector';
+import { PlanEventsSection } from '../../components/events/EventSections';
 import { BudgetLimitSheet } from '../../components/plan/BudgetLimitSheet';
 import { BudgetList } from '../../components/plan/BudgetList';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -200,6 +201,8 @@ export default function PlanScreen() {
           </View>
 
           <OpenInstallmentsCard isPrivacyMode={isPrivacyMode} />
+
+          <PlanEventsSection />
 
           <View style={styles.section}>
             <SectionHeader title="Metas" actionLabel="Nova meta" onAction={() => vaultSheet.open()} />

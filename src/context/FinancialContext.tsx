@@ -79,12 +79,15 @@ import {
   getPendingFixedTotalInMonth,
   isDueDateLaunched,
 } from '../utils/recurrence';
+import type { SpendingEvent } from '../domain/events/events';
+import type { EventInput } from '../db/repositories/EventRepository';
 import { Household, HouseholdEarner, HouseholdMode, isPaidWithReceivedMoney } from '../domain/household';
 import { myShareCents } from '../domain/myShare';
 import {
   useAccountsAndVaultsDomain,
   useCardsAndInvoicesDomain,
   useCategoriesAndFixedDomain,
+  useEventsDomain,
   useSharedExpensesDomain,
   useTransactionsDomain,
 } from './domains';
@@ -254,6 +257,14 @@ export interface FinancialContextData {
   monthlyHistory: MonthlyHistoryItem[];
   paymentMethodExpenses: PaymentMethodExpense[];
 
+  /** Viagens e eventos (v24), do mais recente para o mais antigo */
+  events: SpendingEvent[];
+  saveEvent: (input: EventInput) => Promise<SpendingEvent>;
+  /** Exclui o evento; os lançamentos ficam */
+  deleteEvent: (id: string) => Promise<void>;
+  /** Junta os gastos variáveis já lançados nas datas; devolve quantos */
+  linkEventTransactions: (event: SpendingEvent) => Promise<number>;
+
   sharedSummary: SharedExpenseSummary | null;
   dashboardCostMode: 'cash' | 'real_cost';
   setDashboardCostMode: (mode: 'cash' | 'real_cost') => void;
@@ -380,6 +391,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
   const accountsDomain = useAccountsAndVaultsDomain(db, refreshEverything);
   const cardsDomain = useCardsAndInvoicesDomain(db, refreshEverything);
   const sharedDomain = useSharedExpensesDomain(db, getActiveMonthKey, refreshEverything);
+  const { events, reloadEvents, saveEvent, deleteEvent, linkEventTransactions } = useEventsDomain(db, refreshEverything);
   // Lançamentos já atualizam a própria lista: só saldos e análises precisam recarregar
   const transactionsDomain = useTransactionsDomain(db, getDashboardPeriod, refreshBalancesAndAnalytics);
 
@@ -544,6 +556,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         refreshSharedAccountStatus(),
         reloadSplitRules(),
         reloadClosures(),
+        reloadEvents(),
       ]);
       await reloadAnalytics();
     } catch (err) {
@@ -560,6 +573,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     refreshSharedAccountStatus,
     reloadSplitRules,
     reloadClosures,
+    reloadEvents,
     reloadAnalytics,
   ]);
 
@@ -599,6 +613,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
           refreshSharedAccountStatus(),
           reloadSplitRules(),
           reloadClosures(),
+          reloadEvents(),
         ]);
       } catch (err) {
         console.error('Erro ao inicializar dados:', err);
@@ -624,6 +639,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
     refreshSharedAccountStatus,
     reloadSplitRules,
     reloadClosures,
+    reloadEvents,
   ]);
 
   // Análises: recalculam quando o período, as despesas fixas ou as formas de pagamento mudam
@@ -1086,6 +1102,11 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       getTransactionTags: transactionsDomain.getTransactionTags,
       categoryRules: transactionsDomain.categoryRules,
 
+      events,
+      saveEvent,
+      deleteEvent,
+      linkEventTransactions,
+
       sharedSummary: sharedDomain.sharedSummary,
       dashboardCostMode: sharedDomain.dashboardCostMode,
       setDashboardCostMode: sharedDomain.setDashboardCostMode,
@@ -1202,6 +1223,10 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       transactionsDomain.deleteTag,
       transactionsDomain.getTransactionTags,
       transactionsDomain.categoryRules,
+      events,
+      saveEvent,
+      deleteEvent,
+      linkEventTransactions,
       sharedDomain.sharedSummary,
       sharedDomain.dashboardCostMode,
       sharedDomain.setDashboardCostMode,

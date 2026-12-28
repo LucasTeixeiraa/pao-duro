@@ -51,6 +51,19 @@ export const HOUSE_BUDGETS_TABLE_SQL = `
     );
 `;
 
+/** Viagens e eventos (v24): período com orçamento próprio. Só deste aparelho (fora do arquivo do casal). */
+export const SPENDING_EVENTS_TABLE_SQL = `
+    CREATE TABLE IF NOT EXISTS spending_events (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      budget REAL,
+      color TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+`;
+
 /**
  * Captura de notificações (v18): fila de notificações interpretadas aguardando
  * aprovação. Estado só do aparelho: fora do backup e do sync do casal, limpa em
@@ -224,6 +237,7 @@ export const TABLES_SQL = `
       updated_at INTEGER,
       -- v23: gasto da casa com uma renda só ('house' | 'received'). NULL = dividido ou só meu
       house_funding TEXT,
+      event_id TEXT,
       FOREIGN KEY (category_id) REFERENCES categories(id),
       FOREIGN KEY (credit_card_id) REFERENCES credit_cards(id)
     );
@@ -385,7 +399,7 @@ export const TABLES_SQL = `
       id TEXT PRIMARY KEY,
       deleted_at INTEGER NOT NULL
     );
-${HOUSE_BUDGETS_TABLE_SQL}${NOTIFICATION_INBOX_TABLE_SQL}`;
+${HOUSE_BUDGETS_TABLE_SQL}${SPENDING_EVENTS_TABLE_SQL}${NOTIFICATION_INBOX_TABLE_SQL}`;
 
 export interface SchemaColumn {
   name: string;

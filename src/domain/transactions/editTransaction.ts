@@ -21,6 +21,8 @@ export interface EditDraft {
   isShared: boolean;
   /** Casal com uma renda só: de onde saiu o dinheiro. Ausente = gasto dividido (ou só meu) */
   houseFunding?: HouseFunding;
+  /** Viagem ou evento a que o gasto pertence */
+  eventId?: string;
   tags: string[];
   receiptUri?: string;
 }
@@ -81,5 +83,6 @@ export function buildEditedTransaction(original: Transaction, draft: EditDraft):
     isShared,
     paidBy: isShared ? original.paidBy || 'me' : undefined,
     houseFunding: isShared ? draft.houseFunding : undefined,
+    eventId: draft.classification === 'receita' ? undefined : draft.eventId,
   };
 }
