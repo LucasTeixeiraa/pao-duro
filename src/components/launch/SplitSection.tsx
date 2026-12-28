@@ -7,7 +7,7 @@ import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { fromCents } from '../../utils/currencyMath';
-import { formatPercentage } from '../../utils/formatters';
+import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
 import { Badge, Card, CardDivider, Chip, MoneyText } from '../ui';
 
 const pctText = (value: number) => String(value).replace('.', ',');
@@ -116,7 +116,7 @@ export const SplitSection: React.FC<{ form: LaunchForm }> = ({ form }) => {
                 <MoneyText value={fromCents(myCents)} style={styles.previewValue} />
               </View>
               <View style={styles.previewItem}>
-                <Text style={styles.previewLabel}>Parceiro(a)</Text>
+                <Text style={styles.previewLabel}>{capitalizeFirst(partnerName)}</Text>
                 <MoneyText value={fromCents(partnerCents)} style={styles.previewValue} />
               </View>
             </View>

@@ -3,7 +3,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { CategoryBubble } from '../../components/analysis/CategoryBubble';
-import { EventCard } from '../../components/events/EventCard';
+import { EventCard, eventStatusLabel } from '../../components/events/EventCard';
 import { EventFormSheet } from '../../components/events/EventFormSheet';
 import { RepeatUndoToast } from '../../components/RepeatUndoToast';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -28,7 +28,7 @@ import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { fromCents } from '../../utils/currencyMath';
-import { formatPercentage, getTodayDateString } from '../../utils/formatters';
+import { formatPercentage, formatPeriodShortBR, getTodayDateString } from '../../utils/formatters';
 import { runWithPressLock } from '../../utils/pressLock';
 
 /** Uma viagem ou evento: orçamento, categorias e os lançamentos dela. */
@@ -99,12 +99,12 @@ export default function EventScreen() {
     <ScreenContainer overlay={<RepeatUndoToast actions={actions} />}>
       <ScreenHeader
         title={event.name}
-        subtitle="Viagens e eventos"
+        subtitle={`${formatPeriodShortBR(event.startDate, event.endDate)} · ${eventStatusLabel(event, summary, today)}`}
         onBack={() => router.back()}
         right={<IconButton icon="create-outline" accessibilityLabel="Editar" onPress={() => sheet.open()} />}
       />
       <View style={styles.content}>
-        <EventCard event={event} summary={summary} today={today} isPrivacyMode={isPrivacyMode} />
+        <EventCard event={event} summary={summary} today={today} isPrivacyMode={isPrivacyMode} hideHeader />
 
         {linkable > 0 ? (
           <Card variant="default" style={styles.link}>
@@ -188,7 +188,7 @@ export default function EventScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: layout.cardGap, paddingBottom: spacing[12] },
+  content: { gap: layout.cardGap, paddingTop: spacing[6], paddingBottom: spacing[12] },
   flex: { flex: 1, minWidth: 0 },
   link: { gap: spacing[4], alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[6], minHeight: layout.rowMinHeight },

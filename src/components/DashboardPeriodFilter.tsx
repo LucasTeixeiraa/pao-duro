@@ -336,6 +336,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
 
       {pickingTarget !== null && (
         <DateTimePickerModal
+          dateOnly
           visible={true}
           initialDateTime={
             pickingTarget === 'start'

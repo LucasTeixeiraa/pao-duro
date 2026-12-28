@@ -32,11 +32,13 @@ interface EventCardProps {
   summary: EventSummary;
   today: string;
   isPrivacyMode: boolean;
+  /** Tela do próprio evento: o nome e as datas já estão no cabeçalho */
+  hideHeader?: boolean;
   onPress?: () => void;
 }
 
 /** Quanto já foi gasto na viagem ou no evento e, com orçamento, quanto resta. */
-export const EventCard: React.FC<EventCardProps> = ({ event, summary, today, isPrivacyMode, onPress }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, summary, today, isPrivacyMode, hideHeader = false, onPress }) => {
   const { spentCents, remainingCents, perDayCents, daysLeft } = summary;
   const over = remainingCents !== null && remainingCents < 0;
   const budgetCents = remainingCents === null ? 0 : remainingCents + spentCents;
@@ -50,22 +52,28 @@ export const EventCard: React.FC<EventCardProps> = ({ event, summary, today, isP
       onPress={onPress}
       accessibilityLabel={onPress ? `Abrir ${event.name}` : undefined}
     >
-      <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: withAlpha(event.color, 0.16) }]}>
-          <Ionicons name="airplane-outline" size={layout.iconMd} color={event.color} />
+      {hideHeader ? null : (
+        <View style={styles.header}>
+          <View style={[styles.icon, { backgroundColor: withAlpha(event.color, 0.16) }]}>
+            <Ionicons name="airplane-outline" size={layout.iconMd} color={event.color} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.title} numberOfLines={1}>
+              {event.name}
+            </Text>
+            <Text style={styles.caption}>
+              {formatPeriodShortBR(event.startDate, event.endDate)} · {eventStatusLabel(event, summary, today)}
+            </Text>
+          </View>
+          {onPress ? <Ionicons name="chevron-forward" size={layout.iconSm} color={colors.textMuted} /> : null}
         </View>
-        <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={1}>
-            {event.name}
-          </Text>
-          <Text style={styles.caption}>
-            {formatPeriodShortBR(event.startDate, event.endDate)} · {eventStatusLabel(event, summary, today)}
-          </Text>
-        </View>
-        {onPress ? <Ionicons name="chevron-forward" size={layout.iconSm} color={colors.textMuted} /> : null}
-      </View>
+      )}
 
-      <Text style={[styles.headline, over && { color: colors.expense }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text
+        style={[styles.headline, !hideHeader && styles.headlineGap, over && { color: colors.expense }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {remainingCents === null ? (
           <>{money(spentCents)} gastos</>
         ) : (
@@ -106,6 +114,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   title: { ...typography.text.cardTitle, color: colors.textPrimary },
   caption: { ...typography.text.caption, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  headline: { ...typography.monetary.title, color: colors.textPrimary, marginTop: spacing[5] },
+  headline: { ...typography.monetary.title, color: colors.textPrimary },
+  headlineGap: { marginTop: spacing[5] },
   bar: { marginTop: spacing[5] },
 });

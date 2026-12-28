@@ -16,7 +16,7 @@ import { colors, withAlpha } from '../theme/colors';
 import { layout, radius, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { fromCents } from '../utils/currencyMath';
-import { formatMonthLongBR, formatMonthShortBR, formatPercentage, getCurrentMonthKey, getTodayDateString } from '../utils/formatters';
+import { capitalizeFirst, formatMonthLongBR, formatMonthShortBR, formatPercentage, getCurrentMonthKey, getTodayDateString } from '../utils/formatters';
 
 const COUNTS = [2, 3, 4, 5, 6, 8, 10, 12, 18, 24];
 const AVERAGE_MONTHS = 3;
@@ -151,7 +151,7 @@ export default function InstallmentSimulatorScreen() {
                   reference={averages.incomeCents > 0 ? fromCents(averages.incomeCents) : undefined}
                 />
                 <Text style={styles.caption}>
-                  {formatMonthLongBR(picked.month, true)}: {money(picked.beforeCents + picked.purchaseCents)}
+                  {capitalizeFirst(formatMonthLongBR(picked.month, true))}: {money(picked.beforeCents + picked.purchaseCents)}
                   {picked.purchaseCents > 0 ? <> ({money(picked.purchaseCents)} desta compra)</> : null}
                 </Text>
                 {plan.peakPct !== null ? (

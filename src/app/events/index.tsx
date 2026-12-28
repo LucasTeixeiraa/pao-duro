@@ -69,5 +69,5 @@ export default function EventsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: layout.cardGap, paddingBottom: spacing[12] },
+  content: { gap: layout.cardGap, paddingTop: spacing[6], paddingBottom: spacing[12] },
 });

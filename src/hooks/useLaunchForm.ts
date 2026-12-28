@@ -513,11 +513,13 @@ export function useLaunchForm() {
       resetAfterSave();
       if (isIncome) promptContributionAfterSalary(base, savingsGoals, transactions);
 
-      if (installments > 1) return `Compra de ${amountLabel} em ${installments}x registrada`;
+      // Durante a viagem ou o evento, o aviso mostra que o gasto entrou nele
+      const inEventLabel = base.eventId ? ` em ${activeEvent?.name}` : '';
+      if (installments > 1) return `Compra de ${amountLabel} em ${installments}x registrada${inEventLabel}`;
       if (isIncome) return `Receita de ${amountLabel} registrada`;
       return isFixed
         ? `Despesa fixa de ${amountLabel} registrada`
-        : `Despesa de ${amountLabel} registrada`;
+        : `Despesa de ${amountLabel} registrada${inEventLabel}`;
     } finally {
       setIsSaving(false);
     }

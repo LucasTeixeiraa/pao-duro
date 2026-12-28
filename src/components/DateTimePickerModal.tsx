@@ -21,6 +21,8 @@ import { layout } from '../theme/spacing';
 interface DateTimePickerModalProps {
   visible: boolean;
   initialDateTime?: string; // "YYYY-MM-DDTHH:mm"
+  /** Só o dia importa: sem o passo do horário (a hora devolvida é a de `initialDateTime`) */
+  dateOnly?: boolean;
   onClose: () => void;
   onConfirm: (dateTimeString: string) => void;
 }
@@ -112,6 +114,7 @@ const INNER_RADIUS = 58;
 export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
   visible,
   initialDateTime,
+  dateOnly = false,
   onClose,
   onConfirm,
 }) => {
@@ -343,6 +346,8 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
 
   const daysInCurrentMonth = getDaysInMonth(viewYear, viewMonth);
   const firstDay = getFirstDayOfWeek(viewYear, viewMonth);
+  // Dia 31 escolhido e mês trocado para fevereiro: vale o último dia, nunca uma data que não existe
+  const shownDay = Math.min(selectedDay, daysInCurrentMonth);
 
   // Manipulação de toque / arraste no relógio estilo Material Design
   // Só usa ref e setters de estado: estável entre renders
@@ -468,7 +473,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
   const handleSave = () => {
     const yStr = String(viewYear);
     const mStr = String(viewMonth + 1).padStart(2, '0');
-    const dStr = String(selectedDay).padStart(2, '0');
+    const dStr = String(shownDay).padStart(2, '0');
     const hStr = String(selectedHour).padStart(2, '0');
     const minStr = String(selectedMinute).padStart(2, '0');
 
@@ -523,12 +528,12 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Data e hora</Text>
+              <Text style={styles.title}>{dateOnly ? 'Data' : 'Data e hora'}</Text>
               <Text style={styles.subtitle}>
-                {String(selectedDay).padStart(2, '0')} de{' '}
-                {MONTH_NAMES[viewMonth]} de {viewYear} às{' '}
-                {String(selectedHour).padStart(2, '0')}:
-                {String(selectedMinute).padStart(2, '0')}
+                {String(shownDay).padStart(2, '0')} de {MONTH_NAMES[viewMonth].toLowerCase()} de {viewYear}
+                {dateOnly
+                  ? ''
+                  : ` às ${String(selectedHour).padStart(2, '0')}:${String(selectedMinute).padStart(2, '0')}`}
               </Text>
             </View>
             <TouchableOpacity
@@ -548,7 +553,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
               activeOpacity={0.7}
             >
               <Ionicons name="flash-outline" size={13} color={colors.accentYellow} />
-              <Text style={styles.nowChipText}>Agora</Text>
+              <Text style={styles.nowChipText}>{dateOnly ? 'Hoje' : 'Agora'}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -557,7 +562,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                 // Ao entrar na digitação, os campos partem da data/hora escolhidas no calendário
                 if (!isTypingMode) {
                   setManualDateText(
-                    `${String(selectedDay).padStart(2, '0')}/${String(viewMonth + 1).padStart(2, '0')}/${viewYear}`
+                    `${String(shownDay).padStart(2, '0')}/${String(viewMonth + 1).padStart(2, '0')}/${viewYear}`
                   );
                   setManualTimeText(
                     `${String(selectedHour).padStart(2, '0')}:${String(selectedMinute).padStart(2, '0')}`
@@ -602,18 +607,20 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                 />
               </View>
 
-              <View style={styles.directTypingField}>
-                <Text style={styles.directTypingLabel}>Horário (HH:mm)</Text>
-                <TextInput
-                  style={styles.directTypingInput}
-                  value={manualTimeText}
-                  onChangeText={handleManualTimeChange}
-                  placeholder="HH:mm"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  maxLength={5}
-                />
-              </View>
+              {dateOnly ? null : (
+                <View style={styles.directTypingField}>
+                  <Text style={styles.directTypingLabel}>Horário (HH:mm)</Text>
+                  <TextInput
+                    style={styles.directTypingInput}
+                    value={manualTimeText}
+                    onChangeText={handleManualTimeChange}
+                    placeholder="HH:mm"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    maxLength={5}
+                  />
+                </View>
+              )}
 
               {manualError && (
                 <Text style={styles.directTypingErrorText}>{manualError}</Text>
@@ -639,45 +646,47 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
           ) : (
             <>
               {/* Abas de Etapas (1. Data / 2. Horário) */}
-              <View style={styles.stepTabs}>
-                <TouchableOpacity
-                  style={[styles.stepTab, step === 'date' && styles.stepTabActive]}
-                  onPress={() => setStep('date')}
-                >
-                  <Ionicons
-                    name="calendar-outline"
-                    size={16}
-                    color={step === 'date' ? colors.primaryLight : colors.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.stepTabText,
-                      step === 'date' && styles.stepTabTextActive,
-                    ]}
+              {dateOnly ? null : (
+                <View style={styles.stepTabs}>
+                  <TouchableOpacity
+                    style={[styles.stepTab, step === 'date' && styles.stepTabActive]}
+                    onPress={() => setStep('date')}
                   >
-                    1. Data
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.stepTab, step === 'time' && styles.stepTabActive]}
-                  onPress={() => setStep('time')}
-                >
-                  <Ionicons
-                    name="time-outline"
-                    size={16}
-                    color={step === 'time' ? colors.primaryLight : colors.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.stepTabText,
-                      step === 'time' && styles.stepTabTextActive,
-                    ]}
+                    <Ionicons
+                      name="calendar-outline"
+                      size={16}
+                      color={step === 'date' ? colors.primaryLight : colors.textMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.stepTabText,
+                        step === 'date' && styles.stepTabTextActive,
+                      ]}
+                    >
+                      1. Data
+                    </Text>
+                  </TouchableOpacity>
+  
+                  <TouchableOpacity
+                    style={[styles.stepTab, step === 'time' && styles.stepTabActive]}
+                    onPress={() => setStep('time')}
                   >
-                    2. Horário
-                  </Text>
-                </TouchableOpacity>
-              </View>
+                    <Ionicons
+                      name="time-outline"
+                      size={16}
+                      color={step === 'time' ? colors.primaryLight : colors.textMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.stepTabText,
+                        step === 'time' && styles.stepTabTextActive,
+                      ]}
+                    >
+                      2. Horário
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
 
               {/* STEP 1: CALENDÁRIO */}
               {step === 'date' ? (
@@ -813,7 +822,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
 
                         {Array.from({ length: daysInCurrentMonth }).map((_, i) => {
                           const day = i + 1;
-                          const isSelected = day === selectedDay;
+                          const isSelected = day === shownDay;
                           return (
                             <TouchableOpacity
                               key={`day-${day}`}
@@ -838,13 +847,13 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
 
                       <TouchableOpacity
                         style={styles.nextStepBtn}
-                        onPress={() => setStep('time')}
+                        onPress={dateOnly ? handleSave : () => setStep('time')}
                       >
                         <Text style={styles.nextStepBtnText}>
-                          Avançar para Horário
+                          {dateOnly ? 'Usar esta data' : 'Avançar para Horário'}
                         </Text>
                         <Ionicons
-                          name="arrow-forward"
+                          name={dateOnly ? 'checkmark' : 'arrow-forward'}
                           size={16}
                           color={colors.onPrimary}
                         />

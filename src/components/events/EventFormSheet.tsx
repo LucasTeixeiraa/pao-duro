@@ -116,6 +116,7 @@ export const EventFormSheet: React.FC<EventFormSheetProps> = ({ visible, event, 
         </View>
       </ModalSheet>
       <DateTimePickerModal
+        dateOnly
         visible={picking !== null}
         initialDateTime={`${picking === 'end' ? endDate : startDate}T12:00`}
         onClose={() => setPicking(null)}
