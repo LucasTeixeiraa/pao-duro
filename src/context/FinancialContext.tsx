@@ -82,6 +82,7 @@ import {
   getPendingFixedTotalInMonth,
   isDueDateLaunched,
 } from '../utils/recurrence';
+import { myShareCents } from '../domain/myShare';
 import {
   useAccountsAndVaultsDomain,
   useCardsAndInvoicesDomain,
@@ -89,14 +90,6 @@ import {
   useSharedExpensesDomain,
   useTransactionsDomain,
 } from './domains';
-
-/** Parte do usuário em um lançamento, em centavos (rateado usa o percentual próprio ou o do mês). */
-function myShareCents(tx: Transaction, monthMyWeightPct: number): number {
-  const cents = toCents(tx.amount);
-  if (!tx.isShared) return cents;
-  const pct = Math.max(0, Math.min(100, tx.customMyWeightPct ?? monthMyWeightPct));
-  return Math.round(cents * (pct / 100));
-}
 
 export interface FinancialContextData {
   isLoading: boolean;
