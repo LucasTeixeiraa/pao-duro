@@ -1,4 +1,5 @@
 /** Conta padrão da forma de pagamento: gravação, edição e uso no lançamento sem conta. */
+import { BackupPayloadData, exportDatabaseToBackupJSON, replaceDatabaseDataFromBackup } from '../backupRestore';
 import { AccountRepository, PaymentMethodRepository, TransactionRepository } from '../repositories';
 import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
 
@@ -67,4 +68,16 @@ it('trocar a conta padrão não mexe em lançamentos antigos nem em saldos', asy
   await PaymentMethodRepository.update(db, { ...pm, accountId: 'acc-main' });
   expect((await TransactionRepository.getById(db, old.id))!.accountId).toBe('acc-voucher');
   expect([balance('acc-voucher'), balance('acc-main')]).toEqual([-30, 0]);
+});
+
+it('restaurar um backup antigo sem formas de pagamento traz as padrão; um com formas fica como está', async () => {
+  const backup = JSON.parse(await exportDatabaseToBackupJSON(db)) as BackupPayloadData;
+  const { paymentMethods: _gone, ...old } = backup;
+  await db.withTransactionAsync(() => replaceDatabaseDataFromBackup(db, old as BackupPayloadData));
+  expect((await PaymentMethodRepository.getAll(db)).map((p) => p.name)).toEqual([
+    'PIX', 'Cartão de Débito', 'Cartão de Crédito', 'Vale / Voucher', 'Dinheiro',
+  ]);
+  const only = { ...backup, paymentMethods: backup.paymentMethods?.filter((p) => p.id === 'pm-vale') };
+  await db.withTransactionAsync(() => replaceDatabaseDataFromBackup(db, only));
+  expect((await PaymentMethodRepository.getAll(db)).map((p) => p.id)).toEqual(['pm-vale']);
 });

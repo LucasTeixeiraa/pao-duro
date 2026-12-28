@@ -97,6 +97,15 @@ export function useNotificationInbox() {
     [db, afterChange]
   );
 
+  const setPaymentMethod = useCallback(
+    async (id: string, paymentMethodId: string) => {
+      if (!db) return;
+      await NotificationInboxRepository.updatePaymentMethod(db, id, paymentMethodId);
+      await afterChange(false);
+    },
+    [db, afterChange]
+  );
+
   return {
     items,
     loading,
@@ -107,6 +116,7 @@ export function useNotificationInbox() {
     dismiss,
     setCategory,
     setLink,
+    setPaymentMethod,
   };
 }
 

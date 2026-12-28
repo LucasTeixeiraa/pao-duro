@@ -280,7 +280,7 @@ describe('v18: fila de notificações e vínculo por instituição', () => {
     await bootstrapDatabase(db);
 
     expect(LATEST_VERSION).toBeGreaterThanOrEqual(18);
-    expect(columnsOf(db, 'notification_inbox').sort()).toEqual([...INBOX_COLUMNS].sort());
+    expect(columnsOf(db, 'notification_inbox')).toEqual(expect.arrayContaining(INBOX_COLUMNS));
     expect(columnsOf(db, 'accounts')).toEqual(expect.arrayContaining(['institution', 'modality']));
     expect(columnsOf(db, 'credit_cards')).toContain('institution');
     expect(snapshotUserData(db)).toEqual(before);
@@ -521,5 +521,34 @@ describe('v21: caixinha que provisiona uma despesa anual', () => {
     await bootstrapDatabase(old);
     await old.withTransactionAsync(() => replaceDatabaseDataFromBackup(old, oldBackup));
     expect(pick(old)).toEqual({ provision_fixed_id: null });
+  });
+});
+
+describe('v22: forma de pagamento na fila de avisos', () => {
+  const columnsOf = (db: TestDatabase) =>
+    (db.raw.prepare('PRAGMA table_info(notification_inbox)').all() as { name: string }[]).map((c) => c.name);
+
+  it('banco antigo sobe com a coluna, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(22);
+    expect(columnsOf(db)).toContain('payment_method_id');
+    expect(snapshotUserData(db)).toEqual(before);
+  });
+
+  it('banco novo já nasce com a coluna e apagar a forma não apaga o aviso', async () => {
+    const db = createTestDatabase();
+    await bootstrapDatabase(db);
+    db.raw.exec(`
+      INSERT INTO payment_methods (id, name, icon, color, display_order) VALUES ('pm-a', 'Vale', 'card', '#111111', 9);
+      INSERT INTO notification_inbox (id, raw_hash, source_package, institution, intent, amount_cents, occurred_at, raw_text, created_at, updated_at, payment_method_id)
+        VALUES ('ntf-a', 'h', 'p', 'nubank', 'compra', 100, 1, 't', 1, 1, 'pm-a');
+      DELETE FROM payment_methods WHERE id = 'pm-a';
+    `);
+    expect(db.raw.prepare("SELECT payment_method_id FROM notification_inbox WHERE id = 'ntf-a'").get()).toEqual({
+      payment_method_id: null,
+    });
   });
 });

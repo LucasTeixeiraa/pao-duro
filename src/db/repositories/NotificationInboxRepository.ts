@@ -1,5 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 import { CategoryRule, TransactionClassification } from '../../types';
+import { isCreditMethodName } from '../../utils/billing';
 import { isExpenseClassification } from '../../utils/classification';
 import { fromCents } from '../../utils/currencyMath';
 import { getLocalDateISO } from '../../utils/formatters';
@@ -10,6 +11,7 @@ import { INSTITUTION_LABELS, WALLET_INSTITUTIONS } from '../../domain/notificati
 import { AccountLink, CardLink, matchAccount } from '../../domain/notifications/matchAccount';
 import { findSavedDuplicate } from '../../domain/notifications/matchSaved';
 import { parseNotification } from '../../domain/notifications/parseNotification';
+import { PaymentMethodLink, suggestPaymentMethod } from '../../domain/notifications/suggestPaymentMethod';
 import { MerchantHistory, resolveReview, suggestCategory } from '../../domain/notifications/suggest';
 import {
   DiscardReason,
@@ -41,6 +43,7 @@ interface InboxRow {
   status: string;
   account_id: string | null;
   credit_card_id: string | null;
+  payment_method_id: string | null;
   category_id: string | null;
   subcategory: string | null;
   is_shared: number;
@@ -69,6 +72,7 @@ const mapRow = (r: InboxRow): InboxItem => ({
   status: r.status as InboxStatus,
   accountId: r.account_id,
   creditCardId: r.credit_card_id,
+  paymentMethodId: r.payment_method_id,
   categoryId: r.category_id,
   subcategory: r.subcategory,
   isShared: r.is_shared === 1,
@@ -104,10 +108,43 @@ const localDateTime = (ms: number): string => {
 };
 const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ');
 
+/** Contas e cartões como o vínculo os enxerga. */
+async function loadLinks(db: SQLiteDatabase): Promise<{ accounts: AccountLink[]; cards: CardLink[] }> {
+  const [accounts, cards] = await Promise.all([
+    db.getAllAsync<{ id: string; institution: string | null; modality: string | null; is_active: number }>(
+      'SELECT id, institution, modality, is_active FROM accounts'
+    ),
+    db.getAllAsync<{ id: string; institution: string | null; last_digits: string | null; is_active: number }>(
+      'SELECT id, institution, last_digits, is_active FROM credit_cards'
+    ),
+  ]);
+  return {
+    accounts: accounts.map((a) => ({
+      id: a.id,
+      institution: a.institution as Institution | null,
+      modality: a.modality as Modality | null,
+      isActive: a.is_active === 1,
+    })),
+    cards: cards.map((c) => ({
+      id: c.id,
+      institution: c.institution as Institution | null,
+      lastDigits: c.last_digits,
+      isActive: c.is_active === 1,
+    })),
+  };
+}
+
+/** Formas de pagamento na ordem do usuário. */
+const loadPaymentMethods = (db: SQLiteDatabase): Promise<PaymentMethodLink[]> =>
+  db.getAllAsync<PaymentMethodLink>(
+    'SELECT id, name, account_id AS accountId FROM payment_methods ORDER BY display_order, id'
+  );
+
 /** Tudo o que vínculo, sugestão e duplicado precisam, lido uma vez por ingestão. */
 interface IngestContext {
   accounts: AccountLink[];
   cards: CardLink[];
+  paymentMethods: PaymentMethodLink[];
   rules: CategoryRule[];
   history: MerchantHistory[];
   classes: Map<string, string>;
@@ -121,13 +158,9 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
   const from = getLocalDateISO(new Date(Math.min(...times) - DAY_MS));
   const to = getLocalDateISO(new Date(Math.max(...times) + DAY_MS));
 
-  const [accounts, cards, rules, historyRows, categories, coupleLinked, splitRules, savedTxs] = await Promise.all([
-    db.getAllAsync<{ id: string; institution: string | null; modality: string | null; is_active: number }>(
-      'SELECT id, institution, modality, is_active FROM accounts'
-    ),
-    db.getAllAsync<{ id: string; institution: string | null; last_digits: string | null; is_active: number }>(
-      'SELECT id, institution, last_digits, is_active FROM credit_cards'
-    ),
+  const [links, paymentMethods, rules, historyRows, categories, coupleLinked, splitRules, savedTxs] = await Promise.all([
+    loadLinks(db),
+    loadPaymentMethods(db),
     db.getAllAsync<{
       id: string;
       pattern: string;
@@ -165,18 +198,8 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
   }
 
   return {
-    accounts: accounts.map((a) => ({
-      id: a.id,
-      institution: a.institution as Institution | null,
-      modality: a.modality as Modality | null,
-      isActive: a.is_active === 1,
-    })),
-    cards: cards.map((c) => ({
-      id: c.id,
-      institution: c.institution as Institution | null,
-      lastDigits: c.last_digits,
-      isActive: c.is_active === 1,
-    })),
+    ...links,
+    paymentMethods,
     rules: rules.map((r) => ({
       id: r.id,
       pattern: r.pattern,
@@ -197,6 +220,7 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
 interface Suggestions {
   accountId: string | null;
   creditCardId: string | null;
+  paymentMethodId: string | null;
   categoryId: string | null;
   subcategory: string | null;
   isShared: boolean;
@@ -227,6 +251,7 @@ function suggestFor(
   });
   return {
     ...link,
+    paymentMethodId: suggestPaymentMethod({ ...item, ...link }, ctx.paymentMethods),
     categoryId: category?.categoryId ?? null,
     subcategory: category?.subcategory ?? null,
     ...review,
@@ -256,9 +281,9 @@ async function insertItem(
   await db.runAsync(
     `INSERT OR IGNORE INTO notification_inbox
        (id, raw_hash, source_package, institution, modality, intent, amount_cents, merchant, merchant_norm,
-        last_digits, occurred_at, raw_text, status, account_id, credit_card_id, category_id, subcategory,
+        last_digits, occurred_at, raw_text, status, account_id, credit_card_id, payment_method_id, category_id, subcategory,
         is_shared, requires_review, duplicate_of_tx_id, merged_into_id, created_at, updated_at)
-     VALUES (${placeholders(23)})`,
+     VALUES (${placeholders(24)})`,
     [
       id,
       p.rawHash,
@@ -275,6 +300,7 @@ async function insertItem(
       status,
       s.accountId,
       s.creditCardId,
+      s.paymentMethodId,
       s.categoryId,
       s.subcategory,
       s.isShared ? 1 : 0,
@@ -291,6 +317,7 @@ async function insertItem(
 const NO_SUGGESTIONS: Suggestions = {
   accountId: null,
   creditCardId: null,
+  paymentMethodId: null,
   categoryId: null,
   subcategory: null,
   isShared: false,
@@ -327,7 +354,7 @@ async function completeIssuer(
   await db.runAsync(
     `UPDATE notification_inbox SET
        merchant = ?, merchant_norm = ?, last_digits = ?,
-       account_id = ?, credit_card_id = ?,
+       account_id = ?, credit_card_id = ?, payment_method_id = ?,
        category_id = ?, subcategory = ?, is_shared = ?, requires_review = ?,
        duplicate_of_tx_id = ?, updated_at = ?
      WHERE id = ?`,
@@ -337,6 +364,7 @@ async function completeIssuer(
       lastDigits,
       noLink ? s.accountId : issuer.account_id,
       noLink ? s.creditCardId : issuer.credit_card_id,
+      noLink ? (s.paymentMethodId ?? issuer.payment_method_id) : issuer.payment_method_id,
       noCategory ? s.categoryId : issuer.category_id,
       noCategory ? s.subcategory : issuer.subcategory,
       noCategory ? (s.isShared ? 1 : 0) : issuer.is_shared,
@@ -464,7 +492,8 @@ export const NotificationInboxRepository = {
 
   /**
    * O usuário escolheu a conta ou o cartão de um item pendente. Um exclui o
-   * outro; entrada de dinheiro só cai em conta.
+   * outro; entrada de dinheiro só cai em conta. A forma de pagamento só muda se
+   * deixar de combinar (crédito vai para cartão; o resto, para conta).
    */
   async updateLink(
     db: SQLiteDatabase,
@@ -487,9 +516,61 @@ export const NotificationInboxRepository = {
       );
       if (!account) throw new Error('Conta não encontrada.');
     }
+    const methods = await loadPaymentMethods(db);
+    const current = methods.find((m) => m.id === row.payment_method_id);
+    const fits = current !== undefined && isCreditMethodName(current.name) === Boolean(link.creditCardId);
+    const paymentMethodId = fits
+      ? current.id
+      : suggestPaymentMethod(
+          {
+            intent: row.intent as NotificationIntent,
+            // O aviso dizia crédito, mas a pessoa escolheu uma conta: vale a escolha
+            modality: link.accountId && row.modality === 'credito' ? null : (row.modality as Modality | null),
+            accountId: link.accountId ?? null,
+            creditCardId: link.creditCardId ?? null,
+          },
+          methods
+        );
     await db.runAsync(
-      'UPDATE notification_inbox SET account_id = ?, credit_card_id = ?, updated_at = ? WHERE id = ?',
-      [link.accountId ?? null, link.creditCardId ?? null, Date.now(), id]
+      `UPDATE notification_inbox
+       SET account_id = ?, credit_card_id = ?, payment_method_id = ?, updated_at = ? WHERE id = ?`,
+      [link.accountId ?? null, link.creditCardId ?? null, paymentMethodId, Date.now(), id]
+    );
+  },
+
+  /**
+   * O usuário escolheu a forma de pagamento de um item pendente. Crédito leva para
+   * o cartão (o do banco do aviso, ou o único cadastrado); as outras, para a conta
+   * padrão da forma. Sem conta padrão, a conta já escolhida fica.
+   */
+  async updatePaymentMethod(db: SQLiteDatabase, id: string, paymentMethodId: string): Promise<void> {
+    const [row] = await getByIds(db, [id]);
+    if (!row || row.status !== 'pending') throw new Error('Item não está mais pendente na fila.');
+    const method = (await loadPaymentMethods(db)).find((m) => m.id === paymentMethodId);
+    if (!method) throw new Error('Forma de pagamento não encontrada.');
+    const { accounts, cards } = await loadLinks(db);
+
+    let accountId: string | null = null;
+    let creditCardId: string | null = null;
+    if (isCreditMethodName(method.name)) {
+      if (row.intent === 'entrada') throw new Error('Uma entrada de dinheiro não usa cartão de crédito.');
+      const active = cards.filter((c) => c.isActive);
+      creditCardId =
+        row.credit_card_id ??
+        matchAccount(
+          { institution: row.institution as Institution, modality: 'credito', lastDigits: row.last_digits },
+          accounts,
+          cards
+        ).creditCardId ??
+        (active.length === 1 ? active[0].id : null);
+    } else {
+      const linked = accounts.find((a) => a.id === method.accountId && a.isActive);
+      accountId = linked?.id ?? row.account_id;
+    }
+    await db.runAsync(
+      `UPDATE notification_inbox
+       SET account_id = ?, credit_card_id = ?, payment_method_id = ?, updated_at = ? WHERE id = ?`,
+      [accountId, creditCardId, method.id, Date.now(), id]
     );
   },
 
@@ -554,11 +635,13 @@ export const NotificationInboxRepository = {
         items.map((i) => i.category_id as string)
       );
       const byId = new Map(categories.map((c) => [c.id, c]));
+      const methodById = new Map((await loadPaymentMethods(db)).map((m) => [m.id, m]));
       const now = Date.now();
 
       for (const item of items.sort((a, b) => a.occurred_at - b.occurred_at)) {
         const category = byId.get(item.category_id as string);
         if (!category) throw new Error('A categoria de um dos itens não existe mais.');
+        const method = item.payment_method_id ? methodById.get(item.payment_method_id) : undefined;
         const isIncome = item.intent === 'entrada';
         const classification = category.classification as TransactionClassification;
         if (isIncome ? classification !== 'receita' : !isExpenseClassification(classification)) {
@@ -579,6 +662,8 @@ export const NotificationInboxRepository = {
             subcategory: item.subcategory ?? undefined,
             accountId: item.credit_card_id ? undefined : (item.account_id ?? undefined),
             creditCardId: item.credit_card_id ?? undefined,
+            paymentMethodId: method?.id,
+            paymentMethodName: method?.name,
             isShared: item.is_shared === 1,
           },
           { resolveAccount: false }

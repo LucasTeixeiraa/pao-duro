@@ -11,6 +11,7 @@ import {
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import { normalizeText } from '../utils/text';
 import { ModalSheet } from './ui/ModalSheet';
 
 export interface PickerOption {
@@ -47,12 +48,10 @@ export const OptionPickerContent: React.FC<OptionPickerContentProps> = ({
   const showSearch = searchable ?? options.length > 6;
 
   const filteredOptions = useMemo(() => {
-    const clean = query.trim().toLowerCase();
+    const clean = normalizeText(query);
     if (!clean) return options;
     return options.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(clean) ||
-        (opt.subtitle && opt.subtitle.toLowerCase().includes(clean))
+      (opt) => normalizeText(opt.label).includes(clean) || normalizeText(opt.subtitle).includes(clean)
     );
   }, [options, query]);
 
@@ -300,7 +299,6 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
 
 const styles = StyleSheet.create({
   contentWrapper: {
-    maxHeight: 420,
     // Com o teclado aberto a folha encolhe: a lista encolhe junto e o resultado fica visível
     flexShrink: 1,
   },

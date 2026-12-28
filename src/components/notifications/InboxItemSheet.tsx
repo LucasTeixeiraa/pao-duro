@@ -10,11 +10,15 @@ import { radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { isExpenseClassification } from '../../utils/classification';
 import { fromCents } from '../../utils/currencyMath';
-import { OptionPickerModal, PickerOption } from '../OptionPickerModal';
-import { Button, FieldRow, ModalSheet, MoneyText } from '../ui';
+import { isCreditMethodName } from '../../utils/billing';
+import { CategoryPickerContent } from '../categories/CategoryPickerContent';
+import { OptionPickerContent, PickerOption } from '../OptionPickerModal';
+import { describePaymentAccount } from '../payment/paymentLabels';
+import { Button, Card, FieldRow, ModalSheet, MoneyText } from '../ui';
 import { formatOccurredAt } from './InboxItemRow';
 
-type Picker = 'category' | 'subcategory' | 'link' | null;
+/** A folha troca de conteúdo em vez de abrir outra por cima (que ficava espremida no meio dela). */
+type Step = 'detail' | 'category' | 'payment' | 'link';
 
 interface InboxItemSheetProps {
   visible: boolean;
@@ -23,6 +27,7 @@ interface InboxItemSheetProps {
   onClose: () => void;
   onSetCategory: (id: string, categoryId: string, subcategory: string | null) => Promise<void>;
   onSetLink: (id: string, link: { accountId: string } | { creditCardId: string }) => Promise<void>;
+  onSetPaymentMethod: (id: string, paymentMethodId: string) => Promise<void>;
   /** Lança só este item (`reviewed` quando ele pedia revisão). */
   onApprove: (item: InboxItem) => Promise<void>;
   onDismiss: (item: InboxItem) => void;
@@ -43,28 +48,35 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
   onClose,
   onSetCategory,
   onSetLink,
+  onSetPaymentMethod,
   onApprove,
   onDismiss,
 }) => {
-  const { categories, accounts, creditCards, isPrivacyMode } = useFinancial();
-  const [picker, setPicker] = useState<Picker>(null);
+  const { categories, accounts, creditCards, paymentMethods, isPrivacyMode } = useFinancial();
+  // Sem categoria é o que falta em quase todo aviso novo: a folha já abre na escolha
+  const [step, setStep] = useState<Step>(state === 'sem_categoria' ? 'category' : 'detail');
   const [error, setError] = useState<string | null>(null);
   const isIncome = item?.intent === 'entrada';
   const category = categories.find((c) => c.id === item?.categoryId);
 
-  const categoryOptions = useMemo<PickerOption[]>(
+  const usableCategories = useMemo(
     () =>
-      categories
-        .filter((c) => (isIncome ? c.classification === 'receita' : isExpenseClassification(c.classification)))
-        .map((c) => ({ value: c.id, label: c.name, icon: c.icon, iconFamily: 'material', color: c.color })),
+      categories.filter((c) => (isIncome ? c.classification === 'receita' : isExpenseClassification(c.classification))),
     [categories, isIncome]
   );
-  const subcategoryOptions = useMemo<PickerOption[]>(
-    () => [
-      { value: '', label: 'Sem subcategoria' },
-      ...(category?.subcategories ?? []).map((s) => ({ value: s, label: s })),
-    ],
-    [category]
+  const paymentOptions = useMemo<PickerOption[]>(
+    () =>
+      paymentMethods
+        .filter((m) => !isIncome || !isCreditMethodName(m.name))
+        .map((m) => ({
+          value: m.id,
+          label: m.name,
+          subtitle: describePaymentAccount(m, accounts, isIncome),
+          icon: m.icon,
+          iconFamily: 'ionicons',
+          color: m.color,
+        })),
+    [paymentMethods, accounts, isIncome]
   );
   const linkOptions = useMemo<PickerOption[]>(
     () => [
@@ -94,8 +106,11 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
   const linkValue = item.creditCardId ? `card:${item.creditCardId}` : item.accountId ? `acc:${item.accountId}` : null;
   const linkLabel = linkOptions.find((o) => o.value === linkValue)?.label;
 
+  const backToDetail = () => setStep('detail');
+  /** Grava a escolha e volta ao resumo; o erro aparece lá. */
   const run = async (action: () => Promise<void>) => {
     setError(null);
+    backToDetail();
     try {
       await action();
     } catch (e) {
@@ -110,8 +125,55 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
 
   const canApprove = state === 'pronto' || state === 'revisar';
 
+  const paymentMethod = paymentMethods.find((m) => m.id === item.paymentMethodId);
+  const linkTitle = isIncome ? 'Conta que recebeu' : 'Conta ou cartão';
+  const merchant = item.merchant || INSTITUTION_LABELS[item.institution];
+
+  if (step !== 'detail') {
+    const titles = { category: 'Categoria', payment: 'Forma de pagamento', link: linkTitle };
+    return (
+      <ModalSheet
+        visible={visible}
+        onClose={onClose}
+        onBack={backToDetail}
+        title={titles[step]}
+        subtitle={merchant}
+        tall={step === 'category'}
+        scrollable={false}
+        contentStyle={styles.picker}
+      >
+        {step === 'category' ? (
+          <CategoryPickerContent
+            categories={usableCategories}
+            selected={{ categoryId: item.categoryId, subcategory: item.subcategory }}
+            onSelect={(c) => void run(() => onSetCategory(item.id, c.categoryId, c.subcategory))}
+          />
+        ) : step === 'payment' ? (
+          <OptionPickerContent
+            options={paymentOptions}
+            selectedValue={item.paymentMethodId}
+            searchPlaceholder="Buscar forma de pagamento"
+            onSelect={(opt) => void run(() => onSetPaymentMethod(item.id, opt.value))}
+          />
+        ) : (
+          <OptionPickerContent
+            options={linkOptions}
+            selectedValue={linkValue}
+            searchPlaceholder="Buscar conta ou cartão"
+            onSelect={selectLink}
+          />
+        )}
+      </ModalSheet>
+    );
+  }
+
   return (
-    <ModalSheet visible={visible} onClose={onClose} title={item.merchant || INSTITUTION_LABELS[item.institution]} subtitle={`${INSTITUTION_LABELS[item.institution]} · ${formatOccurredAt(item.occurredAt)}`}>
+    <ModalSheet
+      visible={visible}
+      onClose={onClose}
+      title={merchant}
+      subtitle={`${INSTITUTION_LABELS[item.institution]} · ${formatOccurredAt(item.occurredAt)}`}
+    >
       <View style={styles.content}>
         <MoneyText
           value={fromCents(item.amountCents)}
@@ -129,37 +191,35 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
         {state === 'manual' ? (
           <Text style={styles.notice}>{MANUAL_HINT[item.intent]}</Text>
         ) : (
-          <View>
+          <Card variant="default" padding="none">
             <FieldRow
               label="Categoria"
-              value={category?.name}
+              value={category && item.subcategory ? `${category.name} · ${item.subcategory}` : category?.name}
               placeholder="Escolher"
               icon={category?.icon ?? 'category'}
               iconFamily="material"
               color={category?.color}
-              onPress={() => setPicker('category')}
+              onPress={() => setStep('category')}
               divider
             />
-            {category && category.subcategories.length > 0 ? (
-              <FieldRow
-                label="Subcategoria"
-                value={item.subcategory ?? undefined}
-                placeholder="Sem subcategoria"
-                icon="list"
-                iconFamily="material"
-                onPress={() => setPicker('subcategory')}
-                divider
-              />
-            ) : null}
             <FieldRow
-              label={isIncome ? 'Conta que recebeu' : 'Conta ou cartão'}
+              label="Forma de pagamento"
+              value={paymentMethod?.name}
+              placeholder="Escolher (opcional)"
+              icon={paymentMethod?.icon ?? 'card-outline'}
+              color={paymentMethod?.color}
+              onPress={() => setStep('payment')}
+              divider
+            />
+            <FieldRow
+              label={linkTitle}
               value={linkLabel}
               placeholder="Escolher"
               icon={item.creditCardId ? 'credit-card' : 'account-balance-wallet'}
               iconFamily="material"
-              onPress={() => setPicker('link')}
+              onPress={() => setStep('link')}
             />
-          </View>
+          </Card>
         )}
 
         {state === 'revisar' ? (
@@ -186,34 +246,6 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
           <Button label="Tirar da fila" icon="close" variant="secondary" fullWidth onPress={() => onDismiss(item)} />
         </View>
       </View>
-
-      <OptionPickerModal
-        inlineOverlay
-        visible={picker === 'category'}
-        onClose={() => setPicker(null)}
-        title="Categoria"
-        options={categoryOptions}
-        selectedValue={item.categoryId}
-        onSelect={(opt) => void run(() => onSetCategory(item.id, opt.value, null))}
-      />
-      <OptionPickerModal
-        inlineOverlay
-        visible={picker === 'subcategory'}
-        onClose={() => setPicker(null)}
-        title="Subcategoria"
-        options={subcategoryOptions}
-        selectedValue={item.subcategory ?? ''}
-        onSelect={(opt) => void run(() => onSetCategory(item.id, item.categoryId as string, opt.value || null))}
-      />
-      <OptionPickerModal
-        inlineOverlay
-        visible={picker === 'link'}
-        onClose={() => setPicker(null)}
-        title={isIncome ? 'Conta que recebeu' : 'Conta ou cartão'}
-        options={linkOptions}
-        selectedValue={linkValue}
-        onSelect={selectLink}
-      />
     </ModalSheet>
   );
 };
@@ -221,6 +253,11 @@ export const InboxItemSheet: React.FC<InboxItemSheetProps> = ({
 const styles = StyleSheet.create({
   content: {
     gap: spacing[7],
+  },
+  picker: {
+    paddingHorizontal: spacing[8],
+    paddingTop: spacing[6],
+    paddingBottom: 0,
   },
   notice: {
     ...typography.text.caption,

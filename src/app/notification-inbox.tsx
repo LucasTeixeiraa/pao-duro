@@ -146,6 +146,7 @@ export default function NotificationInboxScreen() {
         onClose={sheet.close}
         onSetCategory={inbox.setCategory}
         onSetLink={inbox.setLink}
+        onSetPaymentMethod={inbox.setPaymentMethod}
         onApprove={approveOne}
         onDismiss={(item) => {
           sheet.close();

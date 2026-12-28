@@ -12,6 +12,7 @@ import * as v18 from './v18_notification_inbox';
 import * as v19 from './v19_transaction_external_id';
 import * as v20 from './v20_savings_auto_contribution';
 import * as v21 from './v21_savings_provision_fixed';
+import * as v22 from './v22_inbox_payment_method';
 
 export interface Migration {
   version: number;
@@ -42,6 +43,7 @@ export const migrations: Migration[] = [
   { version: v19.version, up: v19.up },
   { version: v20.version, up: v20.up },
   { version: v21.version, up: v21.up },
+  { version: v22.version, up: v22.up },
 ];
 
 export const getAppliedMigrationVersions = async (

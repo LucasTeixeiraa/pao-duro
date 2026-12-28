@@ -357,3 +357,76 @@ describe('revisão, vínculo e contador (PR #5B)', () => {
     expect(txCount(db)).toBe(0);
   });
 });
+
+describe('forma de pagamento (v22)', () => {
+  async function withMethods(): Promise<TestDatabase> {
+    const db = await setup();
+    db.raw.exec(`
+      DELETE FROM payment_methods;
+      INSERT INTO payment_methods (id, name, icon, color, is_favorite, display_order, account_id) VALUES
+        ('pm-pix', 'PIX', 'flash-outline', '#10B981', 1, 0, 'acc-nu'),
+        ('pm-deb', 'Cartão de Débito', 'card-outline', '#10B981', 0, 1, 'acc-nu'),
+        ('pm-cred', 'Cartão de Crédito', 'card-outline', '#10B981', 0, 2, NULL),
+        ('pm-swile', 'Swile Voucher', 'gift-outline', '#10B981', 0, 3, 'acc-sw-voucher');
+    `);
+    return db;
+  }
+  const first = (db: TestDatabase) => rows(db)[0] as { id: string } & Row;
+
+  it('a fila já chega com a forma sugerida, e o lançamento aprovado leva id e nome dela', async () => {
+    const db = await withMethods();
+    await ingest(db, [nuDebit()]);
+    expect(first(db).payment_method_id).toBe('pm-deb');
+    await NotificationInboxRepository.approve(db, [first(db).id]);
+    expect(db.raw.prepare('SELECT payment_method_id, payment_method_name, account_id FROM transactions').get()).toEqual({
+      payment_method_id: 'pm-deb', payment_method_name: 'Cartão de Débito', account_id: 'acc-nu',
+    });
+  });
+
+  it('escolher a forma troca a conta para a padrão dela', async () => {
+    const db = await withMethods();
+    await ingest(db, [nuDebit()]);
+    await NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'pm-swile');
+    expect(first(db)).toMatchObject({ payment_method_id: 'pm-swile', account_id: 'acc-sw-voucher', credit_card_id: null });
+  });
+
+  it('escolher crédito leva para o cartão; com dois do mesmo banco, pede a escolha', async () => {
+    const db = await withMethods();
+    await ingest(db, [nuDebit()]);
+    await NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'pm-cred');
+    expect(first(db)).toMatchObject({ account_id: null, credit_card_id: 'card-nu' });
+
+    db.raw.exec("INSERT INTO credit_cards (id, name, credit_limit, closing_day, due_day, color, created_at, institution) VALUES ('card-2', 'Outro', 100, 1, 8, '#000000', 1, 'nubank')");
+    await NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'pm-pix');
+    await NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'pm-cred');
+    expect(first(db)).toMatchObject({ account_id: null, credit_card_id: null });
+  });
+
+  it('trocar a conta à mão mantém a forma; ir para um cartão troca para a forma de crédito', async () => {
+    const db = await withMethods();
+    await ingest(db, [nuDebit()]);
+    await NotificationInboxRepository.updateLink(db, first(db).id, { accountId: 'acc-sw-total' });
+    expect(first(db)).toMatchObject({ payment_method_id: 'pm-deb', account_id: 'acc-sw-total' });
+    await NotificationInboxRepository.updateLink(db, first(db).id, { creditCardId: 'card-nu' });
+    expect(first(db)).toMatchObject({ payment_method_id: 'pm-cred', credit_card_id: 'card-nu' });
+    await NotificationInboxRepository.updateLink(db, first(db).id, { accountId: 'acc-nu' });
+    expect(first(db).payment_method_id).toBe('pm-deb');
+  });
+
+  it('entrada não aceita forma de crédito; forma inexistente é recusada', async () => {
+    const db = await withMethods();
+    await ingest(db, [nuPixIn()]);
+    expect(first(db).payment_method_id).toBe('pm-pix');
+    await expect(NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'pm-cred')).rejects.toThrow();
+    await expect(NotificationInboxRepository.updatePaymentMethod(db, first(db).id, 'nada')).rejects.toThrow();
+  });
+
+  it('sem formas cadastradas compatíveis, aprova como antes', async () => {
+    const db = await setup();
+    db.raw.exec('DELETE FROM payment_methods');
+    await ingest(db, [nuDebit()]);
+    expect(first(db).payment_method_id).toBeNull();
+    await NotificationInboxRepository.approve(db, [first(db).id]);
+    expect(txCount(db)).toBe(1);
+  });
+});

@@ -80,6 +80,8 @@ export interface InboxItem {
   status: InboxStatus;
   accountId: string | null;
   creditCardId: string | null;
+  /** Sugerida pelo texto do aviso e pela conta (v22). */
+  paymentMethodId: string | null;
   categoryId: string | null;
   subcategory: string | null;
   isShared: boolean;
