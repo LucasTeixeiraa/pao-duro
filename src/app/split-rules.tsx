@@ -119,7 +119,7 @@ export default function SplitRulesScreen() {
                     </View>
                     <IconButton
                       icon="trash-outline"
-                      variant="ghostDanger"
+                      variant="ghost"
                       color={colors.expense}
                       accessibilityLabel="Excluir regra"
                       onPress={() => setToDelete(rule)}

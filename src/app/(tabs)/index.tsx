@@ -178,7 +178,7 @@ export default function LaunchScreen() {
                 <Card variant="default" padding="none">
                   <FieldRow
                     label="Categoria"
-                    value={activeCategory?.name}
+                    value={[activeCategory?.name, activeSubcategory].filter(Boolean).join(' · ')}
                     placeholder="Nenhuma categoria deste tipo"
                     icon={activeCategory?.icon ?? 'category'}
                     iconFamily="material"
@@ -186,16 +186,6 @@ export default function LaunchScreen() {
                     onPress={activeCategory ? () => setPicker('category') : undefined}
                     divider
                   />
-                  {activeCategory && activeCategory.subcategories.length > 0 ? (
-                    <FieldRow
-                      label="Subcategoria"
-                      value={activeSubcategory}
-                      icon="pricetag-outline"
-                      color={activeCategory.color}
-                      onPress={() => setPicker('subcategory')}
-                      divider
-                    />
-                  ) : null}
                   <FieldRow
                     label={form.isIncome ? 'Recebido por' : 'Forma de pagamento'}
                     value={activePaymentMethod?.name}
