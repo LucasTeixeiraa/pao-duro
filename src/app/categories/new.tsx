@@ -139,7 +139,7 @@ export default function NewCategoryScreen() {
 
           {/* Name Input & Live Preview */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Nome da Categoria</Text>
+            <Text style={styles.sectionLabel}>Nome</Text>
             <View style={styles.inputWithPreview}>
               <View
                 style={[
@@ -165,10 +165,10 @@ export default function NewCategoryScreen() {
             </View>
           </View>
 
-          {/* Teto de Gastos Mensal (Opcional - Bloco B Item 4) */}
+          {/* Teto mensal (Opcional - Bloco B Item 4) */}
           <View style={styles.section}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionLabel}>Teto de Gastos Mensal</Text>
+              <Text style={styles.sectionLabel}>Teto mensal</Text>
               <Text style={styles.optionalTag}>Opcional</Text>
             </View>
             <TextInput

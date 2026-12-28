@@ -6,8 +6,8 @@ import { colors } from '../../theme/colors';
 import { CategoryClassification } from '../../types';
 
 const CLASSIFICATIONS = [
-  { type: 'despesa_variavel' as const, label: 'Desp. Variável', activeColor: colors.accentYellow },
-  { type: 'despesa_fixa' as const, label: 'Desp. Fixa', activeColor: colors.primaryLight },
+  { type: 'despesa_variavel' as const, label: 'Variável', activeColor: colors.accentYellow },
+  { type: 'despesa_fixa' as const, label: 'Fixa', activeColor: colors.primaryLight },
   { type: 'receita' as const, label: 'Receita', activeColor: colors.income },
 ];
 

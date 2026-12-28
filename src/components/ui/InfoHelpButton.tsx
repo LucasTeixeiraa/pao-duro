@@ -27,21 +27,21 @@ export interface InfoHelpButtonProps {
  */
 export const InfoHelpPresets = {
   googleDriveBackup: {
-    title: 'Backup Seguro no Google Drive',
+    title: 'Backup no Google Drive',
     subtitle: 'Como salvar e restaurar seus dados com total privacidade',
     steps: [
       {
-        title: 'Pasta Exclusiva Visível',
+        title: 'Pasta própria no seu Drive',
         description:
           'O Pão Duro cria a pasta "Pão Duro Backups" diretamente no seu Google Drive usando o escopo restrito drive.file.',
       },
       {
-        title: 'Privacidade Total & Local-First',
+        title: 'Só entre o celular e o seu Drive',
         description:
           'Seus dados trafegam direto entre o seu celular e o seu Drive. Nenhuma informação financeira passa por servidores terceiros.',
       },
       {
-        title: 'Restauração Instantânea',
+        title: 'Restaurar',
         description:
           'Em novos celulares, basta conectar o mesmo Google Drive e tocar em "Restaurar" para recarregar contas, transações e caixinhas.',
       },
@@ -64,7 +64,7 @@ export const InfoHelpPresets = {
           'Ao lançar uma despesa, ative "Dividir esta despesa". O percentual vem preenchido pela proporção das rendas do mês e pode ser editado.',
       },
       {
-        title: 'Cálculo Ponderado em Centavos',
+        title: 'Conta feita em centavos',
         description:
           'O sistema calcula a divisão justa pela renda mensal usando a Regra do Resto, sem perda de centavos.',
       },
@@ -92,7 +92,7 @@ export const InfoHelpPresets = {
           'Ao escolher a forma de pagamento no Command Pad, a conta certa é selecionada automaticamente.',
       },
       {
-        title: 'Caixinhas & Cofrinhos',
+        title: 'Caixinhas',
         description:
           'Ao guardar ou resgatar dinheiro de uma meta/caixinha, o saldo da conta vinculada é atualizado atomicamente.',
       },

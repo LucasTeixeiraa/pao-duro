@@ -86,7 +86,7 @@ function buildDisplayData(data: CategoryExpense[]): CategoryExpense[] {
 export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
   data,
   transactions = [],
-  title = 'Despesas por Categoria',
+  title = 'Despesas por categoria',
   periodLabel,
   isPrivacyMode = false,
   onSelectCategory,
@@ -119,7 +119,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
 
     const groupMap = new Map<string, number>();
     for (const tx of catTxs) {
-      const key = tx.subcategory?.trim() || 'Geral / Outros';
+      const key = tx.subcategory?.trim() || 'Sem subcategoria';
       groupMap.set(key, (groupMap.get(key) || 0) + tx.amount);
     }
 
@@ -264,7 +264,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
               </>
             ) : (
               <>
-                <Text style={styles.centerTotalLabel}>Total Gastos</Text>
+                <Text style={styles.centerTotalLabel}>Total gasto</Text>
                 <MoneyText value={totalExpense} privacy={isPrivacyMode} style={styles.centerAmount} numberOfLines={1} />
                 <Text style={styles.centerHint}>Toque para detalhar</Text>
               </>

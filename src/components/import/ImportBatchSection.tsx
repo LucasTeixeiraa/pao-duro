@@ -88,7 +88,7 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
   onConfirm,
 }) => (
   <View style={styles.section}>
-    <Text style={styles.sectionTitle}>Categoria Padrão</Text>
+    <Text style={styles.sectionTitle}>Categoria padrão</Text>
     <Text style={styles.sectionSubtitle}>
       Transações não reconhecidas pelo histórico receberão esta categoria:
     </Text>
@@ -101,8 +101,8 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
       onPress={onOpenCategory}
     />
 
-    {/* Forma de Pagamento / Conta */}
-    <Text style={[styles.sectionTitle, { marginTop: 14 }]}>Conta / Forma de Pagamento</Text>
+    {/* Forma de pagamento / Conta */}
+    <Text style={[styles.sectionTitle, { marginTop: 14 }]}>Forma de pagamento</Text>
     <PickerTrigger
       label={paymentMethod?.name || 'Selecionar forma de pagamento'}
       icon={paymentMethod?.icon || 'wallet-outline'}
@@ -132,12 +132,12 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
     {/* Resumo do Lote */}
     <View style={styles.summaryBox}>
       <View style={styles.summaryItem}>
-        <Text style={styles.summaryLabel}>Total de Lançamentos</Text>
+        <Text style={styles.summaryLabel}>Lançamentos</Text>
         <Text style={styles.summaryValue}>{parsedItems.length}</Text>
       </View>
       <View style={styles.summaryDivider} />
       <View style={styles.summaryItem}>
-        <Text style={styles.summaryLabel}>Volume Total</Text>
+        <Text style={styles.summaryLabel}>Valor total</Text>
         <MoneyText
           value={totalAmount}
           style={[styles.summaryValue, { color: colors.textPrimary }]}

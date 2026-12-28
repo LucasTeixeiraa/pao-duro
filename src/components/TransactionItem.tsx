@@ -110,7 +110,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           accessibilityLabel="Repetir lançamento para hoje"
         >
           <Ionicons name="repeat" size={18} color={colors.onAccent} />
-          <Text style={styles.actionBtnText}>Repetir Hoje</Text>
+          <Text style={styles.actionBtnText}>Repetir hoje</Text>
         </TouchableOpacity>
       </View>
     );

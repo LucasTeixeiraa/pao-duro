@@ -36,12 +36,12 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
         <Text style={styles.dayDetailsSubtitle}>
           {selectedDay.isToday
             ? 'Hoje • Obrigações e Lançamentos'
-            : 'Previsão de Movimentações'}
+            : 'Movimentações previstas'}
         </Text>
       </View>
 
       <View style={styles.daySummaryBadge}>
-        <Text style={styles.daySummaryLabel}>Total do Dia</Text>
+        <Text style={styles.daySummaryLabel}>Total do dia</Text>
         <MoneyText
           value={fromCents(dayNetCents)}
           signed
@@ -92,7 +92,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
                 <Text style={styles.itemTitle}>{item.title}</Text>
                 <Text style={styles.itemCategory}>
                   {item.type === 'credit_card_invoice'
-                    ? 'Vencimento de Fatura'
+                    ? 'Vencimento da fatura'
                     : item.type === 'income'
                     ? 'Receita'
                     : 'Despesa'}

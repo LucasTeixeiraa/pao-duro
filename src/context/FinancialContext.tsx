@@ -402,7 +402,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
   const setSelectedMonth = useCallback(
     (month: string) => {
       setSelectedMonthState(month);
-      // Mês inteiro (1º ao último dia); o mês atual mantém o preset "Este Mês"
+      // Mês inteiro (1º ao último dia); o mês atual mantém o preset "Este mês"
       const thisMonth = resolveDashboardPeriod('this_month');
       setDashboardPeriod(
         thisMonth.monthKey === month

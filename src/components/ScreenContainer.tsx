@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../theme/colors';
+import { layout } from '../theme/spacing';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ interface ScreenContainerProps {
   style?: StyleProp<ViewStyle>;
   /**
    * Override the horizontal padding applied to the content.
-   * Defaults to 20.
+   * Padrão: a margem lateral das telas (16).
    */
   paddingHorizontal?: number;
   /** Optional RefreshControl element for pull-to-refresh */
@@ -36,7 +37,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   scrollable = true,
   contentContainerStyle,
   style,
-  paddingHorizontal = 20,
+  paddingHorizontal = layout.screenPadding,
   refreshControl,
   overlay,
 }) => {

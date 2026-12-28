@@ -24,7 +24,7 @@ interface QuickActionItem {
 const QUICK_ACTIONS: QuickActionItem[] = [
   {
     id: 'despesa',
-    title: 'Nova Despesa',
+    title: 'Nova despesa',
     subtitle: 'Lançamento rápido do dia a dia',
     icon: 'arrow-down-circle',
     color: colors.expense,
@@ -32,7 +32,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: 'receita',
-    title: 'Nova Receita',
+    title: 'Nova receita',
     subtitle: 'Entrada de salário, rendimentos ou pix',
     icon: 'arrow-up-circle',
     color: colors.income,
@@ -40,7 +40,7 @@ const QUICK_ACTIONS: QuickActionItem[] = [
   },
   {
     id: 'transferencia',
-    title: 'Transferir / Caixinha',
+    title: 'Transferir ou guardar',
     subtitle: 'Movimentar entre contas ou guardar',
     icon: 'swap-horizontal',
     color: colors.secondary,

@@ -47,7 +47,7 @@ const variantStyles: Record<
 > = {
   primary: {
     bg: colors.primary,
-    text: colors.textPrimary,
+    text: colors.onPrimary,
   },
   secondary: {
     bg: colors.surfaceElevated,

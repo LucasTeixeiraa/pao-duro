@@ -69,7 +69,7 @@ export const ReceiptAttachmentBox: React.FC<ReceiptAttachmentBoxProps> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Comprovante / Recibo (Local)</Text>
+      <Text style={styles.label}>Comprovante</Text>
 
       {receiptUri ? (
         <View style={styles.previewRow}>
@@ -127,7 +127,7 @@ export const ReceiptAttachmentBox: React.FC<ReceiptAttachmentBoxProps> = ({
               size={16}
               color={colors.primaryLight}
             />
-            <Text style={styles.pickBtnText}>Tirar Foto</Text>
+            <Text style={styles.pickBtnText}>Tirar foto</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

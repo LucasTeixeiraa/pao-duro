@@ -31,7 +31,7 @@ export const MonthlyHistoryChart: React.FC<MonthlyHistoryChartProps> = ({
       <View style={styles.card}>
         <View style={styles.titleRow}>
           <Ionicons name="bar-chart-outline" size={18} color={colors.primaryLight} />
-          <Text style={styles.title}>Evolução Mensal</Text>
+          <Text style={styles.title}>Receitas e despesas por mês</Text>
         </View>
         <EmptyState
           compact
@@ -65,7 +65,7 @@ export const MonthlyHistoryChart: React.FC<MonthlyHistoryChartProps> = ({
         <View>
           <View style={styles.titleRow}>
             <Ionicons name="bar-chart-outline" size={18} color={colors.primaryLight} />
-            <Text style={styles.title}>Evolução Mensal</Text>
+            <Text style={styles.title}>Receitas e despesas por mês</Text>
           </View>
           <Text style={styles.subtitle}>
             {data.length === 1
@@ -162,7 +162,7 @@ export const MonthlyHistoryChart: React.FC<MonthlyHistoryChartProps> = ({
 
       <View style={styles.footerRow}>
         <View style={styles.footerItem}>
-          <Text style={styles.footerLabel}>Média Líquida / Mês</Text>
+          <Text style={styles.footerLabel}>Sobra média por mês</Text>
           <MoneyText
             value={avgNetMonthly}
             privacy={isPrivacyMode}
@@ -177,7 +177,7 @@ export const MonthlyHistoryChart: React.FC<MonthlyHistoryChartProps> = ({
 
         <View style={styles.footerItem}>
           <Text style={styles.footerLabel}>
-            {data.length === 1 ? 'Total Despesas' : `Despesas (${data.length}M)`}
+            {data.length === 1 ? 'Total de despesas' : `Despesas (${data.length}M)`}
           </Text>
           <MoneyText
             value={totalExpensePeriod}

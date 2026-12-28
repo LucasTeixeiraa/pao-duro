@@ -20,6 +20,7 @@ import { ConfirmActionModal, InfoHelpButton } from '../ui';
 import { PreUpdateCopyCard } from './PreUpdateCopyCard';
 import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
+import { AppSettingsRepository, SETTING_KEYS } from '../../db/repositories';
 import {
   CloudBackupMetadata,
   formatBytes,
@@ -136,16 +137,18 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       if (isAvailable) {
         await Sharing.shareAsync(outFile.uri, {
           mimeType: 'application/json',
-          dialogTitle: 'Salvar / Compartilhar Backup (.json)',
+          dialogTitle: 'Salvar backup (.json)',
           UTI: 'public.json',
         });
+        // O Android não diz se a pessoa salvou: vale a data em que o arquivo saiu do app
+        if (db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
       } else {
-        Alert.alert('Backup Salvo', `Arquivo gerado em:\n${outFile.uri}`);
+        Alert.alert('Backup salvo', `Arquivo gerado em:\n${outFile.uri}`);
       }
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Erro ao exportar arquivo .json.';
-      Alert.alert('Erro ao Exportar', msg);
+      Alert.alert('Não foi possível exportar', msg);
     } finally {
       setIsExporting(false);
     }
@@ -154,9 +157,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const handleCopy = () => {
     setIsCopied(true);
     Alert.alert(
-      'Backup Pronto!',
+      'Backup pronto',
       exportedJson.length > MAX_PREVIEW_CHARS
-        ? 'O backup completo é grande para copiar pelo campo de texto. Recomendamos usar o botão "Salvar / Compartilhar Arquivo (.json)" acima.'
+        ? 'O backup completo é grande para copiar pelo campo de texto. Recomendamos usar o botão "Salvar arquivo (.json)" acima.'
         : 'O texto do backup em JSON foi exibido abaixo. Você pode selecionar e copiar ou salvar o arquivo .json.'
     );
   };
@@ -185,7 +188,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         !Array.isArray(parsed.transactions)
       ) {
         Alert.alert(
-          'Arquivo Inválido',
+          'Arquivo inválido',
           'O arquivo selecionado não está no formato JSON de backup do Pão Duro (categories e transactions obrigatórios).'
         );
         return;
@@ -326,7 +329,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   const previewJson =
     exportedJson.length > MAX_PREVIEW_CHARS
-      ? `${exportedJson.slice(0, 4000)}\n\n... [prévia reduzida — use "Salvar / Compartilhar Arquivo (.json)" para exportar todas as linhas sem truncamento]`
+      ? `${exportedJson.slice(0, 4000)}\n\n... [prévia reduzida — use "Salvar arquivo (.json)" para exportar todas as linhas sem truncamento]`
       : exportedJson;
 
   return (
@@ -342,7 +345,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={styles.title}>Backup & Restauração</Text>
+              <Text style={styles.title}>Backup e restauração</Text>
               <Text style={styles.subtitle}>
                 Nuvem (Google Drive) e Arquivo Local (.json)
               </Text>
@@ -354,7 +357,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 subtitle="Segurança, pasta visível e proteção de privacidade"
                 steps={[
                   {
-                    title: 'Pasta Visível no Drive',
+                    title: 'Pasta visível no Drive',
                     description: `Os backups são salvos na pasta "${GDRIVE_CONFIG.FOLDER_NAME}" na raiz do seu Google Drive para fácil acesso.`,
                   },
                   {
@@ -368,7 +371,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                       'Fotos e comprovantes locais não trafegam na nuvem. Apenas os dados estruturados de contas, lançamentos e metas são exportados.',
                   },
                   {
-                    title: 'Restauração Instantânea',
+                    title: 'Restaurar',
                     description:
                       'Baixe e restaure o backup mais recente em qualquer outro aparelho conectado à mesma conta Google.',
                   },
@@ -600,7 +603,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <Text style={styles.actionButtonText}>
                     {isExporting
                       ? 'Gerando Arquivo...'
-                      : 'Salvar / Compartilhar Arquivo (.json)'}
+                      : 'Salvar arquivo (.json)'}
                   </Text>
                 </TouchableOpacity>
 

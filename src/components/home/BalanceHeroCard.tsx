@@ -7,6 +7,7 @@ import { typography } from '../../theme/typography';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCurrency, maskValue } from '../../utils/formatters';
 import { Card, CardDivider, MoneyText, SegmentedControl } from '../ui';
+import { HomeHelpButton } from './HomeToolbar';
 
 type CostMode = 'cash' | 'real_cost';
 
@@ -54,7 +55,10 @@ export const BalanceHeroCard: React.FC<BalanceHeroCardProps> = ({
 
   return (
     <Card variant="highlight" accent={colors.primary}>
-      <Text style={styles.label}>{discounted ? 'Saldo livre (já sem as faturas)' : 'Saldo total em contas'}</Text>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>{discounted ? 'Saldo livre (já sem as faturas)' : 'Saldo total em contas'}</Text>
+        <HomeHelpButton />
+      </View>
       <MoneyText
         value={shownBalance}
         privacy={isPrivacyMode}
@@ -129,6 +133,11 @@ export const BalanceHeroCard: React.FC<BalanceHeroCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: {
     ...typography.text.caption,
     color: colors.textSecondary,

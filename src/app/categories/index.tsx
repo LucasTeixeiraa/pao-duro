@@ -59,8 +59,8 @@ export default function CategoriesScreen() {
         {(
           [
             { key: 'todas', label: 'Todas', count: counts.todas },
-            { key: 'despesa_fixa', label: 'Desp. Fixas', count: counts.despesa_fixa },
-            { key: 'despesa_variavel', label: 'Desp. Variáveis', count: counts.despesa_variavel },
+            { key: 'despesa_fixa', label: 'Fixas', count: counts.despesa_fixa },
+            { key: 'despesa_variavel', label: 'Variáveis', count: counts.despesa_variavel },
             { key: 'receita', label: 'Receitas', count: counts.receita },
           ] as const
         ).map((tab) => {
@@ -133,7 +133,7 @@ export default function CategoriesScreen() {
               style={styles.emptyButton}
               onPress={() => router.push('/categories/new')}
             >
-              <Text style={styles.emptyButtonText}>Cadastrar Categoria</Text>
+              <Text style={styles.emptyButtonText}>Nova categoria</Text>
             </TouchableOpacity>
           </View>
         )}

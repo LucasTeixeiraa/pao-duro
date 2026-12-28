@@ -204,7 +204,7 @@ export function useStatementImport() {
       });
 
       Alert.alert(
-        'Importação Concluída! 🎉',
+        'Extrato importado',
         `${result.importedCount} novas transações importadas com sucesso.${
           result.duplicateCount > 0
             ? `\n${result.duplicateCount} transações duplicadas foram ignoradas automaticamente.`

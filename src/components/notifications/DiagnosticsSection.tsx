@@ -22,7 +22,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 };
 
 /**
- * Gravador de Diagnóstico: desligado por padrão. Guarda neste aparelho as
+ * Gravador de diagnóstico: desligado por padrão. Guarda neste aparelho as
  * notificações lidas (com dígitos e nomes mascarados) e o que o parser fez, para
  * virar caso de teste de um banco novo.
  */
@@ -65,7 +65,7 @@ export const DiagnosticsSection: React.FC = () => {
   };
 
   return (
-    <SettingsGroup title="Gravador de Diagnóstico">
+    <SettingsGroup title="Gravador de diagnóstico">
       <SettingsRow
         icon="bug-outline"
         color={colors.textSecondary}
@@ -93,7 +93,7 @@ export const DiagnosticsSection: React.FC = () => {
         onClose={() => setConfirmClear(false)}
         onConfirm={clear}
         title="Apagar os registros?"
-        description="Os registros do Gravador de Diagnóstico saem deste aparelho. A fila e os lançamentos não mudam."
+        description="Os registros do Gravador de diagnóstico saem deste aparelho. A fila e os lançamentos não mudam."
         confirmLabel="Apagar"
       />
     </SettingsGroup>

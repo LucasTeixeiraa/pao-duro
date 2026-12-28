@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
-import { HomeQuickActions, HomeToolbar } from '../../components/home/HomeToolbar';
+import { HomeToolbar } from '../../components/home/HomeToolbar';
 import { ForecastCard } from '../../components/home/ForecastCard';
 import { HomeTasksCard } from '../../components/home/HomeTasksCard';
 import { SavingHighlightCard } from '../../components/home/SavingHighlightCard';
@@ -124,7 +124,7 @@ export default function HomeScreen() {
         />
       }
     >
-      <TopHudHeader title="Início" actions={<HomeQuickActions />} />
+      <TopHudHeader title="Início" />
       <HomeToolbar />
 
       {isLoading ? (

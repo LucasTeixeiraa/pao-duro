@@ -137,7 +137,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Despesas Fixas & Assinaturas</Text>
+              <Text style={styles.title}>Despesas fixas</Text>
               <Text style={styles.subtitle}>
                 Controle recorrência, vencimento e duração
               </Text>
@@ -160,10 +160,10 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                 </Text>
 
                 {/* Valor */}
-                <Text style={styles.fieldLabel}>Valor da Despesa</Text>
+                <Text style={styles.fieldLabel}>Valor</Text>
                 {isPrivacyMode && !amountRevealed ? (
                   <ConcealedMoneyButton
-                    label="Valor da Despesa"
+                    label="Valor"
                     onReveal={() => setAmountRevealed(true)}
                   />
                 ) : (
@@ -172,7 +172,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                     value={formatCentsToBRL(editAmountCents)}
                     keyboardType="number-pad"
                     autoFocus={amountRevealed}
-                    accessibilityLabel="Valor da Despesa"
+                    accessibilityLabel="Valor"
                     onChangeText={(text) => {
                       const clean = text.replace(/\D/g, '');
                       setEditAmountCents(clean ? parseInt(clean, 10) : 0);
@@ -227,7 +227,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                 />
 
                 {/* Duração */}
-                <Text style={styles.fieldLabel}>Duração da Cobrança</Text>
+                <Text style={styles.fieldLabel}>Duração</Text>
                 <View style={styles.chipsRow}>
                   {(
                     [
@@ -235,7 +235,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
                         key: 'indeterminada',
                         label: 'Até que eu encerre',
                       },
-                      { key: 'meses', label: 'Prazo Definido (Meses)' },
+                      { key: 'meses', label: 'Prazo definido (meses)' },
                     ] as const
                   ).map((dur) => {
                     const isSel = editDurationMode === dur.key;
@@ -263,7 +263,7 @@ export const FixedExpensesModal: React.FC<FixedExpensesModalProps> = ({
 
                 {editDurationMode === 'meses' && (
                   <View style={styles.monthsPickerRow}>
-                    <Text style={styles.subLabel}>Número de Meses:</Text>
+                    <Text style={styles.subLabel}>Número de meses</Text>
                     {[3, 6, 12, 24, 36].map((m) => {
                       const isSel = editDurationMonths === m;
                       return (

@@ -76,7 +76,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
       statusBarTranslucent
     >
       {/* Dentro do Modal o Android não redimensiona a janela (edge-to-edge): a folha
-          sobe com padding, deixando "Excluir / Salvar Alterações" e os seletores à vista */}
+          sobe com padding, deixando "Excluir / Salvar alterações" e os seletores à vista */}
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardContainer}>
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -337,17 +337,17 @@ const EditTransactionForm: React.FC<{
   const saveChanges = async () => {
     const numericAmount = fromCents(cents);
     if (numericAmount <= 0) {
-      Alert.alert('Valor Obrigatório', 'Informe um valor válido maior que zero.');
+      Alert.alert('Falta o valor', 'Informe um valor válido maior que zero.');
       hiddenInputRef.current?.focus();
       return;
     }
 
     if (!isMovement && !selectedCategory) {
-      Alert.alert('Categoria Obrigatória', 'Selecione uma categoria.');
+      Alert.alert('Falta a categoria', 'Selecione uma categoria.');
       return;
     }
     if (isCredit && !selectedCard) {
-      Alert.alert('Cartão Obrigatório', 'Selecione o cartão da compra.');
+      Alert.alert('Falta o cartão', 'Selecione o cartão da compra.');
       return;
     }
 
@@ -438,7 +438,7 @@ const EditTransactionForm: React.FC<{
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.titleText}>Editar Lançamento</Text>
+          <Text style={styles.titleText}>Editar lançamento</Text>
           <Text style={styles.subtitleText}>Altere os detalhes do registro</Text>
         </View>
         <TouchableOpacity
@@ -663,9 +663,9 @@ const EditTransactionForm: React.FC<{
         )}
 
         <LockedFields locked={isLocked}>
-        {/* Forma de Pagamento (Modal Vertical) */}
+        {/* Forma de pagamento (Modal Vertical) */}
         <View style={styles.fieldBlock}>
-          <Text style={styles.inputLabel}>Forma de Pagamento</Text>
+          <Text style={styles.inputLabel}>Forma de pagamento</Text>
           <TouchableOpacity
             style={styles.pickerTrigger}
             onPress={() => setActivePicker('payment')}
@@ -765,9 +765,9 @@ const EditTransactionForm: React.FC<{
             )
           : null}
 
-        {/* Data & Horário */}
+        {/* Data e hora */}
         <View style={styles.fieldBlock}>
-          <Text style={styles.inputLabel}>Data & Horário</Text>
+          <Text style={styles.inputLabel}>Data e hora</Text>
           <TouchableOpacity
             style={styles.dateTimeSelector}
             onPress={() => setIsDatePickerVisible(true)}
@@ -841,7 +841,7 @@ const EditTransactionForm: React.FC<{
             accessibilityLabel={saving ? 'Salvando' : 'Salvar alterações'}
           >
             <Ionicons name="checkmark" size={18} color={colors.onAccent} />
-            <Text style={styles.saveBtnText}>{saving ? 'Salvando…' : 'Salvar Alterações'}</Text>
+            <Text style={styles.saveBtnText}>{saving ? 'Salvando…' : 'Salvar alterações'}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -859,7 +859,7 @@ const EditTransactionForm: React.FC<{
         inlineOverlay
         visible={activePicker === 'category'}
         onClose={() => setActivePicker(null)}
-        title="Selecionar Categoria"
+        title="Categoria"
         options={categoryOptions}
         selectedValue={selectedCategory?.id}
         searchable={categoryOptions.length > 6}
@@ -874,7 +874,7 @@ const EditTransactionForm: React.FC<{
         inlineOverlay
         visible={activePicker === 'subcategory'}
         onClose={() => setActivePicker(null)}
-        title="Selecionar Subcategoria"
+        title="Subcategoria"
         subtitle={selectedCategory?.name}
         options={subcategoryOptions}
         selectedValue={selectedSubcategory}
@@ -887,7 +887,7 @@ const EditTransactionForm: React.FC<{
         inlineOverlay
         visible={activePicker === 'payment'}
         onClose={() => setActivePicker(null)}
-        title="Forma de Pagamento"
+        title="Forma de pagamento"
         options={paymentOptions}
         selectedValue={activePaymentMethod?.id}
         searchable={paymentOptions.length > 6}

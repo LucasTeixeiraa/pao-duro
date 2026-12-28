@@ -53,7 +53,7 @@ export default function FinancialCalendarScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader title="Calendário" subtitle="Contas e faturas do mês" onBack={() => router.back()} style={styles.header} />
+      <ScreenHeader title="Calendário" subtitle="Contas e faturas do mês" onBack={() => router.back()} />
 
       <MonthSelector currentMonthKey={selectedMonth} onMonthChange={setSelectedMonth} style={styles.monthSelector} />
 
@@ -96,8 +96,9 @@ export default function FinancialCalendarScreen() {
                 <Text
                   style={[
                     styles.dayText,
-                    isSelected && styles.dayTextSelected,
                     day.isToday && styles.dayTextToday,
+                    // Por último: no dia de hoje escolhido, o texto precisa ler sobre o fundo verde
+                    isSelected && styles.dayTextSelected,
                   ]}
                 >
                   {day.dayNumber}
@@ -109,7 +110,7 @@ export default function FinancialCalendarScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: colors.income },
+                        { backgroundColor: isSelected ? colors.onPrimary : colors.income },
                       ]}
                     />
                   )}
@@ -117,7 +118,7 @@ export default function FinancialCalendarScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: colors.expense },
+                        { backgroundColor: isSelected ? colors.onPrimary : colors.expense },
                       ]}
                     />
                   )}
@@ -143,9 +144,6 @@ export default function FinancialCalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 0,
-  },
   monthSelector: {
     marginBottom: spacing[8],
   },
@@ -204,7 +202,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   dayTextSelected: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
   dotsRow: {

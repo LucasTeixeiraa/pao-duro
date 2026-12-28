@@ -1,3 +1,4 @@
+import { backupState } from '../backupState';
 import { forecastHeadline } from '../forecastHeadline';
 import { daysWithoutLaunch } from '../staleData';
 
@@ -23,5 +24,15 @@ describe('forecastHeadline', () => {
     expect(forecastHeadline(['budget_overrun', 'negative_result'], null).text).toBe('O mês deve fechar no negativo');
     expect(forecastHeadline(['budget_overrun'], null)).toEqual({ text: 'Os gastos devem passar dos tetos', tone: 'warn' });
     expect(forecastHeadline([], null)).toEqual({ text: 'O mês deve fechar no azul', tone: 'ok' });
+  });
+});
+
+describe('backupState', () => {
+  const now = new Date(2026, 11, 28, 12).getTime();
+  it('vale o backup mais recente, da nuvem ou de arquivo', () => {
+    expect(backupState([null, null], now)).toEqual({ kind: 'none', days: null });
+    expect(backupState(['2026-12-01T10:00:00.000Z', '2026-12-26T15:00:00.000Z'], now)).toEqual({ kind: 'ok', days: 1 });
+    expect(backupState(['2026-12-10T15:00:00.000Z', null], now)).toEqual({ kind: 'old', days: 17 });
+    expect(backupState(['lixo', null], now).kind).toBe('none');
   });
 });
