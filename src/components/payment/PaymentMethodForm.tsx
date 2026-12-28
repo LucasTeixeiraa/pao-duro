@@ -133,7 +133,7 @@ export const PaymentMethodForm: React.FC<PaymentMethodFormProps> = ({ method, on
         <Button
           label="Excluir forma de pagamento"
           icon="trash-outline"
-          variant="ghost"
+          variant="ghostDanger"
           fullWidth
           disabled={saving}
           onPress={() => onRequestDelete(method)}

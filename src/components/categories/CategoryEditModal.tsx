@@ -256,6 +256,41 @@ const CategoryEditForm: React.FC<{
       </View>
 
       <View style={styles.fieldBlock}>
+        <Text style={styles.fieldLabel}>
+          Subcategorias ({subcategories.length})
+        </Text>
+        <Text style={styles.fieldHint}>
+          Toque no nome para renomear (os lançamentos antigos acompanham).
+        </Text>
+        <SubcategoryEditor
+          items={subItems.map((item) => ({
+            key: item.original ?? `nova-${item.name}`,
+            label: item.name,
+          }))}
+          accentColor={color}
+          onAdd={handleAddSubcategory}
+          onMove={handleMoveSubcategory}
+          onRemove={handleRemoveSubcategory}
+          onPressItem={startRename}
+          onDragActiveChange={setDragging}
+          onInputFocus={scrollToFocused}
+          renderEditor={(idx) =>
+            editingIndex === idx ? (
+              <TextInput
+                style={styles.renameInput}
+                value={editingText}
+                onChangeText={setEditingText}
+                onSubmitEditing={commitRename}
+                onBlur={commitRename}
+                onFocus={scrollToFocused}
+                autoFocus
+                returnKeyType="done"
+              />
+            ) : null
+          }
+        />
+      </View>
+      <View style={styles.fieldBlock}>
         <Text style={styles.fieldLabel}>Ícone</Text>
         <CategoryIconPicker
           classification={category.classification}
@@ -297,41 +332,6 @@ const CategoryEditForm: React.FC<{
         </ScrollView>
       </View>
 
-      <View style={styles.fieldBlock}>
-        <Text style={styles.fieldLabel}>
-          Subcategorias ({subcategories.length})
-        </Text>
-        <Text style={styles.fieldHint}>
-          Toque no nome para renomear (os lançamentos antigos acompanham).
-        </Text>
-        <SubcategoryEditor
-          items={subItems.map((item) => ({
-            key: item.original ?? `nova-${item.name}`,
-            label: item.name,
-          }))}
-          accentColor={color}
-          onAdd={handleAddSubcategory}
-          onMove={handleMoveSubcategory}
-          onRemove={handleRemoveSubcategory}
-          onPressItem={startRename}
-          onDragActiveChange={setDragging}
-          onInputFocus={scrollToFocused}
-          renderEditor={(idx) =>
-            editingIndex === idx ? (
-              <TextInput
-                style={styles.renameInput}
-                value={editingText}
-                onChangeText={setEditingText}
-                onSubmitEditing={commitRename}
-                onBlur={commitRename}
-                onFocus={scrollToFocused}
-                autoFocus
-                returnKeyType="done"
-              />
-            ) : null
-          }
-        />
-      </View>
       <Button
         label={isInactive ? 'Reativar categoria' : 'Inativar categoria'}
         icon={isInactive ? 'eye-outline' : 'eye-off-outline'}

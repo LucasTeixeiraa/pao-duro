@@ -139,7 +139,7 @@ export const FixedExpenseForm: React.FC<FixedExpenseFormProps> = ({
       <Button
         label="Remover das fixas"
         icon="trash-outline"
-        variant="ghost"
+        variant="ghostDanger"
         fullWidth
         onPress={() => onRequestDelete(expense)}
       />

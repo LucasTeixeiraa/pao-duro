@@ -20,6 +20,8 @@ export interface SettingsRowProps {
   /** Linha com interruptor */
   switchValue?: boolean;
   onSwitchChange?: (value: boolean) => void;
+  /** Conteúdo próprio à direita, no lugar da seta */
+  trailing?: React.ReactNode;
   /** Ação destrutiva: rótulo em vermelho */
   danger?: boolean;
   /** Desenha a divisória inferior (todas menos a última do grupo) */
@@ -37,6 +39,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
   onPress,
   switchValue,
   onSwitchChange,
+  trailing,
   danger = false,
   divider = false,
 }) => {
@@ -61,6 +64,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
           <Text style={[styles.badgeText, { color: badgeColor }]}>{badge}</Text>
         </View>
       ) : null}
+      {trailing}
       {onSwitchChange ? (
         <Switch
           value={Boolean(switchValue)}
@@ -69,7 +73,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
           thumbColor={switchValue ? colors.primaryLight : colors.textMuted}
           accessibilityLabel={label}
         />
-      ) : onPress ? (
+      ) : onPress && !trailing ? (
         <Ionicons name="chevron-forward" size={layout.iconSm} color={colors.textMuted} />
       ) : null}
     </>

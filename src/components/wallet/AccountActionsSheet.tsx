@@ -6,7 +6,7 @@ import { typography } from '../../theme/typography';
 import { Account } from '../../types';
 import { SettingsRow } from '../settings/SettingsRow';
 import { Card, ModalSheet, MoneyText } from '../ui';
-import { ACCOUNT_TYPE_LABELS } from './AccountFormSheet';
+import { accountTypeCaption } from './AccountFormSheet';
 
 interface AccountActionsSheetProps {
   visible: boolean;
@@ -40,7 +40,7 @@ export const AccountActionsSheet: React.FC<AccountActionsSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={account.name}
-      subtitle={ACCOUNT_TYPE_LABELS[account.type]}
+      subtitle={accountTypeCaption(account)}
     >
       <View style={styles.content}>
         <MoneyText

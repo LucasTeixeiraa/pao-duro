@@ -66,6 +66,12 @@ export default function SettingsScreen() {
 
   const { open } = useLocalSearchParams<{ open?: string }>();
   const [modal, setModal] = useState<OpenModal>(modalFromParam(open));
+  // Com os Ajustes já abertos, um novo link troca a folha
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    setModal(modalFromParam(open));
+  }
   const profileSheet = useSheet();
   const [cloudMeta, setCloudMeta] = useState<CloudBackupMetadata | null>(null);
   const [syncMeta, setSyncMeta] = useState<CoupleSyncMetadata | null>(null);

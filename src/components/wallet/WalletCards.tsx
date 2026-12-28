@@ -10,7 +10,7 @@ import { Account, SavingsGoal } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatDateOnlyBR, formatMonthLongBR, formatPercentage } from '../../utils/formatters';
 import { Button, Card, CardDivider, IconButton, MoneyText, ProgressBar } from '../ui';
-import { ACCOUNT_TYPE_LABELS, accountTypeIcon } from './AccountFormSheet';
+import { accountTypeCaption, accountTypeIcon } from './AccountFormSheet';
 import { WalletHelpButton } from './WalletHelpButton';
 
 // ─── Resumo ──────────────────────────────────────────────────────────────────
@@ -101,9 +101,7 @@ interface AccountRowProps {
 /** Uma linha por conta; o que dá para fazer com ela aparece ao tocar. */
 export const AccountRow: React.FC<AccountRowProps> = ({ account, vaults, isPrivacyMode, onPress, divider }) => {
   const vaultTotal = fromCents(vaults.reduce((sum, v) => sum + toCents(v.currentAmount), 0));
-  const typeLabel = ACCOUNT_TYPE_LABELS[account.type];
-  // "Dinheiro / Dinheiro" não acrescenta nada
-  const showType = typeLabel.toLowerCase() !== account.name.toLowerCase();
+  const typeLabel = accountTypeCaption(account);
   return (
     <TouchableOpacity
       style={[styles.accountRow, divider && styles.rowDivider]}
@@ -119,12 +117,12 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account, vaults, isPriva
         <Text style={styles.title} numberOfLines={1}>
           {account.name}
         </Text>
-        {showType || vaults.length > 0 ? (
+        {typeLabel || vaults.length > 0 ? (
           <Text style={styles.caption} numberOfLines={1}>
-            {showType ? typeLabel : null}
+            {typeLabel}
             {vaults.length > 0 ? (
               <>
-                {`${showType ? ' · ' : ''}${vaults.length} ${vaults.length === 1 ? 'caixinha' : 'caixinhas'} (`}
+                {`${typeLabel ? ' · ' : ''}${vaults.length} ${vaults.length === 1 ? 'caixinha' : 'caixinhas'} (`}
                 <MoneyText value={vaultTotal} privacy={isPrivacyMode} />)
               </>
             ) : null}

@@ -117,7 +117,7 @@ const EditTransactionSheet: React.FC<{
       footer={
         <>
           {onRequestDelete ? (
-            <Button label="Excluir" icon="trash-outline" variant="ghost" onPress={() => onRequestDelete(transaction)} />
+            <Button label="Excluir" icon="trash-outline" variant="ghostDanger" onPress={() => onRequestDelete(transaction)} />
           ) : null}
           <View style={styles.flex}>
             <Button
