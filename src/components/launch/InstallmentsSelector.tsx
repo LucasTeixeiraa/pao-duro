@@ -1,10 +1,11 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { fromCents, splitInstallmentCents } from '../../utils/currencyMath';
-import { Chip, MoneyText } from '../ui';
+import { Button, Chip, MoneyText } from '../ui';
 
 const OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
@@ -53,6 +54,17 @@ export const InstallmentsSelector: React.FC<InstallmentsSelectorProps> = ({
         />
       ))}
     </ScrollView>
+    {value > 1 && cents > 0 ? (
+      <Button
+        label="Cabe no meu mês?"
+        icon="help-circle-outline"
+        variant="ghost"
+        size="sm"
+        onPress={() =>
+          router.push({ pathname: '/installment-simulator', params: { cents: String(cents), count: String(value) } })
+        }
+      />
+    ) : null}
   </View>
 );
 

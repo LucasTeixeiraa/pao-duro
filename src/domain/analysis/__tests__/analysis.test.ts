@@ -78,6 +78,13 @@ describe('onde economizar', () => {
     expect(findSavingOpportunities(income, '2026-11').items).toEqual([]);
   });
 
+  it('gasto de viagem ou evento não é hábito: fica fora das sugestões, das médias e do dia da semana', () => {
+    const trip = history.map((t) => ({ ...t, isEvent: true }));
+    expect(findSavingOpportunities(trip, '2026-11').items).toEqual([]);
+    expect(monthlyAverages(trip, '2026-11')).toEqual([]);
+    expect(getHabits([{ ...tx('2026-12-10', 1000), isEvent: true }], '2026-12-10', 7).small.count).toBe(0);
+  });
+
   it('gasto novo e repetido aparece, com o típico em zero', () => {
     const base = monthly('2026-11', Array(9).fill(10000));
     const recent = monthly('2026-11', [5000, 5000, 5000], { subcategory: 'Lanches' });

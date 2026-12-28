@@ -188,6 +188,7 @@ export const VaultFormSheet: React.FC<VaultFormSheetProps> = ({ visible, vault, 
         </View>
       </ModalSheet>
       <DateTimePickerModal
+        dateOnly
         visible={datePickerVisible}
         initialDateTime={targetDate ? `${targetDate}T12:00` : undefined}
         onClose={() => setDatePickerVisible(false)}

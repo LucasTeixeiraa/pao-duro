@@ -113,7 +113,7 @@ export function buildWeeklyReview(transactions: Transaction[], today: string): W
     }
     if (firstExpense === null || date < firstExpense) firstExpense = date;
     if (date >= averageFrom) previousCents += cents;
-    if (date >= typicalFrom && tx.classification === 'despesa_variavel') {
+    if (date >= typicalFrom && tx.classification === 'despesa_variavel' && !tx.eventId) {
       const list = history.get(groupKey(tx));
       if (list) list.push(cents);
       else history.set(groupKey(tx), [cents]);
@@ -134,6 +134,8 @@ export function buildWeeklyReview(transactions: Transaction[], today: string): W
       unusual.push({ transaction: tx, reason: 'repeated', typicalCents: null });
       return;
     }
+    // Em viagem ou evento, gastar mais que o normal é o esperado
+    if (tx.eventId) return;
     const samples = history.get(groupKey(tx)) ?? [];
     if (cents < UNUSUAL_MIN_CENTS || samples.length < MIN_SAMPLES) return;
     const typicalCents = median(samples);

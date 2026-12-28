@@ -1,4 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
+import { eventForDate } from '../../domain/events/events';
+import { EventRepository } from './EventRepository';
 import { CategoryRule, TransactionClassification } from '../../types';
 import { isCreditMethodName } from '../../utils/billing';
 import { isExpenseClassification } from '../../utils/classification';
@@ -633,6 +635,7 @@ export const NotificationInboxRepository = {
     await db.withTransactionAsync(async () => {
       const items = await getByIds(db, unique);
       if (items.length !== unique.length) throw new Error('Algum item não está mais na fila.');
+      const events = await EventRepository.getAll(db);
       // Revisão primeiro: é o motivo que o usuário precisa ver antes da categoria
       const reasons = items
         .map((item) => notReadyReason(item, options.reviewed === true))
@@ -681,6 +684,11 @@ export const NotificationInboxRepository = {
             paymentMethodId: method?.id,
             paymentMethodName: method?.name,
             isShared: item.is_shared === 1,
+            // Compra feita durante uma viagem já entra nela
+            eventId:
+              classification === 'despesa_variavel'
+                ? eventForDate(events, localDateTime(item.occurred_at).slice(0, 10))?.id
+                : undefined,
           },
           { resolveAccount: false }
         );

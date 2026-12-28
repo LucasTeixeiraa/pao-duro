@@ -4,6 +4,7 @@
  */
 import { CoupleSyncPayload, CoupleSyncService } from '../../services/coupleSyncService';
 import { exportDatabaseToBackupJSON, replaceDatabaseDataFromBackup } from '../backupRestore';
+import { AppSettingsRepository, SETTING_KEYS } from '../repositories/AppSettingsRepository';
 import { HouseBudgetRepository } from '../repositories/HouseBudgetRepository';
 import { HouseholdRepository } from '../repositories/HouseholdRepository';
 import { SharedExpenseRepository } from '../repositories/SharedExpenseRepository';
@@ -406,6 +407,26 @@ describe('conectar os aparelhos', () => {
       await expect(CoupleSyncService.acceptInvite(B, text)).rejects.toThrow('não é um convite');
     }
     expect((await CoupleSyncService.getSyncMetadata(B)).isPaired).toBe(false);
+  });
+
+  it('a chave Pix chega ao outro lado para pagar o acerto; quem não tem não apaga a digitada; desconectar limpa', async () => {
+    const partnerKey = (db: TestDatabase) => AppSettingsRepository.get(db, SETTING_KEYS.partnerPixKey);
+    await CoupleSyncService.acceptInvite(B, await CoupleSyncService.createInvite(A));
+    await AppSettingsRepository.set(A, SETTING_KEYS.pixKey, 'ana@exemplo.com');
+    await AppSettingsRepository.set(A, SETTING_KEYS.partnerPixKey, 'digitada@exemplo.com');
+    await CoupleSyncService.importFromPartner(B, await CoupleSyncService.exportForPartner(A));
+    await CoupleSyncService.importFromPartner(A, await CoupleSyncService.exportForPartner(B));
+    expect(await partnerKey(B)).toBe('ana@exemplo.com');
+    expect(await partnerKey(A)).toBe('digitada@exemplo.com');
+    await CoupleSyncService.unpair(B);
+    expect(await partnerKey(B)).toBeNull();
+  });
+
+  it('perfil sem nome ("Você") não vira o nome da outra pessoa', async () => {
+    await name(A, 'Você');
+    await CoupleSyncService.acceptInvite(B, await CoupleSyncService.createInvite(A));
+    await CoupleSyncService.importFromPartner(B, await CoupleSyncService.exportForPartner(A));
+    expect((await CoupleSyncService.getSyncMetadata(B)).partnerName ?? '').not.toBe('Você');
   });
 
   it('sincroniza por arquivo, sem Drive, e quem convidou descobre o nome da outra pessoa', async () => {

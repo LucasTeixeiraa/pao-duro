@@ -11,6 +11,8 @@ export interface AnalysisTx {
   cents: number;
   kind: 'income' | 'expense';
   isFixed: boolean;
+  /** Gasto de viagem ou evento: conta no total, mas não é hábito */
+  isEvent?: boolean;
   categoryId: string;
   categoryName: string;
   color: string;
@@ -34,6 +36,7 @@ export function toAnalysisTxs(transactions: Transaction[], myWeightPct: number |
       cents: isIncome || myWeightPct === null ? toCents(tx.amount) : myShareCents(tx, myWeightPct),
       kind: isIncome ? 'income' : 'expense',
       isFixed: tx.classification === 'despesa_fixa',
+      isEvent: Boolean(tx.eventId),
       categoryId: tx.categoryId,
       categoryName: tx.categoryName,
       color: tx.categoryColor,

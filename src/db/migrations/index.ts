@@ -14,6 +14,7 @@ import * as v20 from './v20_savings_auto_contribution';
 import * as v21 from './v21_savings_provision_fixed';
 import * as v22 from './v22_inbox_payment_method';
 import * as v23 from './v23_household';
+import * as v24 from './v24_spending_events';
 
 export interface Migration {
   version: number;
@@ -46,6 +47,7 @@ export const migrations: Migration[] = [
   { version: v21.version, up: v21.up },
   { version: v22.version, up: v22.up },
   { version: v23.version, up: v23.up },
+  { version: v24.version, up: v24.up },
 ];
 
 export const getAppliedMigrationVersions = async (

@@ -141,6 +141,7 @@ export const PayInvoiceSheet: React.FC<PayInvoiceSheetProps> = ({ visible, targe
         </View>
       </ModalSheet>
       <DateTimePickerModal
+        dateOnly
         visible={datePickerVisible}
         initialDateTime={`${date}T12:00`}
         onClose={() => setDatePickerVisible(false)}

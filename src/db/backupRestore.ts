@@ -15,6 +15,8 @@ import {
   Transaction,
 } from '../types';
 import { CoupleGoalRepository } from './repositories/CoupleGoalRepository';
+import { SpendingEvent } from '../domain/events/events';
+import { EventRepository } from './repositories/EventRepository';
 import { HouseBudgetRepository, HouseBudgetSyncItem } from './repositories/HouseBudgetRepository';
 import { SplitRuleRepository } from './repositories/SplitRuleRepository';
 import { isHouseFunding } from '../domain/household';
@@ -50,6 +52,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   // Gravador de Diagnóstico da captura: registros e interruptor ficam no aparelho que capturou
   SETTING_KEYS.notificationDiagnosticsEnabled,
   SETTING_KEYS.notificationDiagnosticsLog,
+  // Chave Pix da outra pessoa: vale enquanto este aparelho estiver conectado a ela
+  SETTING_KEYS.partnerPixKey,
   // Alertas de teto já enviados: um backup de outro aparelho não deve repetir nem calar os deste
   SETTING_KEYS.budgetAlertsSent,
   // Bloqueio com digital: restaurar num celular sem digital nem PIN não pode trancar o app
@@ -100,6 +104,8 @@ export interface BackupPayloadData {
   coupleSplitRules?: CoupleSplitRule[];
   /** Orçamento da casa (v23); backups antigos não têm */
   houseBudgets?: HouseBudgetSyncItem[];
+  /** v24: viagens e eventos */
+  spendingEvents?: SpendingEvent[];
   /** Lotes de fechamento (v15); backups antigos não têm — os acertos mensais viram lotes ao restaurar */
   closures?: Closure[];
   appSettings?: AppSettingItem[];
@@ -291,6 +297,7 @@ export async function exportDatabaseToBackupJSON(
       custom_my_weight_pct: number | null;
       custom_partner_weight_pct: number | null;
       house_funding: string | null;
+      event_id: string | null;
       settlement_id: string | null;
       closure_id: string | null;
       created_at: number;
@@ -335,6 +342,7 @@ export async function exportDatabaseToBackupJSON(
   const coupleGoals = await CoupleGoalRepository.getAllIncludingDeleted(db);
   const coupleSplitRules = await SplitRuleRepository.getAll(db);
   const houseBudgets = await HouseBudgetRepository.getAllIncludingDeleted(db);
+  const spendingEvents = await EventRepository.getAll(db);
   const closures = await ClosureRepository.getAll(db);
 
   // Agrupa subcategorias
@@ -384,6 +392,7 @@ export async function exportDatabaseToBackupJSON(
     customMyWeightPct: tx.custom_my_weight_pct ?? undefined,
     customPartnerWeightPct: tx.custom_partner_weight_pct ?? undefined,
     houseFunding: isHouseFunding(tx.house_funding) ? tx.house_funding : undefined,
+    eventId: tx.event_id ?? undefined,
     settlementId: tx.settlement_id ?? undefined,
     closureId: tx.closure_id ?? undefined,
     isFixed: tx.is_fixed === 1,
@@ -534,6 +543,7 @@ export async function exportDatabaseToBackupJSON(
     coupleGoals,
     coupleSplitRules,
     houseBudgets,
+    spendingEvents,
     closures,
     appSettings,
   };
@@ -580,6 +590,7 @@ export async function replaceDatabaseDataFromBackup(
   await db.runAsync('DELETE FROM couple_goals');
   await db.runAsync('DELETE FROM couple_split_rules');
   await db.runAsync('DELETE FROM house_budgets');
+  await db.runAsync('DELETE FROM spending_events');
   await db.runAsync('DELETE FROM accounts');
   await db.runAsync('DELETE FROM category_subcategories');
   await db.runAsync('DELETE FROM categories');
@@ -814,6 +825,9 @@ export async function replaceDatabaseDataFromBackup(
   // 7c. Inserção: Orçamento da casa (v23)
   if (Array.isArray(data.houseBudgets)) await HouseBudgetRepository.restoreWithinTransaction(db, data.houseBudgets);
 
+  // 7d. Inserção: Viagens e eventos (v24)
+  if (Array.isArray(data.spendingEvents)) await EventRepository.restoreWithinTransaction(db, data.spendingEvents);
+
   // 8. Inserção: Tags
   if (Array.isArray(data.tags) && data.tags.length > 0) {
     const tagStmt = await db.prepareAsync(
@@ -962,6 +976,7 @@ export async function replaceDatabaseDataFromBackup(
     const validAccountIds = new Set(accountRows.map((a) => a.id));
     const goalRows = await db.getAllAsync<{ id: string }>('SELECT id FROM savings_goals');
     const validGoalIds = new Set(goalRows.map((g) => g.id));
+    const validEventIds = new Set((await EventRepository.getAll(db)).map((e) => e.id));
 
     const txStmt = await db.prepareAsync(
       `INSERT INTO transactions (
@@ -970,8 +985,8 @@ export async function replaceDatabaseDataFromBackup(
         payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
-        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, closure_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, event_id, settlement_id, closure_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     try {
       for (const tx of data.transactions) {
@@ -1031,6 +1046,7 @@ export async function replaceDatabaseDataFromBackup(
           tx.customMyWeightPct ?? null,
           tx.customPartnerWeightPct ?? null,
           isHouseFunding(tx.houseFunding) ? tx.houseFunding : null,
+          tx.eventId && validEventIds.has(tx.eventId) ? tx.eventId : null,
           tx.settlementId ?? null,
           tx.closureId ?? null,
           tx.createdAt || Date.now(),

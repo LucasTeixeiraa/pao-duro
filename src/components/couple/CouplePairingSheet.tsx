@@ -9,9 +9,9 @@ import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatDateBR } from '../../utils/formatters';
+import { QrCode } from '../QrCode';
 import { Button, Card, ConfirmActionModal, FieldRow, ModalSheet, TextField } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
-import { InviteQrCode } from './InviteQrCode';
 
 type Step = 'start' | 'invite' | 'read';
 
@@ -192,7 +192,7 @@ export const CouplePairingSheet: React.FC<CouplePairingSheetProps> = ({ visible,
             </>
           ) : step === 'invite' && invite ? (
             <>
-              <InviteQrCode value={invite} />
+              <QrCode value={invite} label="QR Code do convite" />
               <Text style={styles.text}>
                 No outro celular: Ajustes › Celular da outra pessoa › Ler convite. Aponte a câmera para esta tela.
               </Text>

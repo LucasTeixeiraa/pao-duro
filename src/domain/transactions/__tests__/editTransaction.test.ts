@@ -79,4 +79,14 @@ describe('buildEditedTransaction', () => {
     expect(updated).toMatchObject({ isShared: true, paidBy: 'partner', customMyWeightPct: 40 });
     expect(updated.houseFunding).toBeUndefined();
   });
+
+  it('viagem ou evento: entra, sai e some se o lançamento virar receita', () => {
+    const tx = { ...base, eventId: 'e1' };
+    expect(buildEditedTransaction(tx, draftOf(tx, { eventId: 'e1' })).eventId).toBe('e1');
+    expect(buildEditedTransaction(base, draftOf(base, { eventId: 'e2' })).eventId).toBe('e2');
+    expect(buildEditedTransaction(tx, draftOf(tx, { eventId: undefined })).eventId).toBeUndefined();
+    expect(
+      buildEditedTransaction(tx, draftOf(tx, { eventId: 'e1', classification: 'receita', category: salary })).eventId
+    ).toBeUndefined();
+  });
 });

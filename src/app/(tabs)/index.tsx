@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { HouseExpenseToggle } from '../../components/couple/HouseExpenseToggle';
 import { DateTimePickerModal } from '../../components/DateTimePickerModal';
+import { EventToggle } from '../../components/events/EventToggle';
 import { FixedExpensesModal } from '../../components/FixedExpensesModal';
 import { AmountInput, AmountInputHandle } from '../../components/launch/AmountInput';
 import { DescriptionField } from '../../components/launch/DescriptionField';
@@ -207,6 +208,9 @@ export default function LaunchScreen() {
             ) : (
               <SplitSection form={form} />
             )}
+            {form.activeEvent ? (
+              <EventToggle event={form.activeEvent} value={form.inEvent} onChange={form.setInEvent} />
+            ) : null}
 
             <Card variant="default" padding="none">
               <FieldRow

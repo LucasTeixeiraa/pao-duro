@@ -23,3 +23,5 @@ export { NotificationInboxRepository } from './NotificationInboxRepository';
 export { NotificationDiagnosticsRepository } from './NotificationDiagnosticsRepository';
 export { StatementImportRepository } from './StatementImportRepository';
 export type { StatementImportDefaults, StatementImportResult } from './StatementImportRepository';
+export { EventRepository } from './EventRepository';
+export type { EventInput } from './EventRepository';

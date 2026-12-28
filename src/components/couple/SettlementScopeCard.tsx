@@ -82,6 +82,7 @@ export const SettlementScopeCard: React.FC<SettlementScopeCardProps> = ({
       )}
 
       <DateTimePickerModal
+        dateOnly
         visible={editing !== null}
         initialDateTime={`${current}T12:00`}
         onClose={() => setEditing(null)}

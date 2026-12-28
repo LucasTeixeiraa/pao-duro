@@ -67,6 +67,27 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="installment-simulator"
+                options={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
+                name="events/index"
+                options={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
+                name="events/[id]"
+                options={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
                 name="month-close"
                 options={{
                   headerShown: false,

@@ -127,6 +127,8 @@ export interface Transaction {
   customPartnerWeightPct?: number; // Porcentagem do parceiro para esta despesa (ex: 40.00 ou 50.00)
   /** Gasto da casa com uma renda só (v23): de onde saiu o dinheiro. Ausente = dividido (acerto) ou só meu */
   houseFunding?: HouseFunding;
+  /** Viagem ou evento a que o gasto pertence (v24) */
+  eventId?: string;
   settlementId?: string;
   /** Fechamento do mês (v15): editar só mostra aviso */
   closureId?: string;

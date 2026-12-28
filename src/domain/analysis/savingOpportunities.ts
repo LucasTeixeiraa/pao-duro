@@ -36,7 +36,7 @@ function median(values: number[]): number {
  * Onde economizar: subcategorias cujo gasto dos 3 últimos meses completos passou do
  * mês típico. Compara em reais, não em %, para um lanche que dobrou não vir antes do
  * mercado. Precisa ter subido em 2 dos 3 meses: um mês fora da curva não é hábito.
- * Fixas ficam de fora (têm o próprio quadro de compromissos).
+ * Fixas ficam de fora (têm o próprio quadro de compromissos), e viagens e eventos também.
  */
 export function findSavingOpportunities(
   txs: AnalysisTx[],
@@ -51,7 +51,7 @@ export function findSavingOpportunities(
 
   const groups = new Map<string, { sample: AnalysisTx; byMonth: Map<string, number> }>();
   for (const tx of txs) {
-    if (tx.kind !== 'expense' || tx.isFixed) continue;
+    if (tx.kind !== 'expense' || tx.isFixed || tx.isEvent) continue;
     const key = `${tx.categoryId}|${tx.subcategory ?? ''}`;
     let group = groups.get(key);
     if (!group) groups.set(key, (group = { sample: tx, byMonth: new Map() }));
@@ -97,7 +97,7 @@ export function monthlyAverages(txs: AnalysisTx[], lastCompleteMonth: string): C
   const months = new Set(monthsEndingAt(lastCompleteMonth, RECENT_MONTHS));
   const totals = new Map<string, { sample: AnalysisTx; cents: number }>();
   for (const tx of txs) {
-    if (tx.kind !== 'expense' || !months.has(monthOf(tx))) continue;
+    if (tx.kind !== 'expense' || tx.isEvent || !months.has(monthOf(tx))) continue;
     const entry = totals.get(tx.categoryId);
     if (entry) entry.cents += tx.cents;
     else totals.set(tx.categoryId, { sample: tx, cents: tx.cents });

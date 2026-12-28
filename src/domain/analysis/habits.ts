@@ -24,7 +24,7 @@ export function getHabits(txs: AnalysisTx[], today: string, days: number): Habit
 
   const small = { count: 0, totalCents: 0 };
   for (const tx of txs) {
-    if (tx.kind !== 'expense' || tx.isFixed) continue;
+    if (tx.kind !== 'expense' || tx.isFixed || tx.isEvent) continue;
     const weekday = weekdayOf.get(tx.date.slice(0, 10));
     if (weekday === undefined) continue;
     totals[weekday] += tx.cents;

@@ -1,5 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 import { closuresToSyncItems, ClosureSyncItem } from '../domain/closures';
+import { parsePixKey } from '../domain/pix/brCode';
 import { HouseFunding, isHouseFunding, resolveSyncedHouseAccount } from '../domain/household';
 import { DEFAULT_PARTNER_NAME } from '../db/coupleLink';
 import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories/AppSettingsRepository';
@@ -92,6 +93,8 @@ export interface CoupleSyncPayload {
   deletedSharedTransactions?: SharedTransactionTombstone[];
   /** v5: como a casa funciona (última escolha vence) */
   household?: HouseholdSyncItem;
+  /** v5: chave Pix de quem envia, para o acerto. null = não informou */
+  pixKey?: string | null;
   /** v5: orçamento da casa (última edição de cada teto vence) */
   houseBudgets?: HouseBudgetSyncItem[];
 }
@@ -100,6 +103,13 @@ export const COUPLE_SYNC_PAYLOAD_VERSION = 5;
 
 /** Nome enviado por quem não preencheu o perfil: não vale como nome da outra pessoa. */
 const DEFAULT_SENDER_NAME = 'Usuário';
+const PLACEHOLDER_NAMES = [DEFAULT_SENDER_NAME, 'Você'];
+
+/** Nome do perfil, ou vazio se a pessoa nunca preencheu. */
+async function getProfileName(db: SQLiteDatabase): Promise<string> {
+  const name = (await AppSettingsRepository.get(db, 'profile_name'))?.trim() ?? '';
+  return PLACEHOLDER_NAMES.includes(name) ? '' : name;
+}
 
 /** Tombstones mais velhos que isto não viajam mais (o outro lado já teve tempo de receber). */
 const TOMBSTONE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
@@ -228,6 +238,7 @@ export const CoupleSyncService = {
       AppSettingsRepository.delete(db, 'pending_couple_sync'),
       AppSettingsRepository.delete(db, 'last_couple_sync_date'),
       AppSettingsRepository.delete(db, SETTING_KEYS.partnerPayloadVersion),
+      AppSettingsRepository.delete(db, SETTING_KEYS.partnerPixKey),
     ]);
   },
 
@@ -286,7 +297,7 @@ export const CoupleSyncService = {
       is_manual_weight: number;
     }>('SELECT * FROM couple_settlements ORDER BY month_key DESC LIMIT 12');
 
-    const userName = (await AppSettingsRepository.get(db, 'profile_name')) || DEFAULT_SENDER_NAME;
+    const userName = (await getProfileName(db)) || DEFAULT_SENDER_NAME;
     // Metas do casal: só o que é dos dois (nome, alvo, prazo e o MEU aporte)
     const coupleGoals = CoupleGoalRepository.toSyncItems(
       await CoupleGoalRepository.getAllIncludingDeleted(db)
@@ -301,6 +312,7 @@ export const CoupleSyncService = {
       closures,
       household: await HouseholdRepository.toSyncItem(db, role),
       houseBudgets: await HouseBudgetRepository.getAllIncludingDeleted(db),
+      pixKey: await AppSettingsRepository.get(db, SETTING_KEYS.pixKey),
       senderRole: role,
       senderName: userName,
       exportedAt: Date.now(),
@@ -480,7 +492,7 @@ export const CoupleSyncService = {
     const invite: CouplePairingInfo = {
       coupleSecretKey: secretKey,
       folderId: DRIVE_FOLDER_PENDING,
-      partnerName: (await AppSettingsRepository.get(db, 'profile_name'))?.trim() ?? '',
+      partnerName: await getProfileName(db),
       // Papel de quem convida: quem lê assume o outro
       deviceRole: meta.deviceRole ?? 'userA',
     };
@@ -537,9 +549,12 @@ export const CoupleSyncService = {
       const household = await HouseholdRepository.get(db);
       // Quem convidou só descobre o nome da outra pessoa aqui
       const senderName = partnerPayload.senderName?.trim();
-      if (senderName && senderName !== DEFAULT_SENDER_NAME) {
+      if (senderName && !PLACEHOLDER_NAMES.includes(senderName)) {
         await AppSettingsRepository.set(db, 'couple_partner_name', senderName);
       }
+      // Ausente (app antigo) ou não informada: fica a chave que a pessoa digitou aqui, se houver
+      const pix = partnerPayload.pixKey ? parsePixKey(partnerPayload.pixKey) : null;
+      if (pix) await AppSettingsRepository.set(db, SETTING_KEYS.partnerPixKey, pix.key);
 
       // 1. Renda da outra pessoa em todos os meses recebidos. Mês quitado guarda a
       //    renda, mas os pesos e o líquido do acerto confirmado ficam como estão.

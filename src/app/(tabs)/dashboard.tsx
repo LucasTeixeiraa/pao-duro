@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
+import { HomeEventCard } from '../../components/events/EventSections';
 import { HomeHouseCard, HomePocketCard } from '../../components/home/HomeHouseCard';
 import { HomeToolbar } from '../../components/home/HomeToolbar';
 import { ForecastCard } from '../../components/home/ForecastCard';
@@ -168,6 +169,7 @@ export default function HomeScreen() {
             </>
           )}
 
+          <HomeEventCard />
           <SavingHighlightCard />
 
           {isSharedAccountActive && !withoutIncome ? <HomeHouseCard onlyWithBudget={!isSingleIncome} /> : null}

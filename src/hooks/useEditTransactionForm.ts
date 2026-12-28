@@ -26,6 +26,7 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     isSharedAccountActive,
     isSingleIncome,
     household,
+    events,
   } = useFinancial();
 
   // Acerto do casal trava valor, data, conta e divisão; mês fechado só avisa
@@ -55,6 +56,7 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
   const canChooseFunding =
     isHouseItem && household.earner === 'partner' && (transaction.paidBy ?? 'me') === 'me';
   const paidFromHouse = isShared && canChooseFunding && houseFunding === 'house';
+  const [eventId, setEventId] = useState<string | undefined>(transaction.eventId);
   const [receiptUri, setReceiptUri] = useState<string | undefined>(transaction.receiptUri);
   const [tags, setTags] = useState<string[]>(transaction.tags ?? []);
   const [saving, setSaving] = useState(false);
@@ -105,6 +107,7 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     hasActiveCard: creditCards.some((c) => c.isActive),
     isShared,
     houseFunding: isHouseItem ? (canChooseFunding ? houseFunding : 'house') : undefined,
+    eventId,
     tags,
     receiptUri,
   };
@@ -195,6 +198,9 @@ export function useEditTransactionForm(transaction: Transaction, onSaved: () => 
     paidFromHouse,
     // Fora do pareamento a divisão não vale; um lançamento antigo já dividido ainda mostra o controle
     canSplit: !isIncome && !isMovement && (isSharedAccountActive || Boolean(transaction.isShared)),
+    events,
+    event: events.find((e) => e.id === eventId),
+    setEventId,
     receiptUri,
     setReceiptUri,
     tags,

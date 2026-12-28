@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../context/FinancialContext';
+import { eventForDate } from '../domain/events/events';
 import { Transaction } from '../types';
 import { canRepeatToday } from '../utils/classification';
-import { getTodayDateTimeString } from '../utils/formatters';
+import { getTodayDateString, getTodayDateTimeString } from '../utils/formatters';
 import { runWithPressLock } from '../utils/pressLock';
 
 /** Tempo em que o aviso "Repetido hoje · Desfazer" fica na tela. */
@@ -16,7 +17,7 @@ const UNDO_WINDOW_MS = 5000;
  * Renderize <TransactionActionModals actions={...} /> na mesma tela.
  */
 export function useTransactionActions() {
-  const { addTransaction, deleteTransaction, deleteInstallmentGroup, getTransactionTags } =
+  const { addTransaction, deleteTransaction, deleteInstallmentGroup, getTransactionTags, events } =
     useFinancial();
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [toDelete, setToDelete] = useState<Transaction | null>(null);
@@ -92,6 +93,9 @@ export function useTransactionActions() {
           customMyWeightPct: tx.customMyWeightPct,
           customPartnerWeightPct: tx.customPartnerWeightPct,
           houseFunding: tx.houseFunding,
+          // A cópia é de hoje: vale a viagem ou o evento de hoje, não o do original
+          eventId:
+            tx.classification === 'despesa_variavel' ? eventForDate(events, getTodayDateString())?.id : undefined,
           tags: tags.length > 0 ? tags : undefined,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -105,7 +109,7 @@ export function useTransactionActions() {
         );
       }
     },
-    [addTransaction, getTransactionTags]
+    [addTransaction, getTransactionTags, events]
   );
 
   /** Trava síncrona: um deslize que dispara duas vezes não cria duas cópias. */

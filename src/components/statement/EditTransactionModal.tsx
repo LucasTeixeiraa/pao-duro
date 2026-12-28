@@ -9,7 +9,7 @@ import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { Transaction } from '../../types';
-import { formatDateTimeBR } from '../../utils/formatters';
+import { formatDateTimeBR, formatPeriodShortBR } from '../../utils/formatters';
 import { CategoryPickerContent } from '../categories/CategoryPickerContent';
 import { HouseExpenseToggle } from '../couple/HouseExpenseToggle';
 import { DateTimePickerModal } from '../DateTimePickerModal';
@@ -49,7 +49,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
 };
 
 /** A folha troca de conteúdo em vez de abrir outra por cima. */
-type Step = 'form' | 'category' | 'payment' | 'account' | 'destination' | 'card';
+type Step = 'form' | 'category' | 'payment' | 'account' | 'destination' | 'card' | 'event';
 
 const STEP_TITLES: Record<Exclude<Step, 'form'>, string> = {
   category: 'Categoria',
@@ -57,6 +57,7 @@ const STEP_TITLES: Record<Exclude<Step, 'form'>, string> = {
   account: 'Conta',
   destination: 'Conta de destino',
   card: 'Cartão de crédito',
+  event: 'Viagem ou evento',
 };
 
 const TYPES = [
@@ -173,7 +174,18 @@ const EditTransactionSheet: React.FC<{
               iconFamily="material"
               color={form.category?.color}
               onPress={() => setStep('category')}
+              divider={form.events.length > 0 && !form.isIncome}
             />
+            {form.events.length > 0 && !form.isIncome ? (
+              <FieldRow
+                label="Viagem ou evento"
+                value={form.event?.name}
+                placeholder="Nenhum"
+                icon="airplane-outline"
+                color={form.event?.color ?? colors.textMuted}
+                onPress={() => setStep('event')}
+              />
+            ) : null}
           </Card>
         ) : null}
 
@@ -269,6 +281,15 @@ const EditTransactionSheet: React.FC<{
   );
 };
 
+const NO_EVENT: PickerOption = {
+  value: '',
+  label: 'Nenhum',
+  subtitle: 'Conta só no mês',
+  icon: 'remove-circle-outline',
+  iconFamily: 'ionicons',
+  color: colors.textMuted,
+};
+
 /** Dividir com a outra pessoa, com o mesmo texto do Lançar. */
 const SplitRow: React.FC<{ form: EditTransactionForm }> = ({ form }) => {
   const partnerName = usePartnerName();
@@ -302,7 +323,7 @@ const StepContent: React.FC<{ step: Exclude<Step, 'form'>; form: EditTransaction
   form,
   onDone,
 }) => {
-  const { paymentMethods, accounts, activeAccounts, activeCards, isIncome, isMovement } = form;
+  const { paymentMethods, accounts, activeAccounts, activeCards, events, isIncome, isMovement } = form;
   const options = useMemo<PickerOption[]>(() => {
     if (step === 'payment') {
       return paymentMethods.map((pm) => ({
@@ -325,6 +346,19 @@ const StepContent: React.FC<{ step: Exclude<Step, 'form'>; form: EditTransaction
         color: c.color,
       }));
     }
+    if (step === 'event') {
+      return [
+        NO_EVENT,
+        ...events.map((e) => ({
+          value: e.id,
+          label: e.name,
+          subtitle: formatPeriodShortBR(e.startDate, e.endDate),
+          icon: 'airplane-outline',
+          iconFamily: 'ionicons' as const,
+          color: e.color,
+        })),
+      ];
+    }
     const list = activeAccounts.map((a) => ({
       value: a.id,
       label: a.name,
@@ -333,7 +367,7 @@ const StepContent: React.FC<{ step: Exclude<Step, 'form'>; form: EditTransaction
       color: a.color,
     }));
     return step === 'account' && !isMovement ? [NO_ACCOUNT, ...list] : list;
-  }, [step, paymentMethods, accounts, activeAccounts, activeCards, isIncome, isMovement]);
+  }, [step, paymentMethods, accounts, activeAccounts, activeCards, events, isIncome, isMovement]);
 
   if (step === 'category') {
     return (
@@ -352,6 +386,7 @@ const StepContent: React.FC<{ step: Exclude<Step, 'form'>; form: EditTransaction
     account: form.account?.id ?? '',
     destination: form.destination?.id,
     card: form.card?.id,
+    event: form.event?.id ?? '',
   }[step];
   return (
     <OptionPickerContent
@@ -361,6 +396,7 @@ const StepContent: React.FC<{ step: Exclude<Step, 'form'>; form: EditTransaction
         if (step === 'payment') form.selectPaymentMethod(opt.value);
         else if (step === 'account') form.setAccountId(opt.value || undefined);
         else if (step === 'destination') form.setDestinationId(opt.value);
+        else if (step === 'event') form.setEventId(opt.value || undefined);
         else form.setCardId(opt.value);
         onDone();
       }}

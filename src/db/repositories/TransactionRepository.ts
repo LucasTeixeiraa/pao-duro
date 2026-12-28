@@ -56,6 +56,7 @@ interface TransactionRow {
   custom_my_weight_pct?: number | null;
   custom_partner_weight_pct?: number | null;
   house_funding?: string | null;
+  event_id?: string | null;
   settlement_id?: string | null;
   closure_id?: string | null;
   created_at: number;
@@ -125,6 +126,7 @@ const mapRowToTransaction = (r: TransactionRow): Transaction => ({
   customMyWeightPct: r.custom_my_weight_pct ?? undefined,
   customPartnerWeightPct: r.custom_partner_weight_pct ?? undefined,
   houseFunding: isHouseFunding(r.house_funding) ? r.house_funding : undefined,
+  eventId: r.event_id ?? undefined,
   settlementId: r.settlement_id ?? undefined,
   closureId: r.closure_id ?? undefined,
   isFixed: r.is_fixed === 1,
@@ -1400,6 +1402,7 @@ export const TransactionRepository = {
       customMyWeightPct: tx.customMyWeightPct,
       customPartnerWeightPct: tx.customPartnerWeightPct,
       houseFunding: tx.houseFunding,
+      eventId: tx.eventId,
       settlementId: tx.settlementId,
       isFixed: tx.isFixed ?? false,
       fixedExpenseId: tx.fixedExpenseId,
@@ -1420,8 +1423,8 @@ export const TransactionRepository = {
         payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
         receipt_uri, installment_group_id, installment_number, total_installments,
         account_id, destination_account_id, savings_goal_id, transfer_type,
-        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, event_id, settlement_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         newTx.id,
         newTx.title,
@@ -1454,6 +1457,7 @@ export const TransactionRepository = {
         newTx.customMyWeightPct ?? null,
         newTx.customPartnerWeightPct ?? null,
         newTx.houseFunding ?? null,
+        newTx.eventId ?? null,
         newTx.settlementId ?? null,
         newTx.createdAt,
       ]
@@ -1481,8 +1485,8 @@ export const TransactionRepository = {
           payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
-          is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_shared, paid_by, custom_my_weight_pct, custom_partner_weight_pct, house_funding, event_id, settlement_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1521,6 +1525,7 @@ export const TransactionRepository = {
             customMyWeightPct: tx.customMyWeightPct,
             customPartnerWeightPct: tx.customPartnerWeightPct,
             houseFunding: tx.houseFunding,
+            eventId: tx.eventId,
             settlementId: tx.settlementId,
             isFixed: tx.isFixed ?? false,
             fixedExpenseId: tx.fixedExpenseId,
@@ -1566,6 +1571,7 @@ export const TransactionRepository = {
             record.customMyWeightPct ?? null,
             record.customPartnerWeightPct ?? null,
             record.houseFunding ?? null,
+            record.eventId ?? null,
             record.settlementId ?? null,
             record.createdAt,
           ]);
@@ -1660,7 +1666,7 @@ export const TransactionRepository = {
              credit_card_id = ?, is_fixed = ?, fixed_expense_id = ?, import_hash = ?, external_id = ?,
              receipt_uri = ?, installment_group_id = ?, installment_number = ?, total_installments = ?,
              account_id = ?, destination_account_id = ?, savings_goal_id = ?, transfer_type = ?,
-             is_shared = ?, paid_by = ?, custom_my_weight_pct = ?, custom_partner_weight_pct = ?, house_funding = ?, settlement_id = ?
+             is_shared = ?, paid_by = ?, custom_my_weight_pct = ?, custom_partner_weight_pct = ?, house_funding = ?, event_id = ?, settlement_id = ?
          WHERE id = ?`,
         [
           tx.title,
@@ -1693,6 +1699,7 @@ export const TransactionRepository = {
           tx.customMyWeightPct ?? null,
           tx.customPartnerWeightPct ?? null,
           tx.houseFunding ?? null,
+          tx.eventId ?? null,
           tx.settlementId ?? null,
           tx.id,
         ]
@@ -1936,8 +1943,8 @@ export const TransactionRepository = {
           payment_method_name, credit_card_id, is_fixed, fixed_expense_id, import_hash, external_id,
           receipt_uri, installment_group_id, installment_number, total_installments,
           account_id, destination_account_id, savings_goal_id, transfer_type,
-          is_shared, paid_by, house_funding, settlement_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          is_shared, paid_by, house_funding, event_id, settlement_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1973,6 +1980,7 @@ export const TransactionRepository = {
             tx.isShared ? 1 : 0,
             tx.paidBy ?? 'me',
             tx.houseFunding ?? null,
+            tx.eventId ?? null,
             tx.settlementId ?? null,
             tx.createdAt,
           ]);
