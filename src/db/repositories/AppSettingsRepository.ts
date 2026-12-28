@@ -40,6 +40,10 @@ export const SETTING_KEYS = {
   householdUpdatedAt: 'household_updated_at',
   /** Conta que paga os gastos da casa lançados pela outra pessoa (não vai para o outro aparelho) */
   householdAccountId: 'household_account_id',
+  /** Minha chave Pix, para receber o acerto do casal */
+  pixKey: 'pix_key',
+  /** Chave Pix da outra pessoa, recebida na sincronização ou digitada (só do aparelho) */
+  partnerPixKey: 'couple_partner_pix_key',
   /** Versão do último pacote do casal recebido (só do aparelho) */
   partnerPayloadVersion: 'couple_partner_payload_version',
 } as const;

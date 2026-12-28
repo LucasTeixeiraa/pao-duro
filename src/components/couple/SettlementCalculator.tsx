@@ -11,6 +11,7 @@ import { formatCurrency, formatMonthYearBR, formatPercentage, maskValue } from '
 import { ConfirmActionModal, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { ClosureHistory } from './ClosureHistory';
+import { PixSheet } from './PixSheet';
 import { SettlementResultCard } from './SettlementResultCard';
 import { SettlementScopeCard } from './SettlementScopeCard';
 import { SharedExpenseList } from './SharedExpenseList';
@@ -28,6 +29,7 @@ export const SettlementCalculator: React.FC<SettlementCalculatorProps> = ({ part
   const { isPrivacyMode } = useFinancial();
   const s = useSettlementPreview();
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const [pixVisible, setPixVisible] = useState(false);
   const money = (value: number) => maskValue(formatCurrency(value), isPrivacyMode);
   const { preview } = s;
 
@@ -83,6 +85,7 @@ export const SettlementCalculator: React.FC<SettlementCalculatorProps> = ({ part
             partnerName={partnerName}
             isPrivacyMode={isPrivacyMode}
             onConfirm={() => setConfirmVisible(true)}
+            onPix={() => setPixVisible(true)}
           />
 
           {s.groups.map((g) => (
@@ -109,6 +112,14 @@ export const SettlementCalculator: React.FC<SettlementCalculatorProps> = ({ part
         isPrivacyMode={isPrivacyMode}
       />
 
+      <PixSheet
+        visible={pixVisible}
+        onClose={() => setPixVisible(false)}
+        direction={preview.netReceiver === 'me' ? 'receive' : 'pay'}
+        amount={preview.netAmount}
+        partnerName={partnerName}
+        isPrivacyMode={isPrivacyMode}
+      />
       <ConfirmActionModal
         visible={confirmVisible}
         onClose={() => setConfirmVisible(false)}

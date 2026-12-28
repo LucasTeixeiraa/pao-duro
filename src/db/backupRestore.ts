@@ -50,6 +50,8 @@ const DEVICE_ONLY_SETTING_KEYS = [
   // Gravador de Diagnóstico da captura: registros e interruptor ficam no aparelho que capturou
   SETTING_KEYS.notificationDiagnosticsEnabled,
   SETTING_KEYS.notificationDiagnosticsLog,
+  // Chave Pix da outra pessoa: vale enquanto este aparelho estiver conectado a ela
+  SETTING_KEYS.partnerPixKey,
   // Alertas de teto já enviados: um backup de outro aparelho não deve repetir nem calar os deste
   SETTING_KEYS.budgetAlertsSent,
   // Bloqueio com digital: restaurar num celular sem digital nem PIN não pode trancar o app

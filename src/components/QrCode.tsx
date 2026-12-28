@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { toQR } from 'toqr';
-import { colors } from '../../theme/colors';
-import { radius } from '../../theme/spacing';
+import { colors } from '../theme/colors';
+import { radius } from '../theme/spacing';
 
 /** Desenho do QR em um só caminho SVG: um retângulo por sequência de módulos escuros na linha. */
 export function qrPath(value: string): { size: number; path: string } {
@@ -22,11 +22,11 @@ export function qrPath(value: string): { size: number; path: string } {
   return { size, path };
 }
 
-/** QR Code do convite: escuro no claro e com 4 módulos de margem, como os leitores pedem. */
-export const InviteQrCode: React.FC<{ value: string; side?: number }> = ({ value, side = 240 }) => {
+/** QR Code: escuro no claro e com 4 módulos de margem, como os leitores pedem. */
+export const QrCode: React.FC<{ value: string; label: string; side?: number }> = ({ value, label, side = 240 }) => {
   const { size, path } = useMemo(() => qrPath(value), [value]);
   return (
-    <View style={styles.frame} accessibilityRole="image" accessibilityLabel="QR Code do convite">
+    <View style={styles.frame} accessibilityRole="image" accessibilityLabel={label}>
       <Svg width={side} height={side} viewBox={`-4 -4 ${size + 8} ${size + 8}`}>
         <Path d={path} fill={colors.qrDark} />
       </Svg>

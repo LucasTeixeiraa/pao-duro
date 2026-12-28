@@ -16,6 +16,7 @@ interface SettlementResultCardProps {
   partnerName: string;
   isPrivacyMode: boolean;
   onConfirm: () => void;
+  onPix: () => void;
 }
 
 const Line: React.FC<{
@@ -60,6 +61,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
   partnerName,
   isPrivacyMode,
   onConfirm,
+  onPix,
 }) => {
   const money = (value: number) => maskValue(formatCurrency(value), isPrivacyMode);
   const { preview, validation, hasNet } = s;
@@ -176,6 +178,15 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
       )}
 
       <View style={styles.actions}>
+        {hasNet && preview.itemCount > 0 ? (
+          <Button
+            label={receives ? 'Cobrar com Pix' : 'Pagar com Pix'}
+            icon="qr-code-outline"
+            variant="secondary"
+            fullWidth
+            onPress={onPix}
+          />
+        ) : null}
         <Button
           label={hasNet ? 'Confirmar acerto' : 'Marcar como acertado'}
           icon="checkmark-done"
@@ -273,5 +284,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: spacing[8],
+    gap: spacing[4],
   },
 });
