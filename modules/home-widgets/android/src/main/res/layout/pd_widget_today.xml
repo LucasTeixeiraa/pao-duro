@@ -40,7 +40,7 @@
       android:layout_height="wrap_content"
       android:ellipsize="end"
       android:maxLines="1"
-      android:text="por dia, até o fim do mês"
+      android:text="por dia · faltam 12 dias"
       android:textColor="@color/pd_widget_muted"
       android:textSize="11sp" />
 </LinearLayout>

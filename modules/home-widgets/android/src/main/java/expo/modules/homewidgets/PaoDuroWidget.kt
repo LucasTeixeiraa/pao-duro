@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -108,7 +109,11 @@ class BillsWidget : PaoDuroWidget() {
     val views = RemoteViews(context.packageName, R.layout.pd_widget_bills)
     val section = day?.optJSONObject("bills")
     val items = section?.optJSONArray("items")
-    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+    // A altura mínima informada é a da tela deitada; em pé, vale a máxima
+    val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+    val height = options.getInt(
+      if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0
+    )
     val fit = if (height > 0) ((height - HEADER_DP) / ROW_DP).coerceIn(1, ROWS.size) else DEFAULT_ROWS
     val shown = minOf(fit, items?.length() ?: 0)
     val muted = context.getColor(R.color.pd_widget_muted)

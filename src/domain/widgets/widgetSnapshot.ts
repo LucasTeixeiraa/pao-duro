@@ -66,8 +66,7 @@ const daysBetween = (from: string, to: string): number => {
   return Math.round((utc(to) - utc(from)) / 86_400_000);
 };
 
-const untilEnd = (days: number): string =>
-  days === 1 ? 'último dia do mês' : `por dia, até o fim do mês (${days} dias)`;
+const untilEnd = (days: number): string => (days === 1 ? 'último dia do mês' : `por dia · faltam ${days} dias`);
 
 export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
   const { today, privacy, bills, house } = input;
