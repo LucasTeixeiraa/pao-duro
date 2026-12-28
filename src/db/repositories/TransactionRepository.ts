@@ -1097,36 +1097,6 @@ export const TransactionRepository = {
     });
   },
 
-  async getHistoricalCategoryAverages(
-    db: SQLiteDatabase,
-    sinceDate: string,
-    beforeDate: string
-  ): Promise<Map<string, number>> {
-    interface AvgRow {
-      category_name: string;
-      month_count: number;
-      total_amount: number;
-    }
-
-    const rows = await db.getAllAsync<AvgRow>(
-      `SELECT
-         category_name,
-         COUNT(DISTINCT substr(date, 1, 7)) AS month_count,
-         COALESCE(SUM(amount), 0) AS total_amount
-       FROM transactions
-       WHERE date >= ? AND date < ? AND classification IN ('despesa_fixa', 'despesa_variavel')
-       GROUP BY category_name`,
-      [sinceDate, beforeDate]
-    );
-
-    const map = new Map<string, number>();
-    for (const r of rows) {
-      const divisor = Math.max(1, r.month_count);
-      map.set(r.category_name, r.total_amount / divisor);
-    }
-    return map;
-  },
-
   async getMonthlySummary(
     db: SQLiteDatabase,
     monthKey: string

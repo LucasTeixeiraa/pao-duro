@@ -303,15 +303,6 @@ export interface PaymentMethodExpense {
   icon?: string;
 }
 
-export interface DailySpendingTrend {
-  averageDailyExpense: number;
-  daysElapsed: number;
-  daysRemaining: number;
-  projectedMonthlyExpense: number;
-  savingsRate: number; // Porcentagem de economia do mês
-  healthScore: 'excelente' | 'saudavel' | 'atencao' | 'deficit';
-}
-
 export interface Tag {
   id: string;
   name: string;
@@ -377,15 +368,6 @@ export interface DashboardPeriodFilter {
   startDate: string; // "YYYY-MM-DD"
   endDate: string; // "YYYY-MM-DD"
   label: string; // Rótulo legível exibido no filtro e nos gráficos
-}
-
-export interface FinancialInsight {
-  id: string;
-  type: 'warning' | 'success' | 'info' | 'anomaly';
-  title: string;
-  message: string;
-  icon: string;
-  color: string;
 }
 
 export interface DailySafeBudgetInfo {
