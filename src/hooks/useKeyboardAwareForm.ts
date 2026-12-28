@@ -129,3 +129,5 @@ export function useKeyboardAwareForm() {
     scrollToTop,
   };
 }
+
+export type KeyboardAwareForm = ReturnType<typeof useKeyboardAwareForm>;

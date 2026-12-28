@@ -631,7 +631,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                   style={styles.confirmBtn}
                   onPress={handleConfirmManualTyping}
                 >
-                  <Ionicons name="checkmark" size={18} color={colors.onAccent} />
+                  <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
                   <Text style={styles.confirmBtnText}>Confirmar</Text>
                 </TouchableOpacity>
               </View>
@@ -846,7 +846,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                         <Ionicons
                           name="arrow-forward"
                           size={16}
-                          color={colors.onAccent}
+                          color={colors.onPrimary}
                         />
                       </TouchableOpacity>
                     </>
@@ -1139,7 +1139,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                   style={styles.confirmBtn}
                   onPress={handleSave}
                 >
-                  <Ionicons name="checkmark" size={18} color={colors.onAccent} />
+                  <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
                   <Text style={styles.confirmBtnText}>Confirmar</Text>
                 </TouchableOpacity>
               </View>
@@ -1291,7 +1291,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   dayTextSelected: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
   nextStepBtn: {
@@ -1305,7 +1305,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   nextStepBtnText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   clockNumberTextSelected: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '800',
   },
   manualInputCard: {
@@ -1480,7 +1480,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   confirmBtnText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1611,7 +1611,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   jumpYearTextActive: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
   jumpMonthGrid: {
@@ -1640,7 +1640,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   jumpMonthTextActive: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
 });

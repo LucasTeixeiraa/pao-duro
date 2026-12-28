@@ -183,10 +183,10 @@ export const ImportBatchSection: React.FC<ImportBatchSectionProps> = ({
       activeOpacity={0.8}
     >
       {isImporting ? (
-        <ActivityIndicator size="small" color={colors.onAccent} />
+        <ActivityIndicator size="small" color={colors.onPrimary} />
       ) : (
         <>
-          <Ionicons name="checkmark-done-outline" size={20} color={colors.onAccent} />
+          <Ionicons name="checkmark-done-outline" size={20} color={colors.onPrimary} />
           <Text style={styles.confirmButtonText}>
             Confirmar Importação ({parsedItems.length})
           </Text>
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   confirmButtonText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: '700',
   },

@@ -27,26 +27,26 @@ export interface InfoHelpButtonProps {
  */
 export const InfoHelpPresets = {
   googleDriveBackup: {
-    title: 'Backup no Google Drive',
-    subtitle: 'Como salvar e restaurar seus dados com total privacidade',
+    title: 'Backup e restauração',
+    subtitle: 'O que é salvo, onde e como voltar',
     steps: [
       {
-        title: 'Pasta própria no seu Drive',
+        title: 'No seu Google Drive',
         description:
-          'O Pão Duro cria a pasta "Pão Duro Backups" diretamente no seu Google Drive usando o escopo restrito drive.file.',
+          'O app cria a pasta "Pão Duro Backups" e só enxerga os arquivos dela. Nada passa por outro servidor.',
       },
       {
-        title: 'Só entre o celular e o seu Drive',
+        title: 'Num arquivo',
         description:
-          'Seus dados trafegam direto entre o seu celular e o seu Drive. Nenhuma informação financeira passa por servidores terceiros.',
+          'O mesmo backup, para guardar onde quiser. Ele não tem senha: quem abrir o arquivo vê seus dados.',
       },
       {
-        title: 'Restaurar',
+        title: 'Trocar de celular',
         description:
-          'Em novos celulares, basta conectar o mesmo Google Drive e tocar em "Restaurar" para recarregar contas, transações e caixinhas.',
+          'No aparelho novo, conecte a mesma conta Google (ou leve o arquivo) e toque em "Restaurar".',
       },
     ],
-    note: 'Imagens de comprovantes físicos são salvas apenas localmente no celular para manter o backup leve e instantâneo.',
+    note: 'As fotos dos comprovantes ficam só no aparelho e não entram no backup.',
   },
 
   coupleSync: {
@@ -75,29 +75,6 @@ export const InfoHelpPresets = {
       },
     ],
     note: 'Sincronização com arquivos separados por usuário (userA/userB) previne conflitos mesmo sem internet.',
-  },
-
-  oneTouchLinking: {
-    title: 'Vínculo 1-Toque (Contas & Carteiras)',
-    subtitle: 'Débito automático no saldo livre da conta certa',
-    steps: [
-      {
-        title: 'Método ➔ Conta Bancária',
-        description:
-          'Cada forma de pagamento (PIX Nubank, Cartão Débito Itaú, Vale VA) é vinculada diretamente à sua respectiva conta.',
-      },
-      {
-        title: 'Lançamento sem Redundância',
-        description:
-          'Ao escolher a forma de pagamento no Command Pad, a conta certa é selecionada automaticamente.',
-      },
-      {
-        title: 'Caixinhas',
-        description:
-          'Ao guardar ou resgatar dinheiro de uma meta/caixinha, o saldo da conta vinculada é atualizado atomicamente.',
-      },
-    ],
-    note: 'Ao excluir uma caixinha, qualquer saldo guardado é devolvido automaticamente para a sua conta principal.',
   },
 };
 
