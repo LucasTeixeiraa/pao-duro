@@ -2,10 +2,7 @@
 # Rode com .claude/skills/maestro-e2e/scripts/maestro.sh .maestro/smoke.yaml
 appId: ${APP_ID}
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: subflows/abrir.yaml
 # O Lançar abre com o teclado numérico, que cobre a barra de abas
 - hideKeyboard
 - assertVisible: "Início"

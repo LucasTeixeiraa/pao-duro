@@ -14,11 +14,7 @@
 # Não use clearState.
 appId: ${APP_ID}
 ---
-- launchApp
-# O link só navega depois que o app terminou de carregar
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: subflows/abrir.yaml
 - openLink: "budgetcontrol:///notification-inbox"
 - extendedWaitUntil:
     visible: "Notificações do banco"

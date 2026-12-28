@@ -4,9 +4,9 @@ Pão Duro é um app Android de finanças pessoais, para uso individual ou a dois
 
 - todos os dados ficam num banco SQLite dentro do celular;
 - não há servidor, conta nem login obrigatório;
-- a nuvem só entra quando você quer, como backup no seu Google Drive ou como sincronização criptografada com o parceiro(a).
+- a nuvem só entra quando você quer, como backup no seu Google Drive ou como sincronização criptografada com a outra pessoa da casa.
 
-Instalado do zero, o app já traz categorias, contas e formas de pagamento genéricas. O usuário abre e começa a lançar.
+Instalado do zero, o app já traz categorias, contas e formas de pagamento genéricas, sem nenhum lançamento. Um primeiro uso guiado, que dá para pular, pergunta quem usa, quais contas você tem e de qual conta sai cada forma de pagamento.
 
 > Vai mexer no código com um assistente de IA (Claude Code, Codex, Cursor, Copilot…)? Peça para ele ler o [`AGENTS.md`](AGENTS.md) primeiro. Ali estão a arquitetura, as regras de domínio e os invariantes que não podem ser quebrados.
 
@@ -14,13 +14,13 @@ Instalado do zero, o app já traz categorias, contas e formas de pagamento gené
 
 ## Baixar e instalar
 
-O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v2.2.0**.
+O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v3.0.0**; as anteriores continuam na [lista de versões](https://github.com/LucasTeixeiraa/pao-duro/releases).
 
-1. No celular Android, baixe o `paoduro-v2.2.0.apk`.
+1. No celular Android, baixe o `paoduro-v3.0.0.apk`.
 2. Na primeira vez, o Android pede para permitir a instalação "de fontes desconhecidas" para o navegador ou para o gerenciador de arquivos. Permita só para esse app.
-3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados.
+3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados. Antes de mudar o banco, o app guarda uma cópia dele no próprio aparelho (Ajustes › Backup e restauração › Restaurar).
 
-Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v2.2.0.apk`.
+Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v3.0.0.apk`.
 
 ---
 
@@ -41,6 +41,7 @@ Cada lançamento tem valor, data, categoria, forma de pagamento e uma **classifi
 Uma categoria nunca é apagada, só **inativada**, para o histórico continuar íntegro.
 
 ### Contas, caixinhas e cartões (aba Carteira)
+- **De qual conta sai:** cada forma de pagamento pode ter uma conta padrão (Pix sai da corrente, vale sai do vale). No Lançar a conta já vem preenchida e dá para trocar só naquele lançamento.
 - **Contas:** conta corrente, poupança, vale-alimentação/refeição, dinheiro físico. Cada uma tem saldo próprio, e cada lançamento ou transferência o atualiza na hora.
 - **Caixinhas:** metas de reserva (viagem, emergência…) presas a uma conta. Guardar ou resgatar dinheiro numa caixinha é uma transferência interna.
   - **Guardar todo mês:** escolha um valor e um dia. Nesse dia o app avisa, e o toque abre o Guardar já preenchido. Quando cai uma receita de Salário, ele também pergunta se você quer guardar.
@@ -56,7 +57,8 @@ O Lançar é a tela principal. Além de digitar, dá para:
 - **repetir** o último lançamento ou um favorito (as combinações que você mais usa) com um toque;
 - **falar:** "gastei 45 no supermercado no débito" vira um lançamento preenchido. O reconhecimento é o do próprio Android, de preferência sem internet;
 - **fotografar um cupom** ou **compartilhar um comprovante** (imagem, PDF ou texto do banco) com o Pão Duro. A leitura (OCR) acontece no celular;
-- **segurar o ícone do app** para abrir direto em Nova despesa, Nova receita, Transferir ou Lançar por voz.
+- **segurar o ícone do app** para abrir direto em Nova despesa, Nova receita, Transferir ou Lançar por voz;
+- **usar os widgets** da tela inicial (Ajustes › Widgets na tela inicial): Para gastar hoje, Lançar rápido, Próximas contas e Orçamento da casa. Com “Ocultar valores” ligado, eles também escondem os números.
 
 Nenhum desses caminhos salva sozinho: o Lançar abre preenchido para você conferir. Se parecer que o lançamento já existe, o app avisa antes.
 
@@ -65,11 +67,28 @@ Nenhum desses caminhos salva sozinho: o Lançar abre preenchido para você confe
 - **Fixas detectadas:** um gasto que se repete todo mês com valor parecido aparece como sugestão para **Virar fixa**. Se uma fixa ficar mais cara, o app avisa.
 - **Parcelas em aberto:** o Planejar soma o que ainda falta pagar das compras parceladas, mês a mês.
 
-### A Dois (divisão do casal)
-Quando duas pessoas pareiam os celulares (QR Code em Ajustes), aparece a seção **A Dois**:
+### Entender os gastos
+Em **Planejar › Análises**:
+- **Onde dá para economizar:** o que passou do seu próprio normal nos últimos três meses, em reais por mês e por ano, com um simulador de corte;
+- **O que mudou no mês**, o **ritmo** em relação aos meses anteriores, a **tendência** de receitas e gastos e quanto da renda já sai comprometida;
+- **Hábitos:** em que dia da semana você gasta mais e quanto somam os gastos pequenos.
+
+A **revisão da semana** leva dois minutos: mostra os dias sem lançamento e os gastos fora do normal.
+
+### Viagens, eventos e compras grandes
+- **Viagem ou evento:** nome, datas e, se quiser, um orçamento. O que você lançar nesses dias entra sozinho e fica fora das médias do mês.
+- **Vale parcelar?** mostra os juros embutidos e se a parcela cabe com o que já está comprometido.
+
+### A Dois
+O app funciona de três jeitos (Ajustes › Como a casa funciona):
+- **só eu:** a parte do casal nem aparece;
+- **a dois, cada um com a sua renda:** os gastos em comum são divididos e há um acerto;
+- **a dois, com uma renda só:** os gastos são da casa, sem divisão nem acerto. Quem não tem a renda lança e diz se saiu da conta da casa ou do dinheiro que recebeu.
+
+Os dois podem combinar um **orçamento da casa**, no total e por categoria. Com duas rendas, a seção **A Dois** tem ainda:
 - um lançamento pode ser marcado como **compartilhado**, com a divisão em porcentagem: 50/50, proporcional à renda ou personalizada;
 - as **regras de divisão** pré-preenchem a porcentagem por categoria;
-- o **fechamento do mês** mostra quem deve quanto a quem e registra o acerto.
+- o **fechamento do mês** mostra quem deve quanto a quem e registra o acerto. O **Pix do acerto** gera o QR Code (ou o copia e cola) com o valor já preenchido.
 
 ### Tetos, lembretes e avisos do banco
 - **Tetos do mês:** cada categoria pode ter um limite mensal. No Planejar, um toque no teto abre a edição. Com o **Alerta de teto** ligado (Ajustes › Lembretes), o app avisa quando o gasto da categoria chega a 80% e a 100%. O aviso não mostra valores, porque a tela de bloqueio ignora o Modo Privacidade.
@@ -78,7 +97,7 @@ Quando duas pessoas pareiam os celulares (QR Code em Ajustes), aparece a seção
 
 ### Sincronização e backup
 - **Backup:** um arquivo JSON local (exportar e importar em Ajustes) ou uma pasta visível no Google Drive. O escopo `drive.file` só deixa o app enxergar os arquivos que ele mesmo criou.
-- **Sync do casal:** os dados compartilhados são cifrados com **AES-256-GCM** no próprio aparelho, antes de subir. A chave vem do pareamento por QR Code, então o Google só vê bytes cifrados. Cada pessoa escreve o próprio arquivo, o que evita conflito de escrita.
+- **Sync do casal:** os dados compartilhados são cifrados com **AES-256-GCM** no próprio aparelho, antes de sair dele. A chave vem do pareamento por QR Code, então o Google só vê bytes cifrados. Quem não usa a mesma conta do Drive envia o arquivo cifrado por mensagem. Cada pessoa escreve o próprio arquivo, o que evita conflito de escrita.
 
 ### Modo Privacidade
 Um toque no ícone de olho do cabeçalho (ou o interruptor em Ajustes) esconde todos os valores da tela, para abrir o app em público.
@@ -165,12 +184,12 @@ src/
   context/        FinancialContext (useFinancial) e hooks de domínio em domains/
   db/             schema.ts, migrations/, repositories/, backupRestore.ts, __tests__/
   domain/         regras puras: divisão do casal, fechamentos, casamento de lançamentos, comprovantes, voz,
-                  conciliação, fluxo de caixa, fixas detectadas, caixinhas (aporte e provisão anual)
+                  conciliação, fluxo de caixa, fixas detectadas, caixinhas, análises, casa, viagens, Pix, widgets
   hooks/          lógica de tela
   services/       Google Drive, sync E2EE do casal, notificações, relatórios
   theme/          tokens de cor, tipografia e espaçamento
   utils/          dinheiro em centavos, formatação, ciclo de fatura, datas locais
-modules/          Expo Modules locais (Kotlin): captura de notificações, comprovante com OCR, voz
+modules/          Expo Modules locais (Kotlin): captura de notificações, comprovante com OCR, voz, widgets
 plugins/          config plugins do Expo (atalhos do ícone, entrada no Compartilhar)
 docs/             auditorias de UX e de performance
 .maestro/         fluxos E2E do Maestro (subflows/ = trechos reaproveitados)

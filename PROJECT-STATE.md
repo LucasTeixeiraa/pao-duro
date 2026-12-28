@@ -1,5 +1,5 @@
 # PROJECT-STATE.md
-> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-16 — **release v2.2.0** (`app.json` 2.2.0, versionCode 4): PRs #9 a #20 do roteiro v2.2 (base sólida, motor de casamento v19, comprovante e cupom com OCR, fluxo de caixa de 60 dias, fixas detectadas e parcelas em aberto, conciliação de extrato, lançar por voz, aporte programado v20, despesas anuais provisionadas v21 e pendências do Lançar). Banco na **v21**. Anterior: 2026-12-15 — **release v2.1.0** (`app.json` 2.1.0, versionCode 3): PRs #5A, Etapa 0, #6, #6B, #5B, #7 (polimento visual) e #8 (alerta de teto) mesclados na `main`; APK publicado nas Releases do `pao-duro`. Anterior, no mesmo dia: **PR #5B (tela da captura, branch `feat/pr5b-tela-captura`)**: tela `notification-inbox` com guia de permissão, lote com Desfazer, aviso no Início e Gravador de Diagnóstico (sem migration: chaves em `app_settings`, só no aparelho). Anterior: 2026-12-14 — **PR #5A (captura de notificações, branch `feat/pr5a-captura-notificacoes`)**: migration **v18** (`notification_inbox` + `accounts.institution/modality` + `credit_cards.institution`), domínio puro em `src/domain/notifications/`, `NotificationInboxRepository` e o módulo nativo local `modules/notification-capture/`; a UI da fila fica no PR #5B. Antes, no mesmo dia: repositório preparado para ser clonado: `README.md` (conceitos, como rodar, como criar o próprio app), `AGENTS.md` neutro de ferramenta (o `CLAUDE.md` só importa ele), skill de build local configurável por `scripts/env.sh`, `.agent/` removido; instalação nova nasce com contas genéricas (Conta Corrente `acc-main`, Reserva / Poupança `acc-reserva`, Vale Alimentação / Refeição `acc-voucher`, Dinheiro `acc-cash`) e os lançamentos pessoais saíram do repositório (ficam num repositório privado à parte, restaurados por backup). Telas de `src/app/` todas abaixo de 400 linhas (PR #5). Próximo passo: PR #5A. Anterior: 2026-12-03 — PR #4 (design system OLED, ergonomia e fluidez) pronto para merge na `main`: `tsc`/`eslint`/`jest` verdes e APK local `paoduro-pr4.apk` validado no emulador. Próximo passo: PR #5A. Anterior: 2026-11-25 — PR #3 validado e mesclado na `main` (sync v4, reset atômico, P2 da auditoria; migration v17). Anterior: 2026-11-19 — **refatoração pronta para merge** (Pão Duro v2.0.0 — refatoração + QA + Lotes 1–3 do diagnóstico, pagamento de fatura no Extrato e recorrência real das fixas, migration v11; Lotes 1 e 2 das Baterias A/B: login Google nativo, backup sem credenciais, acerto do casal neutro, migration v12; privacidade completa, teclado em folhas, calendário e UI sem rolagem lateral)
+> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-28 — **release v3.0.0** (`app.json` 3.0.0, versionCode 5), PRs #22 a #34. Banco na **v24**. O histórico das versões anteriores está nas seções “Ponto de parada” no fim do arquivo e no Git.
 
 ## Tech Stack
 App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3, React Native 0.88, **Expo Router**, `expo-sqlite`. Nome: **Pão Duro** (pacote npm `equilibra`, slug `budgetControl`, package Android inalterado).
@@ -11,7 +11,8 @@ App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3
 ## Regras de produto
 - 4 abas + botão central: **Início, Extrato, + Lançar, Carteira, Planejar**.
 - A seção **A Dois** e o seletor de rateio só existem com pareamento ativo (`isSharedAccountActive`).
-- Escolher a categoria preenche a conta (`categories.account_id`); a conta padrão é editada na folha da categoria.
+- **Três modos** (`domain/household`): só eu; a dois dividindo; a dois com uma renda só (gasto da casa, sem divisão nem acerto).
+- A conta vem preenchida por `domain/funding/resolveAccount`: escolhida à mão → forma de pagamento escolhida (`payment_methods.account_id`) → categoria (`categories.account_id`) → forma pré-selecionada → primeira ativa.
 - Uma única folha **Transferir** (`TransferSheet`) para conta→conta, guardar e resgatar de caixinha.
 - Compra no crédito não mexe no saldo; só o pagamento da fatura debita a conta.
 - Rateio pré-preenchido pela proporção das rendas do mês e editável por lançamento.
@@ -33,7 +34,12 @@ src/
 │   ├── (tabs)/index.tsx      # Lançar
 │   ├── (tabs)/cards.tsx      # Carteira
 │   ├── (tabs)/goals.tsx      # Planejar (+ A Dois)
-│   ├── settings.tsx          # Ajustes
+│   ├── settings.tsx          # Ajustes (?open=fixed|payment|backup|house|pairing|widgets)
+│   ├── welcome.tsx           # Primeiro uso guiado (app vazio)
+│   ├── weekly-review.tsx     # Revisão da semana
+│   ├── events/               # Viagens e eventos: lista e detalhe
+│   ├── installment-simulator.tsx # Vale parcelar?
+│   ├── month-close.tsx, notification-inbox.tsx, +not-found.tsx
 │   ├── split-rules.tsx       # Regras de divisão do casal (v14)
 │   ├── categories/           # Lista/edição e criação de categorias
 │   └── calendar.tsx, import.tsx
@@ -42,21 +48,25 @@ src/
 │   │                         # MoneyText, SegmentedControl, ProgressBar, ModalSheet, ConfirmActionModal,
 │   │                         # InfoHelpButton, ScreenHeader, SectionHeader, EmptyState, AppLogo, Skeleton,
 │   │                         # FormFields (Field, TextField, MoneyField, ColorSwatches)
-│   ├── home/                 # BalanceHeroCard, UpcomingBillsCard, CoupleBalanceCard, HomeToolbar
+│   ├── home/                 # BalanceHeroCard, HomeTasksCard (o que pede ação), ForecastCard, SavingHighlightCard,
+│   │                         # HomeHouseCard, UpcomingBillsCard, CoupleBalanceCard, HomeToolbar
+│   ├── analysis/             # Análises: economizar, o que mudou, ritmo, tendência, hábitos
+│   ├── events/               # EventCard, EventFormSheet, EventToggle (Lançar), seções do Início e do Planejar
 │   ├── statement/            # StatementFilters, DayHeader
 │   ├── launch/               # AmountInput, LaunchHeader, DescriptionField, TransferSection, FixedExpenseFields,
 │   │                         # InstallmentsSelector, SplitSection, LaunchPickers
 │   ├── wallet/               # AccountFormSheet, AdjustBalanceSheet, TransferSheet, VaultFormSheet, CardFormSheet,
 │   │                         # PayInvoiceSheet, WalletCards (resumo, AccountCard, VaultCard), CreditCardPanel,
 │   │                         # AccountChips, sheetStyles (+ errorMessage)
-│   ├── plan/                 # BudgetList (tetos por categoria)
-│   ├── couple/               # CoupleSection, IncomeSheet, SharedExpenseList, SplitRuleSheet
-│   ├── settings/             # SettingsRow/SettingsGroup, ProfileSheet
+│   ├── plan/                 # BudgetList, BudgetLimitSheet, OpenInstallmentsCard
+│   ├── couple/               # CoupleSection (Resumo/Acerto), HouseholdModeSheet, CouplePairingSheet, CoupleSyncCard,
+│   │                         # HouseBudgetCard/Sheet, HouseExpenseToggle, PixSheet, SettlementCalculator, SplitRuleSheet
+│   ├── settings/             # SettingsRow/Group, CoupleSettingsGroup, ReminderSettings, BackupModal, WidgetsSheet
+│   ├── payment/, categories/, review/, welcome/, security/, monthClose/, calendar/, import/, fixed/
 │   ├── notifications/        # NotificationCaptureBridge (liga a captura ao banco; não desenha nada),
 │   │                         # CapturePermissionGuide, InboxItemRow/Sheet, UndoBanner, DiagnosticsSection
 │   └── *.tsx                 # TopHudHeader, QuickLaunchSheet, TransactionItem, TransactionActionModals,
-│                             # EditTransactionModal, CategoryEditModal, FixedExpensesModal, PaymentMethodsModal,
-│                             # BackupModal, CoupleSyncPairingModal, SharedSettlementModal, DateTimePickerModal…
+│                             # FixedExpensesModal, DateTimePickerModal (`dateOnly` para só o dia), QrCode…
 ├── hooks/                    # useLaunchForm, useStatementList, useTransactionActions, useUpcomingBills,
 │                             # useSheet (folha com remontagem por chave), useTabBarClearance,
 │                             # useNotificationCapture (drain do buffer nativo → fila, ao abrir/voltar ao app),
@@ -71,14 +81,17 @@ src/
 │                             # matching/ (motor único de casamento), receipts/ (texto de comprovante),
 │                             # reconciliation/ (extrato × app), cashflow/ (60 dias), commitments/ (fixas
 │                             # detectadas, parcelas em aberto), savings/ (aporte programado, provisão anual),
-│                             # voice/ (frase → lançamento), reminders/, security/ (bloqueio com digital)
+│                             # voice/ (frase → lançamento), reminders/, security/ (bloqueio com digital),
+│                             # funding/ (de qual conta sai), categories/ (escolha), analysis/, household/,
+│                             # review/ (semana), events/, purchase/ (parcelar), pix/ (BR Code), widgets/
 ├── theme/, types/, data/ (initialUserBackup.json)
 └── utils/                    # currencyMath, formatters, billing (ciclo e faturas), bankStatementParser
 modules/
 └── notification-capture/     # Expo Module local (Kotlin): NotificationListenerService, buffer JSONL em filesDir,
                               # allowlist; JS: isPermissionGranted, openPermissionSettings, setAllowedPackages, drain, onCaptured
 ├── receipt-import/           # intent de Compartilhar + OCR no aparelho (ML Kit; PDF via PdfRenderer)
-└── voice-input/              # reconhecedor de voz do Android (pt-BR, preferência offline)
+├── voice-input/              # reconhecedor de voz do Android (pt-BR, preferência offline)
+└── home-widgets/             # 4 widgets (AppWidgetProvider + RemoteViews); desenham o retrato que o app manda
 plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), withReceiptShare.js (Compartilhar)
 ```
 
@@ -87,7 +100,9 @@ plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), w
 
 **Boot e reparo de schema (`src/db/bootstrap.ts`, `bootstrapDatabase`; `database.ts` só abre e configura PRAGMAs):** em **todo** boot roda `createSchema` numa transação antes do seed e das migrações. É idempotente: `TABLES_SQL` (`CREATE TABLE IF NOT EXISTS`) → `ensureSchemaColumns` (lê as colunas de `TABLES_SQL` com `parseTableColumns`, compara com `PRAGMA table_info` e faz `ALTER TABLE ADD COLUMN` do que faltar, sem tocar em dados) → índices (inclui os 3 da v15) → triggers. Motivo: a versão gravada em `migrations` não garante as colunas. A v7 do APK v2.0 (`1f58d13`) não criava `payment_methods.account_id` nem `transactions.custom_my/partner_weight_pct`, e a v7 foi reeditada em `9126660` sem trocar o número. O índice `idx_payment_methods_account` quebrava o boot com `no such column: account_id`. `replaceDatabaseDataFromBackup` também chama `createSchema` antes de restaurar. Testes: `src/db/__tests__/schemaUpgrade.test.ts`, com fixtures do DDL real de cada versão histórica (`fixtures/legacySchemas.json`: v7 do APK v2.0, v7 da etapa-1, v8, v10–v15). Toda coluna nova precisa estar em `TABLES_SQL` para entrar no reparo.
 
-18 tabelas: `couple_split_rules`, `closures`, `accounts`, `categories`, `category_subcategories`, `payment_methods`, `credit_cards`, `savings_goals`, `transactions`, `fixed_expenses`, `credit_card_invoices`, `invoice_payments`, `app_settings`, `category_rules`, `tags`, `transaction_tags`, `couple_settlements`, `couple_goals`. 36 índices, 2 triggers.
+20 tabelas mais a fila `notification_inbox`, os `sync_tombstones` e o controle `migrations`: `house_budgets`, `spending_events`, `couple_split_rules`, `closures`, `accounts`, `categories`, `category_subcategories`, `payment_methods`, `credit_cards`, `savings_goals`, `transactions`, `fixed_expenses`, `credit_card_invoices`, `invoice_payments`, `app_settings`, `category_rules`, `tags`, `transaction_tags`, `couple_settlements`, `couple_goals`.
+
+Migrations da 3.0.0: **v22** (`notification_inbox.payment_method_id`, forma escolhida na fila), **v23** (`transactions.house_funding`, tabela `house_budgets`; vão no backup e no sync) e **v24** (tabela `spending_events`, `transactions.event_id`; vão no backup, não no sync). Todas só acrescentam. A tabela `user_achievements` das versões antigas fica no banco de quem atualiza, sem uso.
 
 Pontos de domínio:
 - `categories.account_id` — conta padrão da categoria; `categories.is_active` — inativa sem perder histórico.
@@ -108,6 +123,7 @@ Pontos de domínio:
   - "Registrar meu lado" (`ClosureRepository.registerMySide`/`unregisterMySide`): no lote espelhado da outra pessoa, cria aqui a `transferencia_interna` do acerto e grava `transfer_transaction_id` (não duplica). Se a outra pessoa desfizer o lote, o sync apaga essa transferência e avisa (`ClosureMergeSummary.revertedWithTransfer`).
   - `app_settings.month_close_day`: dia 1–31 ou `last_business_day` (padrão), hook `useMonthCloseDay`.
   - `app_settings.month_close_AAAA-MM`: checklist da tela `month-close` (JSON `{ stepId: 'done' | 'skipped' }`, `parseMonthCloseChecklist`/`applyChecklistMark` em `domain/closures/monthClose.ts`); fica no aparelho.
+  - Sync E2EE payload **v5** (3.0.0): acrescenta modo da casa, orçamento da casa, `houseFunding` e a chave Pix; `householdTwoDevices.test.ts`. Lê a v4 e a v3.
   - Sync E2EE payload **v4** (`coupleSyncService.ts`, testes em `db/__tests__/coupleSyncTwoDevices.test.ts`): upsert por `updatedAt` (último a editar vence), pesos customizados, exclusões em `deletedSharedTransactions` (campo separado, APK v3 ignora; TTL 365 dias), item travado por lote vira `conflicts` no resultado. Erros de upload/download/decifrar sobem para a UI e deixam `pending_couple_sync = '1'`; só "arquivo da outra pessoa ainda não existe" conta como sucesso.
   - Sync E2EE payload **v3**: `closures` (só os confirmados aqui). O lote da outra pessoa entra como espelho (origem `partner`, sem lançamento local); conflito de itens → o primeiro confirmado vence e a divergência fica em `app_settings.couple_closure_divergences` (só deste aparelho, fora do backup).
 - `couple_goals`: cada aparelho grava só `my_contributed`; `partner_contributed` vem do sync. Exclusão é lógica (`is_deleted`) para propagar ao outro aparelho.
@@ -126,6 +142,10 @@ Pontos de domínio:
 | `month-close.tsx` | Fechar o mês | 3 etapas (Escopo → Prévia + checklist acionável de 6 itens → Confirmação e resumo), `useMonthClose`, componentes em `components/monthClose/`. Mês já fechado mostra o resumo e "Desfazer fechamento". Param `month=YYYY-MM`. |
 | `settings.tsx` | Ajustes | Perfil, organização (categorias, fixas, formas de pagamento), ferramentas, fechamento do mês (`MonthCloseSettings`: dia padrão e "Fechar um mês"), lembretes, exibição, backup e conta compartilhada, restaurar dados iniciais. |
 | `categories/*` | Categorias | Nome, ícone, cor, teto, conta padrão e subcategorias (renomear no lugar). Ativas com setas de ordem (trocam com a vizinha visível) e seção "Inativas". Lógica em `hooks/useCategoryManager.ts`. |
+| `welcome.tsx` | Primeiro uso | Cinco passos que dá para pular: quem usa, contas e saldos, de onde sai cada forma, avisos. Só num app vazio (`needsFirstRun`). |
+| `weekly-review.tsx` | Revisão da semana | Última semana de segunda a domingo: total contra a média, dias sem lançamento, gastos fora do normal. Sugerida no Início de domingo a quarta. |
+| `events/index.tsx`, `events/[id].tsx` | Viagens e eventos | Orçamento por período, por dia e por categoria; junta os gastos já lançados nas datas. |
+| `installment-simulator.tsx` | Vale parcelar? | Juros embutidos e quanto da renda já está comprometido mês a mês. Não lança nada. |
 | `calendar.tsx`, `import.tsx` | Apoio | Calendário de contas, importação OFX/CSV (atômica, opcionalmente como fatura de cartão) com conciliação contra a conta da forma de pagamento (`ReconcileCard`: já no app, faltam, só no app, saldo LEDGERBAL). A leitura de cupom simulada saiu no PR #6 (item 30 do BACKLOG). |
 
 ## Services
@@ -141,7 +161,8 @@ Pontos de domínio:
 
 ## Pendências conhecidas
 - `credit_cards.payment_category_id` não é mais editável nem usado pela interface.
-- `SharedSettlementModal`, `EditTransactionModal`, `CategoryEditModal`, `BackupModal` e `CoupleSyncPairingModal` usam tokens, mas ainda não foram migrados para os primitivos de `ui/` (arquivos grandes).
+- Sem conferência em dois celulares de verdade: sync do casal pelo Drive e troca de arquivo entre dois apps. No emulador, só um arquivo cifrado gerado fora do app foi importado.
+- `DateTimePickerModal` é o maior componente (1.600 linhas) e ainda não usa os primitivos de `ui/`.
 
 ## Diagnóstico visual (2026-11-18, emulador via ADB)
 
@@ -171,7 +192,7 @@ Sem crashes nem erros JS/SQLite no logcat. Achados principais: Lançar mostra es
 - `hooks/useKeyboardAwareForm.ts`: mede quanto o teclado cobre o contêiner (`keyboardDidShow` + `measureInWindow`, funciona com edge-to-edge) e aplica como `paddingBottom` (rodapé Salvar fica acima do teclado); rola o ScrollView até o campo focado (`TextInput.State.currentlyFocusedInput`). `scrollToTop()` (usado no `onFocus` do valor do Lançar) rola ao topo e mantém o topo depois que o teclado abre, para cabeçalho e atalhos continuarem visíveis. Substituiu o `KeyboardAvoidingView` do Lançar. Use-o em outros formulários longos.
 - `SETTING_KEYS` em `AppSettingsRepository`: `auto_open_amount_keyboard` (padrão `true`; Ajustes › Exibição › "Abrir teclado ao lançar", via `hooks/useBooleanSetting.ts`) e `opening_balance_prompt_done`.
 - Início: `TopHudHeader` ganhou `showMonthPill` e `actions`; o Início esconde a pílula de mês e põe calendário/importar/PDF/ajuda (`HomeQuickActions`) no cabeçalho, no lugar do selo da nuvem. `HomeToolbar` é só o filtro de período em largura total.
-- Saldo inicial: `hooks/useOpeningBalancePrompt.ts` + `components/wallet/OpeningBalanceSheet.tsx`, montados em `(tabs)/_layout.tsx`. Abre uma vez após a carga se todas as contas (fora investimento) estão zeradas e a chave não está marcada; cada saldo vira `ajuste_saldo` "Saldo inicial". Salvar ou "Agora não" marcam a chave.
+- Saldo inicial: no primeiro uso (`welcome.tsx`) ou pela tarefa do Início (`HomeTasksCard` → `OpeningBalanceSheet`), quando todas as contas estão zeradas. Cada saldo vira `ajuste_saldo` “Saldo inicial”. (Até a 2.2.0 abria sozinho, por `useOpeningBalancePrompt`.)
 
 ### Como o Lote 2 ficou no código
 - **6** `useLaunchForm().overdraft` (conta de origem ficaria negativa; ignora receita, crédito e resgate de caixinha) → `components/launch/OverdraftWarning.tsx`, aviso que não bloqueia.
@@ -187,7 +208,7 @@ Sem crashes nem erros JS/SQLite no logcat. Achados principais: Lançar mostra es
 - **16** já existia: `TransactionItem` usa `ReanimatedSwipeable` (direita = repetir hoje, esquerda = editar/excluir) e a exclusão passa pelo `ConfirmActionModal` de `TransactionActionModals`.
 
 ### Como o Lote 3 ficou no código
-- **19** `utils/forecast.ts` (`computeMonthForecast`, em centavos) + `hooks/useMonthForecast.ts` (sempre o mês corrente). Competência: receitas − (gasto até hoje + ritmo diário dos variáveis × dias restantes + fixas ativas ainda não lançadas). Caixa: saldo das contas (fora investimento) − variáveis pagos em conta no ritmo atual − fixas pendentes − faturas (fechada/aberta) que vencem até o fim do mês. Riscos: `negative_result` (só com receita no mês), `budget_overrun` (soma dos tetos), `negative_cash` (só se há saldo). UI: `components/home/MonthForecastCard.tsx` no Resumo do Início (toque mostra o cálculo). Aviso: `services/forecastAlert.ts` + `hooks/useForecastAlert.ts` (montado em `(tabs)/_layout.tsx`) agenda notificação `month_forecast` às 9h no canal `alerts`, só com permissão já concedida (`hasNotificationPermission`, não pede); repete o mesmo risco no máximo a cada 3 dias (`SETTING_KEYS.forecastAlertState`); sem risco, cancela.
+- **19** `utils/forecast.ts` (`computeMonthForecast`, em centavos) + `hooks/useMonthForecast.ts` (sempre o mês corrente). Competência: receitas − (gasto até hoje + ritmo diário dos variáveis × dias restantes + fixas ativas ainda não lançadas). Caixa: saldo das contas (fora investimento) − variáveis pagos em conta no ritmo atual − fixas pendentes − faturas (fechada/aberta) que vencem até o fim do mês. Riscos: `negative_result` (só com receita no mês), `budget_overrun` (soma dos tetos), `negative_cash` (só se há saldo). UI: `components/home/ForecastCard.tsx` (era `MonthForecastCard`) no Resumo do Início (toque mostra o cálculo). Aviso: `services/forecastAlert.ts` + `hooks/useForecastAlert.ts` (montado em `(tabs)/_layout.tsx`) agenda notificação `month_forecast` às 9h no canal `alerts`, só com permissão já concedida (`hasNotificationPermission`, não pede); repete o mesmo risco no máximo a cada 3 dias (`SETTING_KEYS.forecastAlertState`); sem risco, cancela.
 - **20** `CoupleGoalRepository` + `hooks/useCoupleGoals.ts` + `utils/coupleGoals.ts` (`planCoupleGoal`: divide o alvo pela proporção das rendas do mês, ignorando o rateio manual; resto de centavos vai para o outro; com prazo mostra quanto por mês). UI: `couple/CoupleGoalsSection.tsx` e `couple/CoupleGoalSheets.tsx` dentro do A Dois (entre o rateio e a sincronização); excluir passa pelo `ConfirmActionModal`. Aporte/retirada só registra valor, não mexe em saldo de conta. Sync: payload v2 leva `coupleGoals` (`senderContributed` = meu aporte); na mescla o aporte do outro sempre atualiza, nome/alvo/prazo/exclusão seguem o `updatedAt` mais recente. Mudanças marcam `pending_couple_sync`. Backup exporta/restaura as metas (backups antigos sem o campo continuam válidos).
 - **21** `services/monthlyReport.ts` (`runMonthlyReportIfDue`) + `hooks/useMonthlyAutoReport.ts` (uma vez por abertura, após a carga). Se `SETTING_KEYS.monthlyReportExportedMonth` < mês anterior e há token do Drive: gera o PDF com `generateMonthlyReportHTML` + `Print.printToFileAsync({ base64: true })`, envia `pao-duro-relatorio-AAAA-MM.pdf` com `GoogleDriveService.uploadBinaryFile` (multipart com parte Base64; reenviar substitui) e o backup JSON (`uploadBackup`). Falha não marca o mês (tenta na próxima abertura, ex.: token expirado); mês sem lançamentos é marcado sem enviar.
 - QA no harness node:sqlite (`qa5.js`, 16/16): migration v10 sobre banco v9, números da previsão batem com o Início (gasto 3.874,18), riscos de caixa/teto, proporção 60/40 e centavos, mescla do sync (edição mais nova vence, aporte do outro entra, exclusão propaga), backup novo e antigo.
@@ -257,7 +278,17 @@ Conferência do APK `ac1a66be` no `emulator-5554` gerou 17 achados + Regras de d
   - `847f461`: mesmo ajuste em todos os ScrollViews (inclusive os horizontais) de `EditTransactionModal`, `TransferSheet`, `FixedExpensesModal` e `PaymentMethodsModal`. Regra: todo ScrollView ancestral de um botão de folha precisa de `"handled"`.
   - `c324336`: `EditTransactionModal` sobe com o teclado como o `ModalSheet` (`statusBarTranslucent` + `KeyboardAvoidingView behavior="padding"`); "Excluir / Salvar Alterações" e os seletores ficam alcançáveis acima do teclado e Voltar/ESC fecha o teclado antes do modal.
 
-## ▶ Retomar daqui (ponto de parada 2026-12-16, v2.2.0)
+## ▶ Retomar daqui (ponto de parada 2026-12-28, v3.0.0)
+
+- **Doze etapas, um PR cada, com a tag `v3.0.0-etapa.N` no merge.** Para voltar a um ponto: `git checkout v3.0.0-etapa.N`.
+  - 1: cópia automática do banco antes de atualizar e fim das conquistas; 2: conta padrão por forma de pagamento; 3: escolha de categoria em folha inteira e forma de pagamento nos avisos;
+  - 4: Análises no Planejar; 5: Início enxuto e previsão única; 6: navegação, cabeçalhos e Ajustes; 7: Extrato, Carteira, Categorias e folhas de edição compactos;
+  - 8: três modos da casa, orçamento da casa e conexão do casal; 9: primeiro uso guiado e revisão da semana; 10: viagem ou evento, simulador e Pix do acerto; 11: widgets; 12: documentação, amostra do banco e publicação.
+- **Antes da 3.0.0 o sync do casal não funcionava no aparelho:** o Hermes não tem Web Crypto e os testes rodavam no Node. Quem já estava pareado cria um convite novo.
+- **Voltar para a 2.2.0** exige desinstalar e restaurar um backup: o Android não instala uma versão menor por cima.
+- **Próximos:** validar o Drive e dois celulares reais (com o usuário). Ideias novas: comece por `fintech-product-ideation` e escreva a especificação no `BACKLOG.md` antes do código.
+
+## Ponto de parada 2026-12-16 (v2.2.0)
 
 - **v2.2.0:** o roteiro v2.2 do `BACKLOG.md` está completo. Entraram, por PR:
   - #9 base sólida; #10 motor de casamento (v19); #11 comprovante → lançamento; #12 fluxo de caixa; #13 fixas detectadas e parcelas em aberto; #14 ajustes do emulador;

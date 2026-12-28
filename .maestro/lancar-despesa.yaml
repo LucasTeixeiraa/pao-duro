@@ -5,10 +5,7 @@ appId: ${APP_ID}
 ---
 # Sobras de uma execução anterior que falhou
 - runFlow: subflows/apagar-teste-maestro.yaml
-- launchApp
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: subflows/abrir.yaml
 - tapOn: "Despesa"
 - tapOn: "Valor: .*"
 - inputText: "123"

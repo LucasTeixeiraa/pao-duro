@@ -49,7 +49,7 @@ Gerado pela skill `fintech-product-ideation` depois da refatoração (Baterias A
   - `normalizeForWrite` já descarta a divisão quando não há pareamento.
 - **Dependências / riscos:** só faz sentido com o casal pareado. Não deve sincronizar as regras (cada aparelho tem as suas) para não criar conflito. Também é preciso evitar marcar compras pessoais na mesma categoria; o selo visível e o desligar por lançamento mitigam.
 
-## 23. Simulador "parcelar ou pagar à vista"
+## 23. Simulador "parcelar ou pagar à vista" — ✅ v3.0.0 (PR #31, "Vale parcelar?")
 
 - **Problema:** na hora da compra não dá para ver quanto o parcelamento compromete o limite e as próximas faturas, nem se o desconto à vista vale mais do que deixar o dinheiro rendendo.
 - **Como funcionaria (UX):** no Lançar, com cartão e "Parcelas" > 1, um link "Simular" abre uma folha com:

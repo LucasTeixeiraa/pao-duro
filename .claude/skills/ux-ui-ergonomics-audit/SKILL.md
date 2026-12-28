@@ -29,3 +29,15 @@ Ao auditar ou polir telas do Pão Duro (React Native + Expo + Android OLED), val
 - **Staging & Continuidade Espacial:** O movimento deve guiar o foco para o novo estado (ex.: teclado subindo junto com o `ModalSheet`, retorno suave do scroll ao fechar teclado sem "pulos" secos).
 - **Follow Through & Exaggerated Feedback (com sobriedade):** Confirmações de sucesso/alerta (ex.: aviso amarelo de saldo negativo ou quitação do mês) devem aparecer com transição limpa e feedback claro sem poluir a tela.
 - **Disciplina de Motion (Kowalski):** Só anime quando a animação explicar espacialidade, continuidade ou feedback. Se atrasar o fluxo diário de lançar um gasto, remova ou encurte.
+
+## 4. Critérios do app (aprendidos nas auditorias)
+- **Escolher é uma etapa, não uma janela:** categoria e subcategoria no mesmo passo, com as mais usadas primeiro e busca. Uma lista longa ocupa a folha inteira (`tall`), nunca um painel pequeno sobre outro.
+- **Uma folha por vez:** a folha troca de conteúdo (`onBack`) em vez de abrir outra por cima.
+- **Só o dia importa?** Use `<DateTimePickerModal dateOnly>`: ninguém escolhe a hora de uma viagem.
+- **Preencher, não perguntar:** o que dá para deduzir (conta da forma de pagamento, viagem das datas) já vem pronto, com a origem visível e um jeito de trocar só naquela vez.
+- **Um lugar para cada coisa:** ferramenta em Ajustes, resultado no Início ou no Planejar. Antes de criar uma entrada nova, procure a que já existe.
+- **Cartão do Início só com motivo:** aparece quando há algo a fazer ou decidir e some depois.
+- **Frase com o número:** "Restam R$ 640" em vez de um gráfico com legenda. O gráfico entra para comparar.
+- **Três modos:** confira a tela só com você, dividindo e com uma renda só, inclusive no celular de quem não tem a renda.
+- **Vazio ensina:** app recém-instalado, sem casal, sem lançamento e com valores ocultos são quatro estados a olhar.
+- **Nome da outra pessoa:** `usePartnerName`, nunca "parceiro(a)".

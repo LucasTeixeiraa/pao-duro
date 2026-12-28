@@ -2,10 +2,7 @@
 appId: ${APP_ID}
 ---
 # Reabre o app (sem clearState) para partir de um estado conhecido
-- launchApp
-- extendedWaitUntil:
-    visible: "Salvar despesa"
-    timeout: 20000
+- runFlow: abrir.yaml
 - hideKeyboard
 - tapOn: "Extrato"
 - tapOn: "Buscar lançamentos"
@@ -16,10 +13,13 @@ appId: ${APP_ID}
       visible: "Teste Maestro, .*"
     commands:
       - tapOn: "Teste Maestro, .*"
+      # O botão fica no fim da folha de edição; o segundo toque confirma
       - scrollUntilVisible:
-          element: "Excluir lançamento"
+          element: "Excluir"
           direction: DOWN
-      - tapOn: "Excluir lançamento"
-      - tapOn: "Excluir|Confirmar Exclusão"
+      - tapOn: "Excluir"
+      - assertVisible: "Excluir lançamento"
+      - tapOn: "Excluir"
+      - waitForAnimationToEnd
 - assertNotVisible: "Teste Maestro, .*"
 - tapOn: "Limpar busca"
