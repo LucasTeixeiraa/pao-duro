@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { AnalysisSection } from '../../components/analysis/AnalysisSection';
 import { CoupleSection, CoupleView } from '../../components/couple/CoupleSection';
 import { CoupleSyncPairingModal } from '../../components/couple/CoupleSyncPairingModal';
 import { MonthSelector } from '../../components/MonthSelector';
@@ -36,18 +37,22 @@ import { Category, SavingsGoal } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCurrency, getCurrentMonthKey, getTodayDateString, maskValue } from '../../utils/formatters';
 
-type PlanTab = 'plan' | 'couple';
+type PlanTab = 'plan' | 'analysis' | 'couple';
 
-const TABS = [
-  { key: 'plan', label: 'Tetos e metas', icon: 'flag-outline' },
-  { key: 'couple', label: 'A Dois', icon: 'people-outline', color: colors.coupleLight },
+const SOLO_TABS = [
+  { key: 'plan', label: 'Tetos e metas' },
+  { key: 'analysis', label: 'Análises' },
 ] as const;
+const COUPLE_TABS = [...SOLO_TABS, { key: 'couple', label: 'A Dois', color: colors.coupleLight }] as const;
+const tabFromParam = (value?: string): PlanTab | null =>
+  value === 'couple' || value === 'analysis' ? value : null;
 
 export default function PlanScreen() {
   const router = useRouter();
   const {
     isLoading,
     accounts,
+    allCategories,
     savingsGoals,
     fixedExpenses,
     transactions,
@@ -64,17 +69,18 @@ export default function PlanScreen() {
   // Ex.: card do casal no Início → /goals?tab=couple&view=settlement&at=<agora>
   const params = useLocalSearchParams<{ tab?: string; view?: string; at?: string }>();
 
-  const [tab, setTab] = useState<PlanTab>(params.tab === 'couple' ? 'couple' : 'plan');
+  const [tab, setTab] = useState<PlanTab>(tabFromParam(params.tab) ?? 'plan');
   const [seenAt, setSeenAt] = useState(params.at);
   if (params.at !== seenAt) {
     setSeenAt(params.at);
-    if (params.tab === 'couple') setTab('couple');
+    const requested = tabFromParam(params.tab);
+    if (requested) setTab(requested);
   }
   const requestedView: CoupleView | undefined =
     params.view === 'settlement' || params.view === 'summary' ? params.view : undefined;
   const vaultSheet = useSheet<SavingsGoal>();
   const transferSheet = useSheet<TransferPreset>();
-  const budgetSheet = useSheet<Category>();
+  const budgetSheet = useSheet<{ category: Category; suggestedCents?: number }>();
   const [goalToDelete, setGoalToDelete] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [pairingVisible, setPairingVisible] = useState(false);
@@ -82,7 +88,7 @@ export default function PlanScreen() {
 
   const monthKey = dashboardPeriod.monthKey || getCurrentMonthKey();
   // Sem pareamento a seção "A Dois" não existe
-  const activeTab: PlanTab = isSharedAccountActive ? tab : 'plan';
+  const activeTab: PlanTab = tab === 'couple' && !isSharedAccountActive ? 'plan' : tab;
 
   // Caixinhas de despesa anual: quanto falta para a próxima cobrança
   const provisions = useMemo(() => {
@@ -146,6 +152,10 @@ export default function PlanScreen() {
     }
   };
 
+  const openSuggestedLimit = (categoryId: string, suggestedCents: number) => {
+    const category = allCategories.find((c) => c.id === categoryId);
+    if (category) budgetSheet.open({ category, suggestedCents });
+  };
   const accountName = (id?: string) => accounts.find((a) => a.id === id)?.name;
 
   return (
@@ -161,17 +171,22 @@ export default function PlanScreen() {
         />
       }
     >
-      <TopHudHeader title="Planejar" subtitle="Tetos, metas e a dois" />
+      <TopHudHeader title="Planejar" subtitle="Tetos, metas e análises" />
       <MonthSelector currentMonthKey={monthKey} onMonthChange={setSelectedMonth} />
 
-      {isSharedAccountActive ? (
-        <SegmentedControl options={TABS} value={activeTab} onChange={setTab} accessibilityLabel="Seções do Planejar" />
-      ) : null}
+      <SegmentedControl<PlanTab>
+        options={isSharedAccountActive ? COUPLE_TABS : SOLO_TABS}
+        value={activeTab}
+        onChange={setTab}
+        accessibilityLabel="Seções do Planejar"
+      />
 
       {isLoading ? (
         <EmptyState variant="loading" title="Carregando o planejamento" />
       ) : activeTab === 'couple' ? (
         <CoupleSection monthKey={monthKey} requestedView={requestedView} requestToken={params.at} />
+      ) : activeTab === 'analysis' ? (
+        <AnalysisSection monthKey={monthKey} onCreateLimit={openSuggestedLimit} />
       ) : (
         <>
           <View>
@@ -184,7 +199,7 @@ export default function PlanScreen() {
               budgets={categoryBudgets}
               isPrivacyMode={isPrivacyMode}
               onDefine={() => router.push('/categories')}
-              onEdit={(category) => budgetSheet.open(category)}
+              onEdit={(category) => budgetSheet.open({ category })}
             />
           </View>
 
@@ -256,7 +271,8 @@ export default function PlanScreen() {
       <BudgetLimitSheet
         key={`budget-${budgetSheet.sheetKey}`}
         visible={budgetSheet.visible}
-        category={budgetSheet.payload}
+        category={budgetSheet.payload?.category ?? null}
+        suggestedCents={budgetSheet.payload?.suggestedCents}
         onClose={budgetSheet.close}
         onMoreOptions={() => router.push('/categories')}
       />
