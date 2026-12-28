@@ -106,6 +106,15 @@ export function useNotificationInbox() {
     [db, afterChange]
   );
 
+  const setShared = useCallback(
+    async (id: string, shared: boolean) => {
+      if (!db) return;
+      await NotificationInboxRepository.setShared(db, id, shared);
+      await afterChange(false);
+    },
+    [db, afterChange]
+  );
+
   return {
     items,
     loading,
@@ -117,6 +126,7 @@ export function useNotificationInbox() {
     setCategory,
     setLink,
     setPaymentMethod,
+    setShared,
   };
 }
 

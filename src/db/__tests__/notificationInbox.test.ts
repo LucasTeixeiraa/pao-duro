@@ -5,6 +5,8 @@
  */
 import { NotificationInboxRepository } from '../repositories/NotificationInboxRepository';
 import { RawNotification } from '../../domain/notifications/types';
+import { CoupleSyncService } from '../../services/coupleSyncService';
+import { HouseholdRepository } from '../repositories/HouseholdRepository';
 import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
 
 const T0 = new Date(2026, 11, 14, 12, 30).getTime();
@@ -428,5 +430,47 @@ describe('forma de pagamento (v22)', () => {
     expect(first(db).payment_method_id).toBeNull();
     await NotificationInboxRepository.approve(db, [first(db).id]);
     expect(txCount(db)).toBe(1);
+  });
+});
+
+describe('casal com uma renda só', () => {
+  const start = async (earner: 'me' | 'partner') => {
+    const db = await setup();
+    await CoupleSyncService.setPairingInfo(db, {
+      coupleSecretKey: 'k', folderId: 'f', partnerName: 'Bia', deviceRole: 'userA',
+    });
+    await HouseholdRepository.setMode(db, 'single_income', earner);
+    return db;
+  };
+  const saved = (db: TestDatabase) =>
+    db.raw.prepare('SELECT is_shared, house_funding, account_id FROM transactions').all() as Row[];
+
+  it('gasto entra como da casa sem pedir revisão; entrada continua só minha', async () => {
+    const db = await start('me');
+    await ingest(db, [nuDebit(), nuPixIn()]);
+    expect(rows(db, "intent != 'entrada'")).toEqual([expect.objectContaining({ is_shared: 1, requires_review: 0 })]);
+    expect(rows(db, "intent = 'entrada'")).toEqual([expect.objectContaining({ is_shared: 0 })]);
+    const [item] = await NotificationInboxRepository.listPending(db).then((l) => l.filter((i) => i.intent !== 'entrada'));
+    await NotificationInboxRepository.approve(db, [item.id]);
+    expect(saved(db)).toEqual([expect.objectContaining({ is_shared: 1, house_funding: 'house' })]);
+  });
+
+  it('no aparelho de quem não tem renda, o aviso é da conta dela: dinheiro já recebido', async () => {
+    const db = await start('partner');
+    await ingest(db, [nuDebit()]);
+    const [item] = await NotificationInboxRepository.listPending(db);
+    await NotificationInboxRepository.approve(db, [item.id]);
+    expect(saved(db)).toEqual([expect.objectContaining({ is_shared: 1, house_funding: 'received', account_id: 'acc-nu' })]);
+  });
+
+  it('desligado para um item, continua desligado depois de trocar a categoria', async () => {
+    const db = await start('me');
+    await ingest(db, [nuDebit()]);
+    const [item] = await NotificationInboxRepository.listPending(db);
+    await NotificationInboxRepository.setShared(db, item.id, false);
+    await NotificationInboxRepository.updateSuggestion(db, item.id, { categoryId: 'cat-padaria', subcategory: null });
+    await NotificationInboxRepository.approve(db, [item.id]);
+    expect(saved(db)).toEqual([expect.objectContaining({ is_shared: 0, house_funding: null })]);
+    await expect(NotificationInboxRepository.setShared(db, item.id, true)).rejects.toThrow('pendente');
   });
 });

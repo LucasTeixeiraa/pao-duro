@@ -8,6 +8,7 @@ import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
 import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories';
 import { CloudBackupMetadata, formatBytes, GDRIVE_CONFIG, GoogleDriveService } from '../services/googleDriveService';
+import { DriveBackupFile } from '../services/driveBackups';
 import { describeGoogleAuthError, GoogleAuth } from '../services/googleAuth';
 import { getTodayDateString } from '../utils/formatters';
 
@@ -20,7 +21,7 @@ export interface PickedBackupFile {
 
 type Busy = 'export' | 'pick' | 'connect' | 'upload' | 'restore' | null;
 /** De onde vem a restauração que espera confirmação */
-export type PendingRestore = { from: 'file'; file: PickedBackupFile } | { from: 'cloud'; token: string };
+export type PendingRestore = { from: 'file'; file: PickedBackupFile } | { from: 'cloud'; token: string; file: DriveBackupFile };
 
 const NOT_CONNECTED = 'Entre com sua conta Google para usar o backup no Drive.';
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
@@ -32,6 +33,8 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
   const [busy, setBusy] = useState<Busy>(null);
   const [cloud, setCloud] = useState<CloudBackupMetadata | null>(null);
   const [pending, setPending] = useState<PendingRestore | null>(null);
+  /** Mais de um backup na conta (um por celular): a pessoa escolhe qual restaurar */
+  const [choices, setChoices] = useState<{ token: string; files: DriveBackupFile[] } | null>(null);
 
   const reloadCloud = useCallback(async () => {
     if (!db) return;
@@ -147,7 +150,10 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
       if (!db) return;
       const token = await GoogleDriveService.getAccessToken(db);
       if (!token) throw new Error(NOT_CONNECTED);
-      setPending({ from: 'cloud', token });
+      const files = await GoogleDriveService.listBackups(token);
+      if (files.length === 0) throw new Error(`Nenhum backup na pasta "${GDRIVE_CONFIG.FOLDER_NAME}" desta conta.`);
+      if (files.length > 1) setChoices({ token, files });
+      else setPending({ from: 'cloud', token, file: files[0] });
     });
 
   const confirmRestore = () =>
@@ -157,7 +163,7 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
         const json =
           pending.from === 'file'
             ? pending.file.content
-            : (await GoogleDriveService.downloadLatestBackup(db, pending.token)).content;
+            : await GoogleDriveService.downloadBackup(pending.token, pending.file);
         const res = await importBackupJSON(json);
         if (!res.success) throw new Error(res.error || 'O arquivo não é um backup válido.');
       } finally {
@@ -179,6 +185,12 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
     disconnect,
     upload,
     askCloudRestore,
+    choices,
+    cancelChoice: () => setChoices(null),
+    chooseBackup: (file: DriveBackupFile) => {
+      if (choices) setPending({ from: 'cloud', token: choices.token, file });
+      setChoices(null);
+    },
     confirmRestore,
   };
 }

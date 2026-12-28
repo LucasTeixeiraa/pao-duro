@@ -93,7 +93,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
     setTitle(tx.title);
     setCents(toCents(tx.amount));
     // Mantém o rateio original: individual continua individual
-    applySharedTemplate(Boolean(tx.isShared), tx.customMyWeightPct);
+    applySharedTemplate(Boolean(tx.isShared), tx.customMyWeightPct, tx.houseFunding);
   };
 
   // No máximo 3 favoritos: com quebra de linha, mais que isso empurra o formulário
@@ -102,7 +102,7 @@ export const LaunchShortcuts: React.FC<{ form: LaunchForm; compact?: boolean }> 
   if (!last && favorites.length === 0 && !camera.available && !voice.available) return null;
 
   const label = (tx: Transaction) =>
-    `${tx.isShared ? 'A dois · ' : ''}${tx.title} · ${maskValue(formatCurrency(Math.abs(tx.amount)), isPrivacyMode)}`;
+    `${tx.houseFunding ? 'Casa · ' : tx.isShared ? 'A dois · ' : ''}${tx.title} · ${maskValue(formatCurrency(Math.abs(tx.amount)), isPrivacyMode)}`;
 
   return (
     // Quebra linha em vez de rolar para o lado: nenhum atalho fica escondido/cortado

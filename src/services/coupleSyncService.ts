@@ -95,6 +95,9 @@ export interface CoupleSyncPayload {
 
 export const COUPLE_SYNC_PAYLOAD_VERSION = 5;
 
+/** Nome enviado por quem não preencheu o perfil: não vale como nome da outra pessoa. */
+const DEFAULT_SENDER_NAME = 'Usuário';
+
 /** Tombstones mais velhos que isto não viajam mais (o outro lado já teve tempo de receber). */
 const TOMBSTONE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -110,6 +113,18 @@ const mirroredMyPct = (item: SharedTransactionSyncItem): number | undefined => {
     return roundTo2Decimals(100 - item.customMyWeightPct);
   }
   return undefined;
+};
+
+/** Pasta ainda desconhecida: `syncNow` recebe a de verdade, descoberta com a conta Google conectada. */
+const DRIVE_FOLDER_PENDING = 'drive';
+
+/** Chave AES-256 em Base64: 32 bytes. */
+const isValidKey = (key: string): boolean => {
+  try {
+    return base64ToUint8Array(key).length === 32;
+  } catch {
+    return false;
+  }
 };
 
 const errorDetail = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -335,7 +350,7 @@ export const CoupleSyncService = {
       is_manual_weight: number;
     }>('SELECT * FROM couple_settlements ORDER BY month_key DESC LIMIT 12');
 
-    const userName = (await AppSettingsRepository.get(db, 'profile_name')) || 'Usuário';
+    const userName = (await AppSettingsRepository.get(db, 'profile_name')) || DEFAULT_SENDER_NAME;
     // Metas do casal: só o que é dos dois (nome, alvo, prazo e o MEU aporte)
     const coupleGoals = CoupleGoalRepository.toSyncItems(
       await CoupleGoalRepository.getAllIncludingDeleted(db)
@@ -394,9 +409,15 @@ export const CoupleSyncService = {
    * outra falha (rede, HTTP, arquivo corrompido, chave errada, erro no merge) rejeita,
    * mantém `pending_couple_sync = '1'` e não mexe em `last_couple_sync_date`.
    */
-  async syncNow(db: SQLiteDatabase, accessToken: string): Promise<CoupleSyncResult> {
+  async syncNow(
+    db: SQLiteDatabase,
+    accessToken: string,
+    /** Pasta do app na conta Google conectada; sem ela, vale a gravada no pareamento */
+    driveFolderId?: string
+  ): Promise<CoupleSyncResult> {
     const meta = await this.getSyncMetadata(db);
-    if (!meta.isPaired || !meta.deviceRole || !meta.folderId) {
+    const folderId = driveFolderId ?? meta.folderId;
+    if (!meta.isPaired || !meta.deviceRole || !folderId) {
       throw new Error('Dispositivo não pareado para sincronização do casal.');
     }
 
@@ -417,7 +438,7 @@ export const CoupleSyncService = {
       const localPayload = await this.buildLocalSyncPayload(db, meta.deviceRole);
       const envelope = await this.encryptPayload(localPayload, secretKey);
       try {
-        await this.uploadEncryptedFile(accessToken, meta.folderId, myFileName, JSON.stringify(envelope));
+        await this.uploadEncryptedFile(accessToken, folderId, myFileName, JSON.stringify(envelope));
       } catch (err) {
         throw new Error(
           `Não foi possível enviar seus dados ao Google Drive. Verifique a conexão e tente de novo. (${errorDetail(err)})`
@@ -427,28 +448,16 @@ export const CoupleSyncService = {
       // 2. Baixa o arquivo do parceiro (null = ainda não enviou: não é erro)
       let partnerEnvelopeJson: string | null;
       try {
-        partnerEnvelopeJson = await this.downloadEncryptedFile(accessToken, meta.folderId, partnerFileName);
+        partnerEnvelopeJson = await this.downloadEncryptedFile(accessToken, folderId, partnerFileName);
       } catch (err) {
         throw new Error(
           `Não foi possível baixar os dados de ${partner} do Google Drive. Verifique a conexão e tente de novo. (${errorDetail(err)})`
         );
       }
 
-      let mergedCount = 0;
-      const mergeOut: { closures?: ClosureMergeSummary; conflicts?: number } = {};
-      if (partnerEnvelopeJson) {
-        let partnerPayload: CoupleSyncPayload;
-        try {
-          const partnerEnvelope = JSON.parse(partnerEnvelopeJson) as EncryptedSyncEnvelope;
-          partnerPayload = await this.decryptEnvelope(partnerEnvelope, secretKey);
-        } catch {
-          throw new Error(
-            `Não foi possível abrir o arquivo de ${partner}: a chave do casal não confere ou o arquivo está corrompido. Se continuar, refaça o pareamento.`
-          );
-        }
-        // Erro no merge desfaz tudo (withTransactionAsync) e sobe com a mensagem original
-        mergedCount = await this.mergePartnerPayload(db, partnerPayload, mergeOut);
-      }
+      const merged = partnerEnvelopeJson
+        ? await this.openAndMerge(db, partnerEnvelopeJson, secretKey, meta.deviceRole, partner)
+        : { mergedCount: 0, closures: null, conflicts: 0 };
 
       // Sucesso: limpa a pendência
       await AppSettingsRepository.set(db, 'pending_couple_sync', '0');
@@ -456,14 +465,115 @@ export const CoupleSyncService = {
 
       return {
         uploadedCount: localPayload.sharedTransactions.length,
-        mergedCount,
-        closures: mergeOut.closures ?? null,
-        conflicts: mergeOut.conflicts ?? 0,
+        ...merged,
       };
     } catch (err) {
       await AppSettingsRepository.set(db, 'pending_couple_sync', '1');
       throw err;
     }
+  },
+
+  /** Abre o pacote cifrado da outra pessoa e mescla. Erro no merge desfaz tudo e sobe com a mensagem original. */
+  async openAndMerge(
+    db: SQLiteDatabase,
+    envelopeJson: string,
+    secretKey: string,
+    myRole: 'userA' | 'userB',
+    partner: string
+  ): Promise<Omit<CoupleSyncResult, 'uploadedCount'>> {
+    let payload: CoupleSyncPayload;
+    try {
+      payload = await this.decryptEnvelope(JSON.parse(envelopeJson) as EncryptedSyncEnvelope, secretKey);
+    } catch {
+      throw new Error(
+        `Não foi possível abrir o arquivo de ${partner}: a chave do casal não confere ou o arquivo está corrompido. Se continuar, refaça o pareamento.`
+      );
+    }
+    if (payload.senderRole === myRole) {
+      throw new Error(`Este arquivo saiu deste celular. Escolha o que ${partner} enviou.`);
+    }
+    const out: { closures?: ClosureMergeSummary; conflicts?: number } = {};
+    const mergedCount = await this.mergePartnerPayload(db, payload, out);
+    return { mergedCount, closures: out.closures ?? null, conflicts: out.conflicts ?? 0 };
+  },
+
+  /**
+   * Sincronizar sem o Drive (contas Google diferentes, ou nenhuma): o mesmo pacote cifrado
+   * vai num arquivo, por onde a pessoa quiser. Só abre no aparelho pareado.
+   */
+  async exportForPartner(db: SQLiteDatabase): Promise<string> {
+    const { deviceRole, secretKey } = await this.requirePairing(db);
+    return JSON.stringify(await this.encryptPayload(await this.buildLocalSyncPayload(db, deviceRole), secretKey));
+  },
+
+  /** Recebe o arquivo gerado por `exportForPartner` no outro aparelho. */
+  async importFromPartner(db: SQLiteDatabase, envelopeJson: string): Promise<CoupleSyncResult> {
+    const { deviceRole, secretKey, partnerName } = await this.requirePairing(db);
+    const merged = await this.openAndMerge(db, envelopeJson, secretKey, deviceRole, partnerName);
+    await AppSettingsRepository.set(db, 'last_couple_sync_date', new Date().toISOString());
+    return { uploadedCount: 0, ...merged };
+  },
+
+  async requirePairing(
+    db: SQLiteDatabase
+  ): Promise<{ deviceRole: 'userA' | 'userB'; secretKey: string; partnerName: string }> {
+    const meta = await this.getSyncMetadata(db);
+    const secretKey = await AppSettingsRepository.get(db, 'couple_secret_key');
+    if (!meta.isPaired || !meta.deviceRole || !secretKey) {
+      throw new Error('Este celular ainda não está conectado ao da outra pessoa.');
+    }
+    return { deviceRole: meta.deviceRole, secretKey, partnerName: meta.partnerName || 'a outra pessoa' };
+  },
+
+  /**
+   * Convite deste aparelho: gera a chave e já grava o pareamento daqui (o outro lado grava ao
+   * ler). Chamado de novo, devolve o mesmo convite: trocar a chave desconectaria quem já leu.
+   */
+  async createInvite(db: SQLiteDatabase): Promise<string> {
+    const meta = await this.getSyncMetadata(db);
+    let secretKey = await AppSettingsRepository.get(db, 'couple_secret_key');
+    if (!meta.isPaired || !secretKey) {
+      secretKey = this.generateSecretKey();
+      await this.setPairingInfo(db, {
+        coupleSecretKey: secretKey,
+        folderId: DRIVE_FOLDER_PENDING,
+        partnerName: '',
+        deviceRole: 'userA',
+      });
+    }
+    const invite: CouplePairingInfo = {
+      coupleSecretKey: secretKey,
+      folderId: DRIVE_FOLDER_PENDING,
+      partnerName: (await AppSettingsRepository.get(db, 'profile_name'))?.trim() || 'parceiro(a)',
+      // Papel de quem convida: quem lê assume o outro
+      deviceRole: meta.deviceRole ?? 'userA',
+    };
+    return JSON.stringify(invite);
+  },
+
+  /** Lê o convite do outro aparelho e devolve o nome de quem convidou. */
+  async acceptInvite(db: SQLiteDatabase, text: string): Promise<string> {
+    let invite: Partial<CouplePairingInfo>;
+    try {
+      // O convite pode ter vindo dentro de uma mensagem: pega só o trecho dele
+      invite = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Partial<CouplePairingInfo>;
+    } catch {
+      throw new Error('Este não é um convite do Pão Duro.');
+    }
+    if (!invite.coupleSecretKey || !isValidKey(invite.coupleSecretKey)) {
+      throw new Error('Este não é um convite do Pão Duro.');
+    }
+    if (invite.coupleSecretKey === (await AppSettingsRepository.get(db, 'couple_secret_key'))) {
+      throw new Error('Este convite é deste celular (ou já foi lido aqui). Leia-o no celular da outra pessoa.');
+    }
+    const partnerName = invite.partnerName?.trim() || 'parceiro(a)';
+    await this.setPairingInfo(db, {
+      coupleSecretKey: invite.coupleSecretKey,
+      folderId: invite.folderId || DRIVE_FOLDER_PENDING,
+      partnerName,
+      deviceRole: invite.deviceRole === 'userB' ? 'userA' : 'userB',
+    });
+    return partnerName;
   },
 
   /**
@@ -489,6 +599,11 @@ export const CoupleSyncService = {
         affected++;
       }
       const household = await HouseholdRepository.get(db);
+      // Quem convidou só descobre o nome da outra pessoa aqui
+      const senderName = partnerPayload.senderName?.trim();
+      if (senderName && senderName !== DEFAULT_SENDER_NAME) {
+        await AppSettingsRepository.set(db, 'couple_partner_name', senderName);
+      }
 
       // 1. Renda da outra pessoa em todos os meses recebidos. Mês quitado guarda a
       //    renda, mas os pesos e o líquido do acerto confirmado ficam como estão.

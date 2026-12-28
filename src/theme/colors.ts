@@ -67,6 +67,10 @@ export const colors = {
   onPrimary: '#04130D', // Texto/ícone sobre a esmeralda: branco ali tem contraste de só 2,5:1
   onAccent: '#FFFFFF', // Texto/ícone sobre os outros fundos coloridos (danger, couple…)
 
+  // QR Code: precisa de escuro no claro, mesmo no tema OLED
+  qrDark: '#000000',
+  qrLight: '#FFFFFF',
+
   // Sobreposições e utilitários translúcidos
   transparent: 'transparent',
   overlay: 'rgba(0, 0, 0, 0.72)', // Fundo de modais e folhas

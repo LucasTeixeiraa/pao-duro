@@ -79,8 +79,14 @@ export function deriveSplitState(input: {
   rule: ResolvedSplitRule | null;
   manual: { isShared: boolean; edited: boolean; myPct: number };
   defaultMyPct: number;
+  /** Casal com uma renda só: o gasto já nasce como da casa, sem percentual */
+  singleIncome?: boolean;
 }): SplitState {
-  const { source, canSplit, rule, manual, defaultMyPct } = input;
+  const { source, canSplit, rule, manual, defaultMyPct, singleIncome } = input;
+  if (singleIncome) {
+    const isShared = canSplit && (source === null || manual.isShared);
+    return { isShared, edited: false, myPct: defaultMyPct, byRule: false };
+  }
   if (source !== null) {
     const edited = manual.isShared && manual.edited;
     return {

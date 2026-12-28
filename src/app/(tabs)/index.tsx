@@ -13,17 +13,19 @@ import { useReceiptPrefill } from '../../hooks/useReceiptPrefill';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { HouseExpenseToggle } from '../../components/couple/HouseExpenseToggle';
 import { DateTimePickerModal } from '../../components/DateTimePickerModal';
 import { FixedExpensesModal } from '../../components/FixedExpensesModal';
 import { AmountInput, AmountInputHandle } from '../../components/launch/AmountInput';
 import { DescriptionField } from '../../components/launch/DescriptionField';
 import { FixedExpenseFields } from '../../components/launch/FixedExpenseFields';
 import { InstallmentsSelector } from '../../components/launch/InstallmentsSelector';
+import { LaunchFields } from '../../components/launch/LaunchFields';
 import { LinkAccountChip } from '../../components/launch/LinkAccountChip';
 import { LaunchHeader } from '../../components/launch/LaunchHeader';
 import { LaunchPicker, LaunchPickers } from '../../components/launch/LaunchPickers';
 import { LaunchShortcuts } from '../../components/launch/LaunchShortcuts';
-import { ACCOUNT_SOURCE_HINT, SAVE_LABEL } from '../../components/launch/launchLabels';
+import { SAVE_LABEL } from '../../components/launch/launchLabels';
 import { LaunchFieldsSkeleton } from '../../components/launch/LaunchSkeleton';
 import { OverdraftWarning } from '../../components/launch/OverdraftWarning';
 import { SplitSection } from '../../components/launch/SplitSection';
@@ -43,7 +45,6 @@ import { typography } from '../../theme/typography';
 import { TransactionClassification } from '../../types';
 import {
   formatCentsToBRL,
-  formatCurrency,
   formatDateTimeBR,
   getTodayDateString,
   maskValue,
@@ -129,8 +130,6 @@ export default function LaunchScreen() {
     }
   };
 
-  const money = (value: number) => maskValue(formatCurrency(value), isPrivacyMode);
-  const { activeCategory, activeSubcategory, activeAccount, activeCard, activePaymentMethod } = form;
   const amountColor = form.isIncome ? colors.income : colors.textPrimary;
   const dateLabel = form.dateTime.startsWith(getTodayDateString())
     ? `Hoje às ${form.dateTime.split('T')[1] ?? ''}`
@@ -175,51 +174,7 @@ export default function LaunchScreen() {
               <TransferSection form={form} isPrivacyMode={isPrivacyMode} onOpenPicker={setPicker} />
             ) : (
               <>
-                <Card variant="default" padding="none">
-                  <FieldRow
-                    label="Categoria"
-                    value={[activeCategory?.name, activeSubcategory].filter(Boolean).join(' · ')}
-                    placeholder="Nenhuma categoria deste tipo"
-                    icon={activeCategory?.icon ?? 'category'}
-                    iconFamily="material"
-                    color={activeCategory?.color}
-                    onPress={activeCategory ? () => setPicker('category') : undefined}
-                    divider
-                  />
-                  <FieldRow
-                    label={form.isIncome ? 'Recebido por' : 'Forma de pagamento'}
-                    value={activePaymentMethod?.name}
-                    icon={activePaymentMethod?.icon ?? 'wallet-outline'}
-                    color={activePaymentMethod?.color}
-                    onPress={() => setPicker('payment')}
-                    divider
-                  />
-                  {form.isCreditPurchase ? (
-                    <FieldRow
-                      label="Cartão"
-                      value={activeCard?.name}
-                      hint="Entra na fatura · não mexe no saldo das contas"
-                      icon="card-outline"
-                      color={activeCard?.color ?? colors.secondary}
-                      onPress={form.activeCards.length > 1 ? () => setPicker('card') : undefined}
-                    />
-                  ) : (
-                    <FieldRow
-                      label={form.isIncome ? 'Entra na conta' : 'Sai da conta'}
-                      value={activeAccount?.name}
-                      placeholder="Cadastre uma conta em Carteira"
-                      hint={
-                        activeAccount
-                          ? `${ACCOUNT_SOURCE_HINT[form.accountSource]}Saldo ${money(activeAccount.balance)}`
-                          : undefined
-                      }
-                      icon="business-outline"
-                      color={activeAccount?.color ?? colors.secondary}
-                      onPress={activeAccount ? () => setPicker('account') : undefined}
-                    />
-                  )}
-                </Card>
-
+                <LaunchFields form={form} isPrivacyMode={isPrivacyMode} onOpenPicker={setPicker} />
                 <LinkAccountChip form={form} />
 
                 {form.canInstallment ? (
@@ -239,7 +194,16 @@ export default function LaunchScreen() {
             <OverdraftWarning overdraft={form.overdraft} isPrivacyMode={isPrivacyMode} />
             <DescriptionField form={form} onFocus={scrollToFocused} />
 
-            {form.canSplit ? <SplitSection form={form} /> : null}
+            {!form.canSplit ? null : form.isSingleIncome ? (
+              <HouseExpenseToggle
+                value={form.isShared}
+                onChange={form.toggleShared}
+                funding={form.canChooseFunding ? form.houseFunding : undefined}
+                onChangeFunding={form.setHouseFunding}
+              />
+            ) : (
+              <SplitSection form={form} />
+            )}
 
             <Card variant="default" padding="none">
               <FieldRow

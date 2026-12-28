@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
+import { HomeHouseCard, HomePocketCard } from '../../components/home/HomeHouseCard';
 import { HomeToolbar } from '../../components/home/HomeToolbar';
 import { ForecastCard } from '../../components/home/ForecastCard';
 import { HomeTasksCard } from '../../components/home/HomeTasksCard';
@@ -47,9 +48,13 @@ export default function HomeScreen() {
     reloadAllData,
     sharedSummary,
     isSharedAccountActive,
+    isSingleIncome,
+    household,
     dashboardCostMode,
     setDashboardCostMode,
   } = useFinancial();
+
+  const withoutIncome = isSingleIncome && household.earner === 'partner';
 
   const actions = useTransactionActions();
   const upcomingBills = useUpcomingBills();
@@ -133,29 +138,40 @@ export default function HomeScreen() {
         <>
           <HomeTasksCard />
 
-          <BalanceHeroCard
-            totalBalance={totalBalance}
-            vaultTotal={vaultTotal}
-            openInvoices={creditInPeriod}
-            invoiceDebt={discountInvoices ? invoiceDebt : undefined}
-            income={selectedMonthSummary.totalIncome}
-            expense={selectedMonthSummary.totalExpense}
-            periodLabel={dashboardPeriod.label}
-            isPrivacyMode={isPrivacyMode}
-            showCostMode={isSharedAccountActive}
-            costMode={dashboardCostMode}
-            onChangeCostMode={setDashboardCostMode}
-          />
+          {withoutIncome ? (
+            // Sem renda própria, saldo e "para gastar hoje" não dizem nada: vale o orçamento da casa
+            <>
+              <HomeHouseCard />
+              <HomePocketCard balance={totalBalance} />
+            </>
+          ) : (
+            <>
+              <BalanceHeroCard
+                totalBalance={totalBalance}
+                vaultTotal={vaultTotal}
+                openInvoices={creditInPeriod}
+                invoiceDebt={discountInvoices ? invoiceDebt : undefined}
+                income={selectedMonthSummary.totalIncome}
+                expense={selectedMonthSummary.totalExpense}
+                periodLabel={dashboardPeriod.label}
+                isPrivacyMode={isPrivacyMode}
+                showCostMode={isSharedAccountActive && !isSingleIncome}
+                costMode={dashboardCostMode}
+                onChangeCostMode={setDashboardCostMode}
+              />
 
-          <View style={styles.row}>
-            <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
-          </View>
+              <View style={styles.row}>
+                <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
+              </View>
 
-          <ForecastCard isPrivacyMode={isPrivacyMode} />
+              <ForecastCard isPrivacyMode={isPrivacyMode} />
+            </>
+          )}
 
           <SavingHighlightCard />
 
-          {isSharedAccountActive ? (
+          {isSharedAccountActive && !withoutIncome ? <HomeHouseCard onlyWithBudget={!isSingleIncome} /> : null}
+          {isSharedAccountActive && !isSingleIncome ? (
             <CoupleBalanceCard
               summary={sharedSummary}
               isPrivacyMode={isPrivacyMode}

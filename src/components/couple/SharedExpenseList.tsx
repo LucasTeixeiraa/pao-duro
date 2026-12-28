@@ -15,6 +15,8 @@ interface SharedExpenseListProps {
   monthMyPct: number;
   partnerName: string;
   isPrivacyMode: boolean;
+  /** Casal com uma renda só: sem percentual, mostra de onde saiu o dinheiro */
+  singleIncome?: boolean;
 }
 
 /** Despesas divididas do mês, com a parte de cada lançamento que cabe a você. */
@@ -23,6 +25,7 @@ export const SharedExpenseList: React.FC<SharedExpenseListProps> = ({
   monthMyPct,
   partnerName,
   isPrivacyMode,
+  singleIncome = false,
 }) => {
   if (transactions.length === 0) {
     return (
@@ -30,8 +33,12 @@ export const SharedExpenseList: React.FC<SharedExpenseListProps> = ({
         <EmptyState
           compact
           icon="people-outline"
-          title="Nenhuma despesa dividida neste mês"
-          description='Ao lançar uma despesa, ative "Dividir esta despesa" para ela entrar no acerto.'
+          title={singleIncome ? 'Nenhum gasto da casa neste mês' : 'Nenhuma despesa dividida neste mês'}
+          description={
+            singleIncome
+              ? 'Todo gasto lançado com "Gasto da casa" ligado aparece aqui.'
+              : 'Ao lançar uma despesa, ative "Dividir esta despesa" para ela entrar no acerto.'
+          }
         />
       </Card>
     );
@@ -58,9 +65,15 @@ export const SharedExpenseList: React.FC<SharedExpenseListProps> = ({
               <Text style={styles.caption} numberOfLines={1}>
                 {formatDateOnlyBR(tx.date)} · pago por {tx.paidBy === 'partner' ? partnerName : 'você'}
               </Text>
-              <Text style={[styles.caption, { color: colors.coupleLight }]} numberOfLines={1}>
-                Sua parte <MoneyText value={myShare} privacy={isPrivacyMode} /> ({formatPercentage(myPct, 2)})
-              </Text>
+              {tx.houseFunding === 'received' ? (
+                <Text style={[styles.caption, { color: colors.coupleLight }]} numberOfLines={1}>
+                  Com dinheiro já recebido
+                </Text>
+              ) : tx.houseFunding ? null : (
+                <Text style={[styles.caption, { color: colors.coupleLight }]} numberOfLines={1}>
+                  Sua parte <MoneyText value={myShare} privacy={isPrivacyMode} /> ({formatPercentage(myPct, 2)})
+                </Text>
+              )}
             </View>
             <MoneyText value={tx.amount} privacy={isPrivacyMode} style={styles.amount} />
           </View>

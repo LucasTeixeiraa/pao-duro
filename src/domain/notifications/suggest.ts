@@ -66,13 +66,15 @@ export function resolveReview(input: {
   subcategory: string | null;
   coupleLinked: boolean;
   splitRules: CoupleSplitRule[];
+  /** Casal com uma renda só: todo gasto já entra como da casa */
+  singleIncome?: boolean;
 }): { isShared: boolean; requiresReview: boolean } {
   if (input.intent === 'transferencia_propria' || input.intent === 'pagamento_fatura') {
     return { isShared: false, requiresReview: true };
   }
-  if (input.intent === 'entrada' || !input.coupleLinked || !input.categoryId) {
-    return { isShared: false, requiresReview: false };
-  }
+  if (input.intent === 'entrada' || !input.coupleLinked) return { isShared: false, requiresReview: false };
+  if (input.singleIncome) return { isShared: true, requiresReview: false };
+  if (!input.categoryId) return { isShared: false, requiresReview: false };
   // O percentual não importa aqui: só se existe regra para a categoria/subcategoria
   const rule = resolveSplitRule(
     input.splitRules,

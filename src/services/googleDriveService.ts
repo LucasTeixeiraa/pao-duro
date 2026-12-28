@@ -1,6 +1,7 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 import { AppSettingsRepository } from '../db/repositories/AppSettingsRepository';
 import { GoogleAuth } from './googleAuth';
+import { backupDescription, chooseBackupTarget, DriveBackupFile, listBackupFiles } from './driveBackups';
 import { GDRIVE_CONFIG } from './driveConfig';
 export { GDRIVE_CONFIG };
 
@@ -136,22 +137,15 @@ export const GoogleDriveService = {
     const folderId = await this.ensureBackupFolder(accessToken);
     await AppSettingsRepository.set(db, 'gdrive_folder_id', folderId);
 
-    // 2. Verifica se o arquivo budgetcontrol-backup-latest.json já existe na pasta
-    const q = encodeURIComponent(
-      `name = '${GDRIVE_CONFIG.BACKUP_FILE_NAME}' and '${folderId}' in parents and trashed = false`
-    );
-    const searchUrl = `${GDRIVE_CONFIG.DRIVE_API_BASE}/files?q=${q}&fields=files(id,name)`;
-    const searchRes = await fetch(searchUrl, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+    // 2. O arquivo deste aparelho, se já existir. Sem conseguir listar, não grava: melhor
+    //    falhar do que criar uma cópia ou sobrescrever o backup de outro celular
+    const profileName = (await AppSettingsRepository.get(db, 'profile_name')) ?? '';
+    const target = chooseBackupTarget({
+      files: await this.listBackups(accessToken, folderId),
+      knownFileId: await AppSettingsRepository.get(db, 'last_cloud_backup_file_id'),
+      profileName,
     });
-
-    let existingFileId: string | null = null;
-    if (searchRes.ok) {
-      const sData = (await searchRes.json()) as { files?: DriveFileItem[] };
-      if (sData.files && sData.files.length > 0) {
-        existingFileId = sData.files[0].id;
-      }
-    }
+    const existingFileId = 'fileId' in target ? target.fileId : null;
 
     // Calcula tamanho real em bytes UTF-8
     const sizeBytes = new TextEncoder().encode(jsonContent).length;
@@ -183,9 +177,10 @@ export const GoogleDriveService = {
       // Cria novo arquivo com multipart
       const boundary = 'budgetcontrol_boundary_' + Date.now();
       const metadata = JSON.stringify({
-        name: GDRIVE_CONFIG.BACKUP_FILE_NAME,
+        name: 'name' in target ? target.name : GDRIVE_CONFIG.BACKUP_FILE_NAME,
         parents: [folderId],
         mimeType: 'application/json',
+        ...(profileName ? { description: backupDescription(profileName) } : null),
       });
 
       const delimiter = `\r\n--${boundary}\r\n`;
@@ -290,34 +285,24 @@ export const GoogleDriveService = {
     return { fileId: data.id };
   },
 
-  /**
-   * Baixa o conteúdo do backup mais recente no Google Drive.
-   */
-  async downloadLatestBackup(
-    db: SQLiteDatabase,
-    accessToken: string
-  ): Promise<{ content: string; fileId: string; modifiedTime?: string }> {
-    const folderId = await this.ensureBackupFolder(accessToken);
-    const q = encodeURIComponent(
-      `'${folderId}' in parents and trashed = false and (name = '${GDRIVE_CONFIG.BACKUP_FILE_NAME}' or mimeType = 'application/json')`
+  /** Backups da pasta do app, do mais recente ao mais antigo (pode haver um por celular). */
+  async listBackups(accessToken: string, knownFolderId?: string): Promise<DriveBackupFile[]> {
+    const folderId = knownFolderId ?? (await this.ensureBackupFolder(accessToken));
+    const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+    const listRes = await fetch(
+      `${GDRIVE_CONFIG.DRIVE_API_BASE}/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,name,description,size,modifiedTime)&pageSize=100`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
     );
-    const listUrl = `${GDRIVE_CONFIG.DRIVE_API_BASE}/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,name,size,modifiedTime)&pageSize=1`;
-
-    const listRes = await fetch(listUrl, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-
     if (!listRes.ok) {
       const errText = await listRes.text();
       throw new Error(`Erro ao consultar arquivos no Drive (${listRes.status}): ${errText}`);
     }
+    const listData = (await listRes.json()) as { files?: DriveBackupFile[] };
+    return listBackupFiles(listData.files ?? []);
+  },
 
-    const listData = (await listRes.json()) as { files?: DriveFileItem[] };
-    if (!listData.files || listData.files.length === 0) {
-      throw new Error('Nenhum arquivo de backup encontrado na pasta "Pão Duro Backups".');
-    }
-
-    const file = listData.files[0];
+  /** Baixa e confere um backup do Google Drive. */
+  async downloadBackup(accessToken: string, file: DriveBackupFile): Promise<string> {
     const downloadUrl = `${GDRIVE_CONFIG.DRIVE_API_BASE}/files/${file.id}?alt=media`;
 
     const downloadRes = await fetch(downloadUrl, {
@@ -341,10 +326,6 @@ export const GoogleDriveService = {
       throw new Error('Arquivo de backup corrompido ou formato JSON inválido.');
     }
 
-    return {
-      content,
-      fileId: file.id,
-      modifiedTime: file.modifiedTime,
-    };
+    return content;
   },
 };

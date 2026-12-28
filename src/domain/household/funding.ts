@@ -56,3 +56,10 @@ export function resolveSyncedHouseAccount(input: {
   if (changed && funding === 'house' && !iAmEarner) return null;
   return current ?? null;
 }
+
+/**
+ * Gasto que a outra pessoa pagou com dinheiro que já tinha recebido: para quem tem a renda
+ * ele já saiu quando foi entregue, então não soma de novo em "minhas despesas".
+ */
+export const isPaidWithReceivedMoney = (tx: { houseFunding?: HouseFunding; paidBy?: Payer }): boolean =>
+  tx.houseFunding === 'received' && tx.paidBy === 'partner';

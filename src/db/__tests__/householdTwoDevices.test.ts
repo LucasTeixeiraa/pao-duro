@@ -147,6 +147,23 @@ describe('gasto da casa', () => {
     expect(row(B, 'g3')).toMatchObject({ paid_by: 'partner', account_id: null, custom_my_weight_pct: 100 });
   });
 
+  it('o dinheiro já recebido não soma de novo nas despesas de quem tem a renda', async () => {
+    await spend(A, 'm1', { amount: 300, accountId: 'acc-test' });
+    await spend(B, 'm2', { amount: 40, houseFunding: 'received', accountId: 'acc-test' });
+    await spend(B, 'm3', { amount: 25, houseFunding: 'house' });
+    await syncRound();
+    const months = async (db: TestDatabase) => [
+      (await TransactionRepository.getMonthlySummary(db, '2026-12')).totalExpense,
+      (await TransactionRepository.getSummaryByRange(db, '2026-12-01', '2026-12-31')).totalExpense,
+      (await TransactionRepository.getCategoryExpensesByMonth(db, '2026-12'))[0].amount,
+      (await TransactionRepository.getCategoryExpensesByRange(db, '2026-12-01', '2026-12-31'))[0].amount,
+      (await TransactionRepository.getExpensesByPaymentMethod(db, '2026-12'))[0].amount,
+      (await TransactionRepository.getMonthlyHistoryByRange(db, '2026-12-01', '2026-12-31'))[0].expense,
+    ];
+    expect(new Set(await months(A))).toEqual(new Set([325]));
+    expect(new Set(await months(B))).toEqual(new Set([365]));
+  });
+
   it('nunca vira dívida nem entra no acerto, mesmo voltando a dividir', async () => {
     await spend(A, 'a1', { accountId: 'acc-test' });
     await spend(B, 'b1', { houseFunding: 'house' });
@@ -360,5 +377,62 @@ describe('backup e reset', () => {
     await resetDatabaseToDefaults(A);
     expect(await HouseBudgetRepository.getAll(A)).toEqual([]);
     expect((await HouseholdRepository.get(A)).accountId).toBeNull();
+  });
+});
+
+describe('conectar os aparelhos', () => {
+  const name = (db: TestDatabase, value: string) =>
+    db.runAsync("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('profile_name', ?)", [value]);
+  beforeEach(async () => {
+    await CoupleSyncService.unpair(A);
+    await CoupleSyncService.unpair(B);
+    await name(A, 'Ana');
+  });
+
+  it('o convite conecta os dois lados, um papel para cada', async () => {
+    const invite = await CoupleSyncService.createInvite(A);
+    // Colado do meio de uma mensagem também vale
+    expect(await CoupleSyncService.acceptInvite(B, `Oi! ${invite} beijo`)).toBe('Ana');
+    expect(await CoupleSyncService.getSyncMetadata(A)).toMatchObject({ isPaired: true, deviceRole: 'userA' });
+    expect(await CoupleSyncService.getSyncMetadata(B)).toMatchObject({ isPaired: true, deviceRole: 'userB', partnerName: 'Ana' });
+    // Mostrar o convite de novo não troca a chave de quem já leu
+    expect(await CoupleSyncService.createInvite(A)).toBe(invite);
+  });
+
+  it('recusa texto qualquer e o convite do próprio aparelho', async () => {
+    const invite = await CoupleSyncService.createInvite(A);
+    await expect(CoupleSyncService.acceptInvite(A, invite)).rejects.toThrow('deste celular');
+    for (const text of ['', 'olá', '{"a":1}', '{"coupleSecretKey":"abc","folderId":"x"}']) {
+      await expect(CoupleSyncService.acceptInvite(B, text)).rejects.toThrow('não é um convite');
+    }
+    expect((await CoupleSyncService.getSyncMetadata(B)).isPaired).toBe(false);
+  });
+
+  it('sincroniza por arquivo, sem Drive, e quem convidou descobre o nome da outra pessoa', async () => {
+    await CoupleSyncService.acceptInvite(B, await CoupleSyncService.createInvite(A));
+    await name(B, 'Bia');
+    await HouseholdRepository.setMode(A, 'single_income', 'me');
+    await HouseholdRepository.setHouseAccount(A, 'acc-test');
+    await CoupleSyncService.importFromPartner(B, await CoupleSyncService.exportForPartner(A));
+    await spend(B, 'arq', { houseFunding: 'house' });
+    const file = await CoupleSyncService.exportForPartner(B);
+    expect(file).not.toContain('Gasto arq');
+    expect((await CoupleSyncService.importFromPartner(A, file)).mergedCount).toBe(1);
+    expect(balance(A)).toBe(900);
+    expect((await CoupleSyncService.getSyncMetadata(A)).partnerName).toBe('Bia');
+    // Abrir o mesmo arquivo de novo não repete nada
+    expect((await CoupleSyncService.importFromPartner(A, file)).mergedCount).toBe(0);
+    expect(balance(A)).toBe(900);
+  });
+
+  it('arquivo do próprio aparelho ou de outro casal não entra', async () => {
+    await CoupleSyncService.acceptInvite(B, await CoupleSyncService.createInvite(A));
+    const mine = await CoupleSyncService.exportForPartner(A);
+    await expect(CoupleSyncService.importFromPartner(A, mine)).rejects.toThrow('saiu deste celular');
+    await CoupleSyncService.unpair(B);
+    await CoupleSyncService.createInvite(B);
+    await expect(CoupleSyncService.importFromPartner(B, mine)).rejects.toThrow('chave do casal não confere');
+    await CoupleSyncService.unpair(B);
+    await expect(CoupleSyncService.importFromPartner(B, mine)).rejects.toThrow('não está conectado');
   });
 });

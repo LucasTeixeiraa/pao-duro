@@ -8,6 +8,7 @@ import { Category, Transaction } from '../../types';
 import { isExpenseClassification } from '../../utils/classification';
 import { toCents } from '../../utils/currencyMath';
 import { getLocalDateISO } from '../../utils/formatters';
+import { isPaidWithReceivedMoney } from '../household/funding';
 
 export const BUDGET_ALERT_LEVELS = [80, 100] as const;
 export type BudgetAlertLevel = (typeof BUDGET_ALERT_LEVELS)[number];
@@ -35,7 +36,7 @@ export function planBudgetAlerts({ categories, transactions, now, sent }: PlanIn
   const monthKey = currentMonthKey(now);
   const spentCents = new Map<string, number>();
   for (const tx of transactions) {
-    if (!tx.date.startsWith(monthKey) || !isExpenseClassification(tx.classification)) continue;
+    if (!tx.date.startsWith(monthKey) || !isExpenseClassification(tx.classification) || isPaidWithReceivedMoney(tx)) continue;
     spentCents.set(tx.categoryId, (spentCents.get(tx.categoryId) ?? 0) + toCents(tx.amount));
   }
 

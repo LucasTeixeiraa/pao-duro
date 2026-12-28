@@ -91,6 +91,7 @@ export function useTransactionActions() {
           paidBy: tx.paidBy,
           customMyWeightPct: tx.customMyWeightPct,
           customPartnerWeightPct: tx.customPartnerWeightPct,
+          houseFunding: tx.houseFunding,
           tags: tags.length > 0 ? tags : undefined,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

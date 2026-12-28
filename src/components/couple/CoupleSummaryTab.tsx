@@ -1,20 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
-import { useDatabase } from '../../db/DatabaseContext';
+import { useHouseBudget } from '../../hooks/useHouseBudget';
 import { useSheet } from '../../hooks/useSheet';
-import { CoupleSyncService } from '../../services/coupleSyncService';
-import { GoogleDriveService } from '../../services/googleDriveService';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatPercentage } from '../../utils/formatters';
-import { CoupleSyncPairingModal } from './CoupleSyncPairingModal';
 import { Button, Card, CardDivider, Chip, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { CoupleGoalsSection } from './CoupleGoalsSection';
+import { CoupleSyncCard } from './CoupleSyncCard';
+import { HouseBudgetCard } from './HouseBudgetCard';
+import { HouseBudgetSheet, HouseBudgetTarget } from './HouseBudgetSheet';
 import { IncomeSheet } from './IncomeSheet';
 import { SharedExpenseList } from './SharedExpenseList';
 
@@ -28,8 +28,8 @@ interface CoupleSummaryTabProps {
 }
 
 /**
- * Aba "Resumo" de A Dois: quanto cada um pagou no mês, rendas e rateio, metas,
- * sincronização e as despesas divididas do mês.
+ * Aba "Resumo" de A Dois: quanto cada um pagou no mês, rendas e rateio, orçamento da casa,
+ * metas, sincronização e as despesas divididas do mês.
  */
 export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
   monthKey,
@@ -37,20 +37,17 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
   onOpenCalculator,
 }) => {
   const router = useRouter();
-  const { db } = useDatabase();
   const {
     sharedSummary,
     loadSharedSummary,
     updateCoupleSettlement,
     selectedMonthTransactions,
-    refreshSharedAccountStatus,
-    reloadAllData,
     isPrivacyMode,
   } = useFinancial();
 
   const incomeSheet = useSheet();
-  const [pairingVisible, setPairingVisible] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const budget = useHouseBudget(monthKey);
+  const budgetSheet = useSheet<HouseBudgetTarget>();
 
   useEffect(() => {
     void loadSharedSummary(monthKey);
@@ -65,7 +62,7 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
   const partnerIncome = settlement?.partnerIncome ?? 0;
 
   const sharedTransactions = useMemo(
-    () => selectedMonthTransactions.filter((tx) => tx.isShared),
+    () => selectedMonthTransactions.filter((tx) => tx.isShared && !tx.houseFunding),
     [selectedMonthTransactions]
   );
   const openInMonth = sharedTransactions.filter((tx) => !tx.settlementId).length;
@@ -93,59 +90,6 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
     },
     [monthKey, updateCoupleSettlement, loadSharedSummary]
   );
-
-  const handleSync = async () => {
-    if (!db) return;
-    const token = await GoogleDriveService.getAccessToken(db);
-    if (!token) {
-      Alert.alert(
-        'Google Drive desconectado',
-        'Conecte o Google Drive em Ajustes para sincronizar com a outra pessoa.',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Abrir Ajustes', onPress: () => router.push('/settings') },
-        ]
-      );
-      return;
-    }
-    setIsSyncing(true);
-    try {
-      const result = await CoupleSyncService.syncNow(db, token);
-      await reloadAllData();
-      await loadSharedSummary(monthKey);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const lines = [
-        result.mergedCount > 0
-          ? `${result.mergedCount} ${result.mergedCount === 1 ? 'novidade' : 'novidades'} de ${partnerName} (lançamentos e metas).`
-          : 'Tudo em dia: nada novo para receber.',
-      ];
-      const c = result.closures;
-      if (c && c.inserted > 0) {
-        lines.push(`${partnerName} confirmou ${c.inserted === 1 ? 'um acerto' : `${c.inserted} acertos`}. Veja em Cálculo do ajuste.`);
-      }
-      if (c && c.reverted > 0) {
-        lines.push(
-          `${partnerName} desfez ${c.reverted === 1 ? 'um acerto' : `${c.reverted} acertos`}; os gastos voltaram para o cálculo.` +
-            (c.revertedWithTransfer > 0
-              ? ` O lançamento que você tinha registrado do seu lado foi apagado e o saldo da conta voltou.`
-              : '')
-        );
-      }
-      if (c && c.divergences > 0) {
-        lines.push('Há acertos em conflito entre os dois aparelhos. Confira em Cálculo do ajuste.');
-      }
-      if (result.conflicts > 0) {
-        lines.push(
-          `${partnerName} mudou ou excluiu ${result.conflicts === 1 ? 'um gasto que já está' : `${result.conflicts} gastos que já estão`} num acerto confirmado aqui. Nada foi alterado: para aceitar, desfaça o acerto em Cálculo do ajuste e sincronize de novo.`
-        );
-      }
-      Alert.alert('Sincronizado', lines.join('\n\n'));
-    } catch (err) {
-      Alert.alert('Não foi possível sincronizar', errorMessage(err));
-    } finally {
-      setIsSyncing(false);
-    }
-  };
 
   let headline = 'Tudo em dia';
   let detail = 'Ninguém deve nada neste mês.';
@@ -251,6 +195,15 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
         </View>
       </Card>
 
+      <HouseBudgetCard
+        status={budget.status}
+        monthKey={monthKey}
+        isPrivacyMode={isPrivacyMode}
+        onEditTotal={() => budgetSheet.open({ kind: 'total' })}
+        onEditCategory={(line) => budgetSheet.open({ kind: 'category', key: line.key })}
+        onAddCategory={() => budgetSheet.open({ kind: 'new' })}
+      />
+
       <CoupleGoalsSection
         myIncome={myIncome}
         partnerIncome={partnerIncome}
@@ -258,16 +211,7 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
         isPrivacyMode={isPrivacyMode}
       />
 
-      <View style={styles.syncRow}>
-        <Button
-          label={isSyncing ? 'Sincronizando' : 'Sincronizar'}
-          variant="secondary"
-          icon="cloud-upload-outline"
-          loading={isSyncing}
-          onPress={() => void handleSync()}
-        />
-        <Button label="Pareamento" variant="ghost" icon="qr-code-outline" onPress={() => setPairingVisible(true)} />
-      </View>
+      <CoupleSyncCard partnerName={partnerName} onSynced={() => void loadSharedSummary(monthKey)} />
 
       <View>
         <SectionHeader title={`Despesas divididas (${sharedTransactions.length})`} />
@@ -286,14 +230,12 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
         partnerName={partnerName}
         onClose={incomeSheet.close}
       />
-      <CoupleSyncPairingModal
-        visible={pairingVisible}
-        onClose={() => {
-          setPairingVisible(false);
-          // Pode ter despareado dentro da folha: a seção some se não houver mais vínculo
-          void refreshSharedAccountStatus();
-        }}
-        onPairingComplete={() => void refreshSharedAccountStatus()}
+      <HouseBudgetSheet
+        key={`house-budget-${budgetSheet.sheetKey}`}
+        visible={budgetSheet.visible}
+        target={budgetSheet.payload}
+        controller={budget}
+        onClose={budgetSheet.close}
       />
     </>
   );
@@ -369,10 +311,5 @@ const styles = StyleSheet.create({
   rulesButton: {
     alignSelf: 'flex-start',
     marginTop: spacing[5],
-  },
-  syncRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
   },
 });

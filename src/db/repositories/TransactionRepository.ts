@@ -75,6 +75,13 @@ interface CategoryExpenseRow {
   budget_limit: number | null;
 }
 
+/**
+ * O que soma em "minhas despesas". Fica de fora o gasto da casa que a outra pessoa pagou
+ * com dinheiro já recebido (`isPaidWithReceivedMoney`): contaria duas vezes.
+ */
+const countsHere = (alias = ''): string =>
+  `NOT (COALESCE(${alias}house_funding, '') = 'received' AND ${alias}paid_by = 'partner')`;
+
 const normalizeDate = (d?: string): string => {
   if (!d) {
     const now = new Date();
@@ -981,7 +988,7 @@ export const TransactionRepository = {
          COALESCE(SUM(CASE WHEN classification = 'despesa_fixa' THEN amount ELSE 0 END), 0) AS fixedExpense,
          COALESCE(SUM(CASE WHEN classification = 'despesa_variavel' THEN amount ELSE 0 END), 0) AS variableExpense
        FROM transactions
-       WHERE date >= ? AND date <= ?`,
+       WHERE date >= ? AND date <= ? AND ${countsHere()}`,
       [startDate, toEndBound(endDate)]
     );
 
@@ -1014,7 +1021,7 @@ export const TransactionRepository = {
          MAX(c.budget_limit) AS budget_limit
        FROM transactions t
        LEFT JOIN categories c ON c.id = t.category_id
-       WHERE t.date >= ? AND t.date <= ? AND t.classification IN ('despesa_fixa', 'despesa_variavel')
+       WHERE t.date >= ? AND t.date <= ? AND ${countsHere('t.')} AND t.classification IN ('despesa_fixa', 'despesa_variavel')
        GROUP BY t.category_name, t.category_color, t.category_icon
        ORDER BY amount DESC`,
       [startDate, toEndBound(endDate)]
@@ -1061,7 +1068,7 @@ export const TransactionRepository = {
          COALESCE(SUM(amount), 0) AS amount,
          COUNT(*) AS count
        FROM transactions
-       WHERE date >= ? AND date <= ? AND classification IN ('despesa_fixa', 'despesa_variavel')
+       WHERE date >= ? AND date <= ? AND ${countsHere()} AND classification IN ('despesa_fixa', 'despesa_variavel')
        GROUP BY COALESCE(payment_method_name, 'Outros')
        ORDER BY amount DESC`,
       [startDate, toEndBound(endDate)]
@@ -1094,7 +1101,7 @@ export const TransactionRepository = {
          COALESCE(SUM(CASE WHEN classification = 'receita' THEN amount ELSE 0 END), 0) AS income,
          COALESCE(SUM(CASE WHEN classification IN ('despesa_fixa', 'despesa_variavel') THEN amount ELSE 0 END), 0) AS expense
        FROM transactions
-       WHERE date >= ? AND date <= ?
+       WHERE date >= ? AND date <= ? AND ${countsHere()}
        GROUP BY substr(date, 1, 7)
        ORDER BY month_key ASC`,
       [startDate, toEndBound(endDate)]
@@ -1167,7 +1174,7 @@ export const TransactionRepository = {
          COALESCE(SUM(CASE WHEN classification = 'despesa_fixa' THEN amount ELSE 0 END), 0) AS fixedExpense,
          COALESCE(SUM(CASE WHEN classification = 'despesa_variavel' THEN amount ELSE 0 END), 0) AS variableExpense
        FROM transactions
-       WHERE substr(date, 1, 7) = ?`,
+       WHERE substr(date, 1, 7) = ? AND ${countsHere()}`,
       [monthKey]
     );
 
@@ -1199,7 +1206,7 @@ export const TransactionRepository = {
          MAX(c.budget_limit) AS budget_limit
        FROM transactions t
        LEFT JOIN categories c ON c.id = t.category_id
-       WHERE substr(t.date, 1, 7) = ? AND t.classification IN ('despesa_fixa', 'despesa_variavel')
+       WHERE substr(t.date, 1, 7) = ? AND ${countsHere('t.')} AND t.classification IN ('despesa_fixa', 'despesa_variavel')
        GROUP BY t.category_name, t.category_color, t.category_icon
        ORDER BY amount DESC`,
       [monthKey]
@@ -1270,7 +1277,7 @@ export const TransactionRepository = {
          COALESCE(SUM(CASE WHEN classification = 'receita' THEN amount ELSE 0 END), 0) AS income,
          COALESCE(SUM(CASE WHEN classification IN ('despesa_fixa', 'despesa_variavel') THEN amount ELSE 0 END), 0) AS expense
        FROM transactions
-       WHERE substr(date, 1, 7) >= ? AND substr(date, 1, 7) <= ?
+       WHERE substr(date, 1, 7) >= ? AND substr(date, 1, 7) <= ? AND ${countsHere()}
        GROUP BY substr(date, 1, 7)
        ORDER BY month_key ASC`,
       [startMonth, endMonth]
@@ -1311,7 +1318,7 @@ export const TransactionRepository = {
          COALESCE(SUM(amount), 0) AS amount,
          COUNT(*) AS count
        FROM transactions
-       WHERE substr(date, 1, 7) = ? AND classification IN ('despesa_fixa', 'despesa_variavel')
+       WHERE substr(date, 1, 7) = ? AND ${countsHere()} AND classification IN ('despesa_fixa', 'despesa_variavel')
        GROUP BY COALESCE(payment_method_name, 'Outros')
        ORDER BY amount DESC`,
       [monthKey]

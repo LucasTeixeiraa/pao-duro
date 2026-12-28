@@ -24,6 +24,7 @@ import {
   RawNotification,
 } from '../../domain/notifications/types';
 import { isCoupleLinked } from '../coupleLink';
+import { HouseholdRepository } from './HouseholdRepository';
 import { SplitRuleRepository } from './SplitRuleRepository';
 import { TransactionRepository } from './TransactionRepository';
 
@@ -149,6 +150,7 @@ interface IngestContext {
   history: MerchantHistory[];
   classes: Map<string, string>;
   coupleLinked: boolean;
+  singleIncome: boolean;
   splitRules: CoupleSplitRule[];
   savedTxs: { id: string; amount: number; date: string; classification: string }[];
 }
@@ -158,7 +160,7 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
   const from = getLocalDateISO(new Date(Math.min(...times) - DAY_MS));
   const to = getLocalDateISO(new Date(Math.max(...times) + DAY_MS));
 
-  const [links, paymentMethods, rules, historyRows, categories, coupleLinked, splitRules, savedTxs] = await Promise.all([
+  const [links, paymentMethods, rules, historyRows, categories, coupleLinked, splitRules, household, savedTxs] = await Promise.all([
     loadLinks(db),
     loadPaymentMethods(db),
     db.getAllAsync<{
@@ -181,6 +183,7 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
     ),
     isCoupleLinked(db),
     SplitRuleRepository.getAll(db),
+    HouseholdRepository.get(db),
     db.getAllAsync<{ id: string; amount: number; date: string; classification: string }>(
       'SELECT id, amount, date, classification FROM transactions WHERE substr(date, 1, 10) BETWEEN ? AND ?',
       [from, to]
@@ -212,6 +215,7 @@ async function loadContext(db: SQLiteDatabase, items: ParsedNotification[]): Pro
     history: [...history.values()],
     classes: new Map(categories.map((c) => [c.id, c.classification])),
     coupleLinked,
+    singleIncome: household.mode === 'single_income',
     splitRules,
     savedTxs,
   };
@@ -248,6 +252,7 @@ function suggestFor(
     subcategory: category?.subcategory ?? null,
     coupleLinked: ctx.coupleLinked,
     splitRules: ctx.splitRules,
+    singleIncome: ctx.singleIncome,
   });
   return {
     ...link,
@@ -592,12 +597,23 @@ export const NotificationInboxRepository = {
       coupleLinked: await isCoupleLinked(db),
       splitRules: await SplitRuleRepository.getAll(db),
     });
+    // Com uma renda só, a categoria não decide nada: vale o interruptor "Gasto da casa"
+    if ((await HouseholdRepository.get(db)).mode === 'single_income') review.isShared = row.is_shared === 1;
     await db.runAsync(
       `UPDATE notification_inbox
        SET category_id = ?, subcategory = ?, is_shared = ?, requires_review = ?, updated_at = ?
        WHERE id = ?`,
       [choice.categoryId, choice.subcategory, review.isShared ? 1 : 0, review.requiresReview ? 1 : 0, Date.now(), id]
     );
+  },
+
+  /** Interruptor "Gasto da casa" (casal com uma renda só). */
+  async setShared(db: SQLiteDatabase, id: string, shared: boolean): Promise<void> {
+    const result = await db.runAsync(
+      "UPDATE notification_inbox SET is_shared = ?, updated_at = ? WHERE id = ? AND status = 'pending'",
+      [shared ? 1 : 0, Date.now(), id]
+    );
+    if (result.changes === 0) throw new Error('Item não está mais pendente na fila.');
   },
 
   /**

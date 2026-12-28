@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useFinancial } from '../../context/FinancialContext';
+import { useDatabase } from '../../db/DatabaseContext';
+import { HouseholdRepository } from '../../db/repositories';
 import { resolveMonthToOffer } from '../../domain/closures';
 import { daysWithoutLaunch, STALE_AFTER_DAYS } from '../../domain/home/staleData';
 import { useMonthCloseDay } from '../../hooks/useMonthCloseDay';
@@ -30,7 +32,16 @@ interface HomeTask {
  */
 export const HomeTasksCard: React.FC = () => {
   const router = useRouter();
-  const { transactions, closures, activeAccounts } = useFinancial();
+  const {
+    transactions,
+    transactionsVersion,
+    closures,
+    activeAccounts,
+    isSharedAccountActive,
+    isSingleIncome,
+    household,
+  } = useFinancial();
+  const { db } = useDatabase();
   const inboxCount = usePendingInboxCount();
   const [closeDay] = useMonthCloseDay();
   const [balancesVisible, setBalancesVisible] = useState(false);
@@ -38,13 +49,30 @@ export const HomeTasksCard: React.FC = () => {
 
   const staleDays = useMemo(() => daysWithoutLaunch(transactions, today), [transactions, today]);
   const cashAccounts = useMemo(() => activeAccounts.filter((a) => a.type !== 'investment'), [activeAccounts]);
-  const noBalances = cashAccounts.length > 0 && cashAccounts.every((a) => toCents(a.balance) === 0);
+  // Quem não tem a renda não precisa manter saldos: acompanha o orçamento da casa
+  const withoutIncome = isSingleIncome && household.earner === 'partner';
+  const noBalances = !withoutIncome && cashAccounts.length > 0 && cashAccounts.every((a) => toCents(a.balance) === 0);
   const monthToClose = useMemo(() => {
     const closedMonths = closures
       .filter((c) => c.kind === 'month_close' && c.status === 'confirmed')
       .map((c) => c.periodStart.slice(0, 7));
     return resolveMonthToOffer({ setting: closeDay, today, closedMonths });
   }, [closures, closeDay, today]);
+
+  // O app antigo da outra pessoa não conhece gasto da casa nem orçamento: relido a cada sincronização
+  const [partnerOutdated, setPartnerOutdated] = useState(false);
+  useEffect(() => {
+    if (!db || !isSharedAccountActive) return;
+    let alive = true;
+    HouseholdRepository.partnerNeedsUpdate(db)
+      .then((outdated) => {
+        if (alive) setPartnerOutdated(outdated);
+      })
+      .catch((err) => console.warn('[Início] falha ao ler a versão da outra pessoa', err));
+    return () => {
+      alive = false;
+    };
+  }, [db, isSharedAccountActive, transactionsVersion]);
 
   const tasks: HomeTask[] = [];
   if (inboxCount > 0) {
@@ -75,6 +103,26 @@ export const HomeTasksCard: React.FC = () => {
       title: 'Informe o saldo das contas',
       caption: 'Estão todas zeradas. Com o saldo, a previsão funciona',
       onPress: () => setBalancesVisible(true),
+    });
+  }
+  if (isSingleIncome && household.earner === 'me' && !household.accountId) {
+    tasks.push({
+      key: 'house-account',
+      icon: 'home-outline',
+      color: colors.coupleLight,
+      title: 'Escolha a conta da casa',
+      caption: 'É dela que saem os gastos lançados no outro celular',
+      onPress: () => router.push({ pathname: '/settings', params: { open: 'house' } }),
+    });
+  }
+  if (isSharedAccountActive && partnerOutdated) {
+    tasks.push({
+      key: 'partner-update',
+      icon: 'phone-portrait-outline',
+      color: colors.warning,
+      title: 'Atualize o outro celular',
+      caption: 'A versão de lá é antiga e não entende os gastos da casa',
+      onPress: () => router.push({ pathname: '/settings', params: { open: 'pairing' } }),
     });
   }
   if (monthToClose) {
