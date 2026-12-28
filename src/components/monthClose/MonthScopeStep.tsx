@@ -50,7 +50,7 @@ export const MonthScopeStep: React.FC<MonthScopeStepProps> = ({
       </View>
       <Text style={styles.caption}>
         Data de fechamento: {formatDateOnlyBR(closeDate)} ({describeMonthCloseDay(setting).toLowerCase()}). Mude o
-        padrão em Ajustes › Fechamento do mês.
+        padrão em Ajustes › Dia de fechamento.
       </Text>
       {closed.has(monthKey) ? (
         <MonthNotice tone="info" text="Este mês já foi fechado. Na próxima etapa você vê o resumo e pode desfazer." />

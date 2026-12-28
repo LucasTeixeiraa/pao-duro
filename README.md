@@ -150,7 +150,7 @@ Antes do primeiro build, troque o que identifica o app original:
 
 ## Restaurando dados
 
-Em **Ajustes › Arquivo local (.json) › Restaurar Dados Locais**, escolha um JSON exportado pelo próprio app. A restauração **substitui** todos os dados do aparelho. Backups de versões antigas do app continuam sendo aceitos.
+Em **Ajustes › Backup e restauração › Restaurar**, escolha um JSON exportado pelo próprio app. A restauração **substitui** todos os dados do aparelho. Backups de versões antigas do app continuam sendo aceitos.
 
 Para importar o extrato de um banco (CSV/OFX), use **Importar extrato**, que mostra uma prévia antes de gravar. A importação também **concilia**: compara o extrato com o que já está no app, importa só o que falta e, se o saldo não bater, oferece ajustar o saldo da conta.
 

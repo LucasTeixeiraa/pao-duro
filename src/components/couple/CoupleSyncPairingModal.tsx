@@ -132,7 +132,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
-        'Pareamento Concluído!',
+        'Pareamento concluído',
         `Este aparelho foi configurado como [${assignedRole}] e conectado à pasta compartilhada com ${parsed.partnerName}.`
       );
 
@@ -140,7 +140,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao processar código';
-      Alert.alert('Erro de Pareamento', msg);
+      Alert.alert('Não foi possível parear', msg);
     } finally {
       setIsProcessing(false);
     }
@@ -166,7 +166,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
   const handleCopyCode = () => {
     setIsCopied(true);
     Alert.alert(
-      'Código de Pareamento Pronto!',
+      'Código pronto',
       'O código de pareamento foi gerado. Você pode copiá-lo e enviar para a outra pessoa, ou deixar que ela escaneie esta tela com a câmera.'
     );
   };
@@ -184,7 +184,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
           {/* Header */}
           <View style={styles.modalHeader}>
             <View>
-              <Text style={styles.modalTitle}>Sincronização do Casal (E2EE)</Text>
+              <Text style={styles.modalTitle}>Conta compartilhada</Text>
               <Text style={styles.modalSubtitle}>
                 Criptografia AES-256 e escritor único sem conflito
               </Text>
@@ -297,12 +297,12 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
                     color={colors.onAccent}
                   />
                   <Text style={styles.copyBtnText}>
-                    {isCopied ? 'Código Copiado!' : 'Copiar Código de Pareamento'}
+                    {isCopied ? 'Código copiado' : 'Copiar código'}
                   </Text>
                 </TouchableOpacity>
 
                 <View style={styles.instructionsBox}>
-                  <Text style={styles.instructionsTitle}>Passo a Passo:</Text>
+                  <Text style={styles.instructionsTitle}>Passo a passo</Text>
                   <Text style={styles.instructionsText}>
                     1. No outro celular, abra o Pão Duro e vá em Ajustes &gt; Conta compartilhada.{'\n'}
                     2. Toque em &quot;Conectar / Escanear (B)&quot;.{'\n'}
@@ -349,7 +349,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
                           style={styles.requestPermBtn}
                           onPress={requestPermission}
                         >
-                          <Text style={styles.requestPermBtnText}>Conceder Permissão</Text>
+                          <Text style={styles.requestPermBtnText}>Permitir câmera</Text>
                         </TouchableOpacity>
                       </View>
                     )}
@@ -402,7 +402,7 @@ export const CoupleSyncPairingModal: React.FC<CoupleSyncPairingModalProps> = ({
                   ) : (
                     <>
                       <Ionicons name="link" size={18} color={colors.onAccent} />
-                      <Text style={styles.connectBtnText}>Efetivar Conexão do Casal</Text>
+                      <Text style={styles.connectBtnText}>Parear</Text>
                     </>
                   )}
                 </TouchableOpacity>

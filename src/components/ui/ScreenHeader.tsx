@@ -115,7 +115,6 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 const styles = StyleSheet.create({
   header: {
     backgroundColor: colors.background,
-    paddingHorizontal: layout.screenPadding,
   },
   headerRow: {
     flexDirection: 'row',

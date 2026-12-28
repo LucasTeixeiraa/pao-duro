@@ -100,7 +100,7 @@ export default function TabLayout() {
                 accessibilityHint="Toque para registrar um lançamento. Segure para ações rápidas."
               >
                 <View style={styles.centralButton}>
-                  <MaterialIcons name="add" size={28} color={colors.onAccent} />
+                  <MaterialIcons name="add" size={28} color={colors.onPrimary} />
                 </View>
               </Pressable>
             ),

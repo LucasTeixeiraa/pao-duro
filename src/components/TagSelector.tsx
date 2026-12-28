@@ -43,7 +43,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
       <View style={styles.headerRow}>
         <View style={styles.labelRow}>
           <Ionicons name="pricetag-outline" size={14} color={colors.textSecondary} />
-          <Text style={styles.label}>Tags / Projeto (Opcional)</Text>
+          <Text style={styles.label}>Tags (opcional)</Text>
         </View>
 
         <TouchableOpacity
@@ -52,7 +52,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
           activeOpacity={0.7}
         >
           <Ionicons name="add" size={14} color={colors.primaryLight} />
-          <Text style={styles.addBtnText}>Nova Tag</Text>
+          <Text style={styles.addBtnText}>Nova tag</Text>
         </TouchableOpacity>
       </View>
 
@@ -89,7 +89,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
         })}
       </View>
 
-      {/* Modal para Adicionar Nova Tag */}
+      {/* Modal para Adicionar Nova tag */}
       <Modal
         visible={isModalOpen}
         transparent
@@ -99,7 +99,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Criar Nova Tag</Text>
+              <Text style={styles.modalTitle}>Nova tag</Text>
               <TouchableOpacity
                 onPress={() => setIsModalOpen(false)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

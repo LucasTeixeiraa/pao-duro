@@ -44,7 +44,7 @@ export function useNotificationCapture(): void {
         if (!(await NotificationDiagnosticsRepository.isEnabled(db))) return;
         await NotificationDiagnosticsRepository.record(db, diagnose(fresh, NOTIFICATION_TEST_MODE));
       } catch (error) {
-        console.warn('[captura] falha no Gravador de Diagnóstico:', error);
+        console.warn('[captura] falha no Gravador de diagnóstico:', error);
       }
     };
 

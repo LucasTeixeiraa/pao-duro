@@ -11,7 +11,6 @@ import { BudgetList } from '../../components/plan/BudgetList';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import {
-  Button,
   Card,
   ConfirmActionModal,
   EmptyState,
@@ -244,15 +243,6 @@ export default function PlanScreen() {
             )}
           </View>
 
-          <View>
-            <SectionHeader title="Ferramentas" />
-            <View style={styles.tools}>
-              <Button label="Categorias" variant="secondary" size="sm" icon="pricetags-outline" onPress={() => router.push('/categories')} />
-              <Button label="Calendário" variant="secondary" size="sm" icon="calendar-outline" onPress={() => router.push('/calendar')} />
-              <Button label="Importar" variant="secondary" size="sm" icon="download-outline" onPress={() => router.push('/import')} />
-            </View>
-          </View>
-
           {!isSharedAccountActive ? (
             <Card variant="default">
               <EmptyState
@@ -328,10 +318,5 @@ const styles = StyleSheet.create({
     ...typography.text.caption,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
-  },
-  tools: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[4],
   },
 });

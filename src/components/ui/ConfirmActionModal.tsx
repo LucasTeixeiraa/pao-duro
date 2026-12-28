@@ -30,7 +30,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
   title,
   description,
   accountingEffect,
-  confirmLabel = 'Confirmar Exclusão',
+  confirmLabel = 'Excluir',
   cancelLabel = 'Cancelar',
   icon = 'trash-outline',
   variant = 'danger',

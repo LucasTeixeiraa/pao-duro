@@ -51,14 +51,14 @@ Siga na ordem. Cada passo diz como saber que deu certo.
    2. depois do merge, gere o APK a partir da `main`;
    3. crie a release com o APK e o SHA-256: `gh release create vX.Y.Z paoduro-vX.Y.Z.apk --title "Pão Duro vX.Y.Z" --notes-file notas.md`.
 
-Dados reais nunca entram neste repositório: para testar com volume, restaure um backup em Ajustes › Arquivo local, no aparelho.
+Dados reais nunca entram neste repositório: para testar com volume, restaure um backup em Ajustes › Backup e restauração, no aparelho.
 
 ## Mapa da arquitetura
 
 **Bootstrap** (`src/app/_layout.tsx`): `GestureHandlerRootView → DatabaseProvider → FinancialProvider → Stack`.
 
 - O `DatabaseProvider` (`src/db/DatabaseContext.tsx`) aguarda `initDatabase()` (`src/db/database.ts`). Ele abre `budgetcontrol.db`, liga WAL e foreign keys, cria o schema e roda as migrations pendentes.
-- Antes de aplicar uma migration, guarda uma cópia do banco no aparelho (`src/db/preUpdateCopy.ts`; as 2 últimas). Voltar a ela: Ajustes › Backup › Restaurar.
+- Antes de aplicar uma migration, guarda uma cópia do banco no aparelho (`src/db/preUpdateCopy.ts`; as 2 últimas). Voltar a ela: Ajustes › Backup e restauração › Restaurar.
 - Um banco novo é semeado a partir de `src/data/initialUserBackup.json`, que tem categorias e formas de pagamento genéricas e zero lançamentos.
 - Um banco ainda na v7 é atualizado no lugar; qualquer versão mais antiga é recriada.
 
@@ -85,7 +85,8 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 **Telas** (`src/app/`):
 
 - Abas: Início (`dashboard`), Extrato (`transactions`), Lançar (`index`), Carteira (`cards`) e Planejar (`goals`).
-- Pilha: ajustes, categorias, calendário, importação de extrato, fechamento do mês e regras de divisão.
+- Pilha: ajustes, categorias, calendário, importação de extrato, avisos do banco, fechamento do mês e regras de divisão. Um endereço que não existe volta ao Início (`+not-found.tsx`).
+- Cabeçalhos: nas abas, `TopHudHeader` (nuvem com o estado do backup, olho e Ajustes); na pilha, `ScreenHeader`. Cada ferramenta tem um lugar só, em Ajustes, que aceita `?open=fixed|payment|backup|pairing`.
 
 **Serviços** (`src/services/`):
 

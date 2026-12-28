@@ -64,7 +64,8 @@ export const colors = {
   textMuted: '#64748B',
   textInverse: '#07090E',
   textDisabled: '#475569',
-  onAccent: '#FFFFFF', // Texto/ícone sobre fundos coloridos (primary, danger, couple…)
+  onPrimary: '#04130D', // Texto/ícone sobre a esmeralda: branco ali tem contraste de só 2,5:1
+  onAccent: '#FFFFFF', // Texto/ícone sobre os outros fundos coloridos (danger, couple…)
 
   // Sobreposições e utilitários translúcidos
   transparent: 'transparent',

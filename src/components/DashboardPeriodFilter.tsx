@@ -42,13 +42,13 @@ const MONTH_SHORT_NAMES = [
 ];
 
 const QUICK_PRESETS: { key: DashboardPeriodPreset; label: string }[] = [
-  { key: 'this_month', label: 'Este Mês' },
+  { key: 'this_month', label: 'Este mês' },
   { key: 'last_7_days', label: '7 Dias' },
-  { key: 'last_month', label: 'Mês Anterior' },
+  { key: 'last_month', label: 'Mês anterior' },
   { key: 'last_3_months', label: '3 Meses' },
   { key: 'last_6_months', label: '6 Meses' },
-  { key: 'this_year', label: 'Este Ano' },
-  { key: 'all_time', label: 'Todo Período' },
+  { key: 'this_year', label: 'Este ano' },
+  { key: 'all_time', label: 'Todo o período' },
   { key: 'custom', label: 'Personalizado' },
 ];
 
@@ -142,7 +142,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
       <ModalSheet
         visible={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Filtro Temporal"
+        title="Período"
         subtitle="Salte direto para qualquer mês ou defina um intervalo"
       >
         {/* Atalhos de período (antes ficavam numa barra lateral na tela) */}
@@ -285,7 +285,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
                 style={styles.datePickCard}
                 onPress={() => setPickingTarget('start')}
               >
-                <Text style={styles.datePickLabel}>Data Inicial</Text>
+                <Text style={styles.datePickLabel}>De</Text>
                 <View style={styles.datePickValRow}>
                   <Ionicons
                     name="calendar-outline"
@@ -308,7 +308,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
                 style={styles.datePickCard}
                 onPress={() => setPickingTarget('end')}
               >
-                <Text style={styles.datePickLabel}>Data Final</Text>
+                <Text style={styles.datePickLabel}>Até</Text>
                 <View style={styles.datePickValRow}>
                   <Ionicons
                     name="calendar-outline"
@@ -328,7 +328,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
               activeOpacity={0.8}
             >
               <Ionicons name="checkmark-circle" size={18} color={colors.onAccent} />
-              <Text style={styles.applyCustomBtnText}>Aplicar Período</Text>
+              <Text style={styles.applyCustomBtnText}>Aplicar período</Text>
             </TouchableOpacity>
           </View>
         )}

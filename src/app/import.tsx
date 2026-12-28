@@ -11,6 +11,7 @@ import { ImportBatchSection } from '../components/import/ImportBatchSection';
 import { ReconcileCard } from '../components/import/ReconcileCard';
 import { OptionPickerModal } from '../components/OptionPickerModal';
 import { ScreenContainer } from '../components/ScreenContainer';
+import { ScreenHeader } from '../components/ui';
 import { useStatementImport } from '../hooks/useStatementImport';
 import { colors, withAlpha } from '../theme/colors';
 
@@ -46,19 +47,7 @@ export default function ImportStatementScreen() {
 
   return (
     <ScreenContainer>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backButton}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Importar Extrato Bancário</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title="Importar extrato" onBack={() => router.back()} />
 
       {/* Card Explicativo e Botão de Escolha de Arquivo */}
       <View style={styles.uploadCard}>
@@ -69,7 +58,7 @@ export default function ImportStatementScreen() {
             color={colors.primaryLight}
           />
         </View>
-        <Text style={styles.uploadTitle}>Selecione seu Extrato</Text>
+        <Text style={styles.uploadTitle}>Escolha o extrato do banco</Text>
         <Text style={styles.uploadSubtitle}>
           Suporta arquivos .OFX e .CSV exportados do seu banco (Nubank, Itaú,
           Bradesco, Inter, C6, etc.). 100% processado no seu celular.
@@ -82,12 +71,12 @@ export default function ImportStatementScreen() {
           activeOpacity={0.8}
         >
           {isLoadingFile ? (
-            <ActivityIndicator size="small" color={colors.onAccent} />
+            <ActivityIndicator size="small" color={colors.onPrimary} />
           ) : (
             <>
-              <Ionicons name="document-text-outline" size={18} color={colors.onAccent} />
+              <Ionicons name="document-text-outline" size={18} color={colors.onPrimary} />
               <Text style={styles.pickButtonText}>
-                {fileName ? 'Trocar Arquivo' : 'Escolher Arquivo do Celular'}
+                {fileName ? 'Trocar arquivo' : 'Escolher arquivo'}
               </Text>
             </>
           )}
@@ -130,11 +119,11 @@ export default function ImportStatementScreen() {
         />
       )}
 
-      {/* Modais Verticais para Categoria e Forma de Pagamento */}
+      {/* Modais Verticais para Categoria e Forma de pagamento */}
       <OptionPickerModal
         visible={activePicker === 'category'}
         onClose={() => setActivePicker(null)}
-        title="Categoria Padrão"
+        title="Categoria padrão"
         subtitle="Aplicada às transações não reconhecidas"
         options={categoryOptions}
         selectedValue={selectedCategory?.id}
@@ -146,7 +135,7 @@ export default function ImportStatementScreen() {
       <OptionPickerModal
         visible={activePicker === 'payment'}
         onClose={() => setActivePicker(null)}
-        title="Conta / Forma de Pagamento"
+        title="Forma de pagamento"
         options={paymentOptions}
         selectedValue={selectedPaymentMethod?.id}
         searchable={paymentOptions.length > 6}
@@ -167,28 +156,6 @@ export default function ImportStatementScreen() {
   );
 }
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    paddingTop: 8,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
   uploadCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -232,7 +199,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   pickButtonText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 14,
     fontWeight: '700',
   },

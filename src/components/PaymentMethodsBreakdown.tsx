@@ -46,7 +46,7 @@ export const PaymentMethodsBreakdown: React.FC<PaymentMethodsBreakdownProps> = (
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Ionicons name="wallet-outline" size={18} color={colors.accentYellow} />
-          <Text style={styles.title}>Gastos por Forma de Pagamento</Text>
+          <Text style={styles.title}>Formas de pagamento</Text>
         </View>
         <Text style={styles.subtitle}>
           {periodLabel

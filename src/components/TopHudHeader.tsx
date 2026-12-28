@@ -1,39 +1,52 @@
 import React from 'react';
-import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { StyleProp, ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppLogo, IconButton, ScreenHeader } from './ui';
 import { useFinancial } from '../context/FinancialContext';
+import type { BackupKind } from '../domain/home/backupState';
+import { useBackupState } from '../hooks/useBackupState';
 import { colors } from '../theme/colors';
+import { AppLogo, IconButton, ScreenHeader } from './ui';
 
 interface TopHudHeaderProps {
   title: string;
   subtitle?: string;
   style?: StyleProp<ViewStyle>;
-  /** Atalhos extras da tela (ex.: menu `⋯` do Início), à direita de Ajustes */
-  actions?: React.ReactNode;
+}
+
+const BACKUP: Record<BackupKind, { icon: React.ComponentProps<typeof IconButton>['icon']; color: string }> = {
+  ok: { icon: 'cloud-done-outline', color: colors.primary },
+  old: { icon: 'cloud-upload-outline', color: colors.warning },
+  none: { icon: 'cloud-outline', color: colors.textMuted },
+};
+
+function backupLabel(kind: BackupKind, days: number | null): string {
+  if (kind === 'none') return 'Nenhum backup feito. Toque para fazer';
+  const when = days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
+  return kind === 'ok' ? `Backup em dia, feito ${when}` : `Backup atrasado, feito ${when}. Toque para fazer outro`;
 }
 
 /**
- * Cabeçalho das abas com marca: o mesmo `ScreenHeader` das outras telas,
- * com logo, título e os atalhos de Nuvem, Privacidade e Ajustes.
+ * Cabeçalho único das abas: logo, título e os mesmos três atalhos em todas
+ * (backup com o estado real, ocultar valores e Ajustes).
  */
-export const TopHudHeader: React.FC<TopHudHeaderProps> = ({ title, subtitle, style, actions }) => {
+export const TopHudHeader: React.FC<TopHudHeaderProps> = ({ title, subtitle, style }) => {
   const router = useRouter();
   const { isPrivacyMode, togglePrivacyMode } = useFinancial();
+  const backup = useBackupState();
 
   return (
     <ScreenHeader
       title={title}
       subtitle={subtitle}
       left={<AppLogo size={32} />}
-      style={[styles.header, style]}
+      style={style}
       right={
         <>
           <IconButton
-            icon="cloud-done-outline"
-            color={colors.primary}
-            onPress={() => router.push('/settings')}
-            accessibilityLabel="Backup e sincronização"
+            icon={BACKUP[backup.kind].icon}
+            color={BACKUP[backup.kind].color}
+            onPress={() => router.push({ pathname: '/settings', params: { open: 'backup' } })}
+            accessibilityLabel={backupLabel(backup.kind, backup.days)}
           />
           <IconButton
             icon={isPrivacyMode ? 'eye-off-outline' : 'eye-outline'}
@@ -47,17 +60,10 @@ export const TopHudHeader: React.FC<TopHudHeaderProps> = ({ title, subtitle, sty
             onPress={() => router.push('/settings')}
             accessibilityLabel="Ajustes"
           />
-          {actions}
         </>
       }
     />
   );
 };
-
-const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 0,
-  },
-});
 
 export default TopHudHeader;

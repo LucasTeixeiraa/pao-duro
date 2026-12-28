@@ -523,7 +523,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Selecionar Data & Hora</Text>
+              <Text style={styles.title}>Data e hora</Text>
               <Text style={styles.subtitle}>
                 {String(selectedDay).padStart(2, '0')} de{' '}
                 {MONTH_NAMES[viewMonth]} de {viewYear} às{' '}
@@ -734,7 +734,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                   {isJumpPickerOpen ? (
                     /* SELETOR RÁPIDO DE ANO E MÊS (JUMP PICKER) */
                     <View style={styles.jumpPickerContainer}>
-                      <Text style={styles.jumpSectionLabel}>Selecione o Ano:</Text>
+                      <Text style={styles.jumpSectionLabel}>Ano</Text>
                       {/* Grade sem rolagem lateral: anos em volta do ano atual */}
                       <View style={styles.jumpYearGrid}>
                         {yearOptions.map((y) => {
@@ -764,7 +764,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
                         })}
                       </View>
 
-                      <Text style={styles.jumpSectionLabel}>Selecione o Mês:</Text>
+                      <Text style={styles.jumpSectionLabel}>Mês</Text>
                       <View style={styles.jumpMonthGrid}>
                         {MONTH_NAMES.map((mName, mIdx) => {
                           const isMonthSelected = viewMonth === mIdx;

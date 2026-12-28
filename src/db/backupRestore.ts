@@ -54,6 +54,7 @@ const DEVICE_ONLY_SETTING_KEYS = [
   SETTING_KEYS.appLockEnabled,
   // Cópias feitas antes de atualizar: são arquivos deste aparelho
   SETTING_KEYS.preUpdateCopies,
+  SETTING_KEYS.lastFileBackupDate,
 ] as const;
 
 const DEVICE_ONLY_SQL_LIST = DEVICE_ONLY_SETTING_KEYS.map((k) => `'${k}'`).join(', ');

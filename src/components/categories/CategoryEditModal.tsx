@@ -192,7 +192,7 @@ const CategoryEditForm: React.FC<{
               {/* Header */}
               <View style={styles.header}>
                 <View>
-                  <Text style={styles.title}>Editar Categoria</Text>
+                  <Text style={styles.title}>Editar categoria</Text>
                   <Text style={styles.subtitle}>
                     Modifique dados, ícone e ordem das subcategorias
                   </Text>
@@ -212,9 +212,9 @@ const CategoryEditForm: React.FC<{
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                {/* Nome da Categoria */}
+                {/* Nome */}
                 <View style={styles.fieldBlock}>
-                  <Text style={styles.fieldLabel}>Nome da Categoria</Text>
+                  <Text style={styles.fieldLabel}>Nome</Text>
                   <TextInput
                     style={styles.textInput}
                     value={name}
@@ -226,17 +226,17 @@ const CategoryEditForm: React.FC<{
                   />
                 </View>
 
-                {/* Teto de Gastos Mensal (Opcional - Bloco B Item 4) */}
+                {/* Teto mensal (Opcional - Bloco B Item 4) */}
                 <View style={styles.fieldBlock}>
                   <View style={styles.labelWithBadge}>
-                    <Text style={styles.fieldLabel}>Teto de Gastos Mensal</Text>
+                    <Text style={styles.fieldLabel}>Teto mensal</Text>
                     <View style={styles.optionalBadge}>
                       <Text style={styles.optionalBadgeText}>Opcional</Text>
                     </View>
                   </View>
                   {budgetHidden ? (
                     <ConcealedMoneyButton
-                      label="Teto de Gastos Mensal"
+                      label="Teto mensal"
                       onReveal={() => setBudgetRevealed(true)}
                     />
                   ) : (
@@ -284,7 +284,7 @@ const CategoryEditForm: React.FC<{
 
                 {/* Cor Temática */}
                 <View style={styles.fieldBlock}>
-                  <Text style={styles.fieldLabel}>Cor da Categoria</Text>
+                  <Text style={styles.fieldLabel}>Cor</Text>
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -365,7 +365,7 @@ const CategoryEditForm: React.FC<{
                   disabled={saving}
                 >
                   <Ionicons name="save-outline" size={18} color={colors.onAccent} />
-                  <Text style={styles.saveBtnText}>{saving ? 'Salvando…' : 'Salvar Alterações'}</Text>
+                  <Text style={styles.saveBtnText}>{saving ? 'Salvando…' : 'Salvar alterações'}</Text>
                 </TouchableOpacity>
               </View>
             </View>

@@ -89,7 +89,7 @@ export function generateMonthlyReportHTML(
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Relatório Financeiro — ${monthLabel}</title>
+<title>Relatório financeiro — ${monthLabel}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -166,7 +166,7 @@ export function generateMonthlyReportHTML(
     <div class="brand-icon">B</div>
     <div>
       <div class="brand-name">Pão Duro</div>
-      <div class="report-date">Relatório Financeiro — ${monthLabel}</div>
+      <div class="report-date">Relatório financeiro — ${monthLabel}</div>
     </div>
   </div>
   <div class="report-date">Gerado em: ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
@@ -182,7 +182,7 @@ export function generateMonthlyReportHTML(
     <div class="summary-value color-expense">${formatCurrency(summary.totalExpense)}</div>
   </div>
   <div class="summary-card">
-    <div class="summary-label">Saldo Líquido</div>
+    <div class="summary-label">Saldo do período</div>
     <div class="summary-value ${isPositive ? 'color-balance-pos' : 'color-balance-neg'}">${formatCurrency(summary.netBalance)}</div>
   </div>
 </div>
@@ -193,18 +193,18 @@ export function generateMonthlyReportHTML(
     <div class="summary-value" style="font-size:16px;color:#374151;">${formatCurrency(summary.fixedExpense)}</div>
   </div>
   <div class="summary-card">
-    <div class="summary-label">Despesas Variáveis</div>
+    <div class="summary-label">Despesas variáveis</div>
     <div class="summary-value" style="font-size:16px;color:#374151;">${formatCurrency(summary.variableExpense)}</div>
   </div>
   <div class="summary-card">
-    <div class="summary-label">Saldo Projetado</div>
+    <div class="summary-label">Saldo projetado</div>
     <div class="summary-value" style="font-size:16px;color:${summary.projectedEndBalance >= 0 ? '#2563EB' : '#DC2626'};">${formatCurrency(summary.projectedEndBalance)}</div>
   </div>
 </div>
 
 ${
   categoryExpenses.length > 0
-    ? `<h2>Gastos por Categoria</h2>
+    ? `<h2>Gastos por categoria</h2>
 <table>
   <thead>
     <tr>
@@ -212,7 +212,7 @@ ${
       <th style="text-align:right;">Total</th>
       <th style="text-align:right;">% Despesas</th>
       <th style="text-align:right;">Orçamento</th>
-      <th style="text-align:right;">Uso do Orçamento</th>
+      <th style="text-align:right;">Uso do teto</th>
     </tr>
   </thead>
   <tbody>
@@ -224,14 +224,14 @@ ${
 
 ${
   transactions.length > 0
-    ? `<h2>Transações do Período (${transactions.length} registros)</h2>
+    ? `<h2>Lançamentos do período (${transactions.length} registros)</h2>
 <table>
   <thead>
     <tr>
       <th>Data</th>
       <th>Descrição</th>
       <th>Categoria</th>
-      <th>Forma de Pagamento</th>
+      <th>Forma de pagamento</th>
       <th style="text-align:right;">Valor</th>
     </tr>
   </thead>
@@ -266,7 +266,7 @@ export async function printAndShareReport(html: string): Promise<void> {
     if (isAvailable) {
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
-        dialogTitle: 'Compartilhar Relatório Financeiro',
+        dialogTitle: 'Compartilhar Relatório financeiro',
         UTI: 'com.adobe.pdf',
       });
     } else {

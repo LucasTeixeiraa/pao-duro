@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useFinancial } from '../../context/FinancialContext';
+import { DEFAULT_PROFILE_NOTE } from '../../context/domains/useCategoriesAndFixedDomain';
 import { Button, ModalSheet, TextField } from '../ui';
 import { errorMessage, sheetStyles } from '../wallet/sheetStyles';
 
@@ -21,7 +22,7 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({ visible, onClose }) 
     try {
       await updateUserProfile({
         name: name.trim() || 'Usuário',
-        email: email.trim() || 'Planejamento financeiro local',
+        email: email.trim() || DEFAULT_PROFILE_NOTE,
       });
       onClose();
     } catch (err) {

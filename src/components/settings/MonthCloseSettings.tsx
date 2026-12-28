@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { describeMonthCloseDay, useMonthCloseDay } from '../../hooks/useMonthCloseDay';
+import { useReportExport } from '../../hooks/useReportExport';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -10,11 +11,12 @@ import { SettingsGroup, SettingsRow } from './SettingsRow';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
-/** Grupo "Fechamento do mês" de Ajustes: dia padrão e acesso manual ao fechamento. */
+/** Grupo "Mês e relatórios" de Ajustes: calendário, fechamento do mês e relatório. */
 export const MonthCloseSettings: React.FC = () => {
   const router = useRouter();
   const [day, setDay] = useMonthCloseDay();
   const [open, setOpen] = useState(false);
+  const { exportReport, exporting, periodLabel } = useReportExport();
 
   const choose = (value: Parameters<typeof setDay>[0]) => {
     setDay(value);
@@ -23,7 +25,15 @@ export const MonthCloseSettings: React.FC = () => {
 
   return (
     <>
-      <SettingsGroup title="Fechamento do mês">
+      <SettingsGroup title="Mês e relatórios">
+        <SettingsRow
+          icon="calendar-outline"
+          color={colors.secondary}
+          label="Calendário"
+          description="Vencimentos, faturas e lançamentos dia a dia"
+          onPress={() => router.push('/calendar')}
+          divider
+        />
         <SettingsRow
           icon="calendar-number-outline"
           color={colors.secondary}
@@ -39,6 +49,13 @@ export const MonthCloseSettings: React.FC = () => {
           label="Fechar um mês"
           description="Prévia, checklist e resumo, em qualquer data"
           onPress={() => router.push('/month-close')}
+          divider
+        />
+        <SettingsRow
+          icon="document-text-outline"
+          label="Relatório em PDF"
+          description={exporting ? 'Gerando…' : `Resumo de ${periodLabel}`}
+          onPress={() => void exportReport()}
         />
       </SettingsGroup>
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { BackupModal } from '../components/settings/BackupModal';
 import { CoupleSyncPairingModal } from '../components/couple/CoupleSyncPairingModal';
@@ -30,7 +30,6 @@ import { CoupleSyncMetadata, CoupleSyncService } from '../services/coupleSyncSer
 import {
   CloudBackupMetadata,
   formatBytes,
-  GDRIVE_CONFIG,
   GoogleDriveService,
 } from '../services/googleDriveService';
 import { colors } from '../theme/colors';
@@ -39,6 +38,10 @@ import { typography } from '../theme/typography';
 import { formatDateBR } from '../utils/formatters';
 
 type OpenModal = 'fixed' | 'payment' | 'backup' | 'pairing' | null;
+
+/** `/settings?open=backup` já abre a folha pedida (nuvem do cabeçalho, atalhos das Análises). */
+const modalFromParam = (open?: string): OpenModal =>
+  open === 'fixed' || open === 'payment' || open === 'backup' || open === 'pairing' ? open : null;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -61,7 +64,8 @@ export default function SettingsScreen() {
     refreshSharedAccountStatus,
   } = useFinancial();
 
-  const [modal, setModal] = useState<OpenModal>(null);
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const [modal, setModal] = useState<OpenModal>(modalFromParam(open));
   const profileSheet = useSheet();
   const [cloudMeta, setCloudMeta] = useState<CloudBackupMetadata | null>(null);
   const [syncMeta, setSyncMeta] = useState<CoupleSyncMetadata | null>(null);
@@ -111,7 +115,7 @@ export default function SettingsScreen() {
       await resetToDefaults();
       setResetVisible(false);
     } catch (err) {
-      Alert.alert('Não foi possível restaurar', errorMessage(err));
+      Alert.alert('Não foi possível apagar', errorMessage(err));
     } finally {
       setIsResetting(false);
     }
@@ -121,9 +125,7 @@ export default function SettingsScreen() {
     <ScreenContainer paddingHorizontal={layout.screenPadding} contentContainerStyle={styles.content}>
       <ScreenHeader
         title="Ajustes"
-        subtitle="Preferências, lembretes e dados"
         onBack={() => router.back()}
-        style={styles.header}
       />
 
       <Card variant="default" onPress={() => profileSheet.open()} accessibilityLabel="Editar perfil">
@@ -143,11 +145,11 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
-      <SettingsGroup title="Organização">
+      <SettingsGroup title="Seus lançamentos">
         <SettingsRow
           icon="pricetags-outline"
           label="Categorias"
-          description="Nomes, cores, tetos e conta padrão de cada categoria"
+          description="Nomes, cores, tetos e conta padrão de cada uma"
           badge={String(categories.length)}
           onPress={() => router.push('/categories')}
           divider
@@ -168,16 +170,6 @@ export default function SettingsScreen() {
           description="Nome, ícone e de qual conta cada uma sai"
           badge={String(paymentMethods.length)}
           onPress={() => setModal('payment')}
-        />
-      </SettingsGroup>
-
-      <SettingsGroup title="Ferramentas">
-        <SettingsRow
-          icon="download-outline"
-          color={colors.vault}
-          label="Importar extrato do banco"
-          description="Arquivos OFX e CSV, sem duplicar lançamentos"
-          onPress={() => router.push('/import')}
           divider
         />
         <SettingsRow
@@ -189,19 +181,45 @@ export default function SettingsScreen() {
           divider
         />
         <SettingsRow
-          icon="calendar-outline"
-          color={colors.secondary}
-          label="Calendário de contas"
-          description="Vencimentos e previsão do mês"
-          onPress={() => router.push('/calendar')}
+          icon="download-outline"
+          color={colors.vault}
+          label="Importar extrato"
+          description="Arquivos OFX e CSV do banco, sem repetir lançamentos"
+          onPress={() => router.push('/import')}
         />
+      </SettingsGroup>
+
+      <SettingsGroup title="A dois">
+        <SettingsRow
+          icon="people-outline"
+          color={colors.couple}
+          label="Conta compartilhada"
+          description={
+            syncMeta?.isPaired
+              ? `Pareado com ${syncMeta.partnerName || 'a outra pessoa'} · criptografia de ponta a ponta`
+              : 'Pareie dois aparelhos por QR Code para dividir despesas'
+          }
+          badge={syncMeta?.isPaired ? 'Pareado' : 'Parear'}
+          badgeColor={syncMeta?.isPaired ? colors.income : colors.textSecondary}
+          onPress={() => setModal('pairing')}
+          divider={syncMeta?.isPaired}
+        />
+        {syncMeta?.isPaired ? (
+          <SettingsRow
+            icon="git-branch-outline"
+            color={colors.couple}
+            label="Regras de divisão"
+            description="Percentual próprio por categoria"
+            onPress={() => router.push('/split-rules')}
+          />
+        ) : null}
       </SettingsGroup>
 
       <MonthCloseSettings />
 
       <ReminderSettings />
 
-      <SettingsGroup title="Exibição">
+      <SettingsGroup title="Tela e privacidade">
         <SettingsRow
           icon="eye-off-outline"
           color={colors.brand}
@@ -224,7 +242,7 @@ export default function SettingsScreen() {
           icon="keypad-outline"
           color={colors.secondary}
           label="Abrir teclado ao lançar"
-          description="Ao entrar em Lançar, o teclado numérico do valor já abre"
+          description="Ao entrar em Lançar, o teclado do valor já abre"
           switchValue={autoOpenKeyboard}
           onSwitchChange={setAutoOpenKeyboard}
           divider
@@ -233,57 +251,31 @@ export default function SettingsScreen() {
           icon="card-outline"
           color={colors.warning}
           label="Descontar faturas do saldo"
-          description="O saldo do Início já mostra quanto sobra depois de pagar as faturas dos cartões"
+          description="O saldo do Início já mostra o que sobra depois das faturas"
           switchValue={discountInvoices}
           onSwitchChange={setDiscountInvoices}
         />
       </SettingsGroup>
 
-      <SettingsGroup
-        title="Backup e sincronização"
-        right={<InfoHelpButton {...InfoHelpPresets.googleDriveBackup} />}
-      >
+      <SettingsGroup title="Seus dados" right={<InfoHelpButton {...InfoHelpPresets.googleDriveBackup} />}>
         <SettingsRow
           icon="cloud-upload-outline"
           color={colors.info}
-          label="Backup no Google Drive"
+          label="Backup e restauração"
           description={
             cloudMeta?.lastBackupDate
-              ? `Último: ${formatDateBR(cloudMeta.lastBackupDate)} · ${formatBytes(cloudMeta.lastBackupSizeBytes)}`
-              : `Pasta "${GDRIVE_CONFIG.FOLDER_NAME}"`
+              ? `Drive: ${formatDateBR(cloudMeta.lastBackupDate)} · ${formatBytes(cloudMeta.lastBackupSizeBytes)}`
+              : 'No Google Drive ou num arquivo do celular'
           }
-          badge={cloudMeta?.connectedEmail ? 'Conectado' : 'Conectar'}
-          badgeColor={cloudMeta?.connectedEmail ? colors.income : colors.textSecondary}
+          badge={cloudMeta?.connectedEmail ? 'Drive ligado' : undefined}
+          badgeColor={colors.income}
           onPress={() => setModal('backup')}
           divider
         />
         <SettingsRow
-          icon="people-outline"
-          color={colors.couple}
-          label="Conta compartilhada"
-          description={
-            syncMeta?.isPaired
-              ? `Pareado com ${syncMeta.partnerName || 'parceiro(a)'} · criptografia de ponta a ponta`
-              : 'Pareie dois aparelhos por QR Code para dividir despesas'
-          }
-          badge={syncMeta?.isPaired ? 'Pareado' : 'Parear'}
-          badgeColor={syncMeta?.isPaired ? colors.income : colors.textSecondary}
-          onPress={() => setModal('pairing')}
-          divider
-        />
-        <SettingsRow
-          icon="document-text-outline"
-          label="Arquivo local (.json)"
-          description="Salvar ou carregar um arquivo de backup"
-          onPress={() => setModal('backup')}
-        />
-      </SettingsGroup>
-
-      <SettingsGroup title="Zona de risco">
-        <SettingsRow
-          icon="refresh-outline"
-          label="Restaurar dados iniciais"
-          description="Apaga tudo deste aparelho e recria os dados de exemplo"
+          icon="trash-outline"
+          label="Apagar tudo e recomeçar"
+          description="Volta às categorias iniciais, sem nenhum lançamento"
           danger
           onPress={() => setResetVisible(true)}
         />
@@ -316,10 +308,10 @@ export default function SettingsScreen() {
       <ConfirmActionModal
         visible={resetVisible}
         variant="danger"
-        title="Restaurar dados iniciais"
+        title="Apagar tudo e recomeçar"
         description="Apagar todos os dados deste aparelho e voltar ao estado inicial? Não dá para desfazer."
         accountingEffect="São apagados lançamentos, contas, caixinhas, cartões, faturas, categorias, formas de pagamento e acertos. O pareamento e os backups no Drive continuam como estão."
-        confirmLabel="Apagar e restaurar"
+        confirmLabel="Apagar tudo"
         cancelLabel="Cancelar"
         isLoading={isResetting}
         onClose={() => setResetVisible(false)}
@@ -333,9 +325,6 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: 0,
     gap: layout.sectionGap,
-  },
-  header: {
-    paddingHorizontal: 0,
   },
   flex: {
     flex: 1,

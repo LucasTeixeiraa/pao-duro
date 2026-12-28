@@ -24,6 +24,10 @@ export const SETTING_KEYS = {
   appLockEnabled: 'app_lock_enabled',
   /** Cópias do banco feitas antes de atualizar (JSON; só do aparelho) */
   preUpdateCopies: 'pre_update_copies',
+  /** Último backup no Drive (ISO) */
+  lastCloudBackupDate: 'last_cloud_backup_date',
+  /** Último backup salvo em arquivo (ISO; só do aparelho) */
+  lastFileBackupDate: 'last_file_backup_date',
 } as const;
 
 export const AppSettingsRepository = {
