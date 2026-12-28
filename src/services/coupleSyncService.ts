@@ -9,6 +9,8 @@ import { CoupleGoalRepository, CoupleGoalSyncItem } from '../db/repositories/Cou
 import { SharedExpenseRepository } from '../db/repositories/SharedExpenseRepository';
 import { TransactionRepository } from '../db/repositories/TransactionRepository';
 import { roundTo2Decimals } from '../utils/currencyMath';
+import { base64ToBytes } from './base64';
+import { decryptText, encryptText, generateKey } from './coupleCrypto';
 import { GDRIVE_CONFIG } from './driveConfig';
 
 export interface CouplePairingInfo {
@@ -121,7 +123,7 @@ const DRIVE_FOLDER_PENDING = 'drive';
 /** Chave AES-256 em Base64: 32 bytes. */
 const isValidKey = (key: string): boolean => {
   try {
-    return base64ToUint8Array(key).length === 32;
+    return base64ToBytes(key).length === 32;
   } catch {
     return false;
   }
@@ -135,34 +137,12 @@ export interface EncryptedSyncEnvelope {
   timestamp: number;
 }
 
-// Utilitários de conversão Base64 sem dependências nativas
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return globalThis.btoa(binary);
-}
-
-function base64ToUint8Array(base64: string): Uint8Array {
-  const binary = globalThis.atob(base64);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
 export const CoupleSyncService = {
   /**
    * Gera uma chave criptográfica simétrica segura de 256 bits (AES-256).
    */
   generateSecretKey(): string {
-    const rawKey = new Uint8Array(32);
-    globalThis.crypto.getRandomValues(rawKey);
-    return uint8ArrayToBase64(rawKey);
+    return generateKey();
   },
 
   /**
@@ -172,32 +152,7 @@ export const CoupleSyncService = {
     payload: CoupleSyncPayload,
     secretKeyBase64: string
   ): Promise<EncryptedSyncEnvelope> {
-    const rawKey = base64ToUint8Array(secretKeyBase64);
-    const key = await globalThis.crypto.subtle.importKey(
-      'raw',
-      rawKey as unknown as BufferSource,
-      { name: 'AES-GCM' },
-      false,
-      ['encrypt']
-    );
-
-    const iv = new Uint8Array(12);
-    globalThis.crypto.getRandomValues(iv);
-
-    const jsonString = JSON.stringify(payload);
-    const encoded = new TextEncoder().encode(jsonString);
-
-    const cipherBuffer = await globalThis.crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: iv as unknown as BufferSource },
-      key,
-      encoded as unknown as BufferSource
-    );
-
-    return {
-      iv: uint8ArrayToBase64(iv),
-      ciphertext: uint8ArrayToBase64(new Uint8Array(cipherBuffer)),
-      timestamp: Date.now(),
-    };
+    return { ...(await encryptText(JSON.stringify(payload), secretKeyBase64)), timestamp: Date.now() };
   },
 
   /**
@@ -211,27 +166,7 @@ export const CoupleSyncService = {
       throw new Error('Envelope criptografado inválido ou corrompido.');
     }
 
-    const rawKey = base64ToUint8Array(secretKeyBase64);
-    const key = await globalThis.crypto.subtle.importKey(
-      'raw',
-      rawKey as unknown as BufferSource,
-      { name: 'AES-GCM' },
-      false,
-      ['decrypt']
-    );
-
-    const iv = base64ToUint8Array(envelope.iv);
-    const cipherBytes = base64ToUint8Array(envelope.ciphertext);
-
-    const decryptedBuffer = await globalThis.crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: iv as unknown as BufferSource },
-      key,
-      cipherBytes as unknown as BufferSource
-    );
-
-    const decodedText = new TextDecoder().decode(decryptedBuffer);
-    const parsed = JSON.parse(decodedText) as CoupleSyncPayload;
-
+    const parsed = JSON.parse(await decryptText(envelope, secretKeyBase64)) as CoupleSyncPayload;
     if (!parsed || !Array.isArray(parsed.sharedTransactions)) {
       throw new Error('Conteúdo decifrado com formato inválido de sincronização.');
     }
