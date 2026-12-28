@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useFinancial } from '../../context/FinancialContext';
 import { useAnalysis } from '../../hooks/useAnalysis';
+import { CategoryPieChart } from '../CategoryPieChart';
+import { MonthlyHistoryChart } from '../MonthlyHistoryChart';
 import { PaymentMethodsBreakdown } from '../PaymentMethodsBreakdown';
 import { SegmentedControl } from '../ui';
 import { CommitmentsCard } from './CommitmentsCard';
@@ -27,7 +29,15 @@ interface AnalysisSectionProps {
 
 /** Planejar › Análises: uma pergunta por vista, para não virar uma rolagem sem fim. */
 export const AnalysisSection: React.FC<AnalysisSectionProps> = ({ monthKey, onCreateLimit }) => {
-  const { paymentMethodExpenses, dashboardPeriod, isPrivacyMode } = useFinancial();
+  const {
+    paymentMethodExpenses,
+    selectedMonthCategoryExpenses,
+    selectedMonthTransactions,
+    monthlyHistory,
+    setSelectedMonth,
+    dashboardPeriod,
+    isPrivacyMode,
+  } = useFinancial();
   const [view, setView] = useState<AnalysisView>('save');
   const source = useAnalysis(monthKey);
 
@@ -44,11 +54,23 @@ export const AnalysisSection: React.FC<AnalysisSectionProps> = ({ monthKey, onCr
         <>
           <MonthPaceCard key={monthKey} source={source} />
           <MonthChangesCard source={source} />
+          <CategoryPieChart
+            data={selectedMonthCategoryExpenses}
+            transactions={selectedMonthTransactions}
+            periodLabel={dashboardPeriod.label}
+            isPrivacyMode={isPrivacyMode}
+          />
         </>
       ) : view === 'trend' ? (
         <>
           <SpendingTrendCard key={monthKey} source={source} />
           <SavingsRateCard source={source} />
+          <MonthlyHistoryChart
+            data={monthlyHistory}
+            selectedMonthKey={monthKey}
+            onSelectMonth={setSelectedMonth}
+            isPrivacyMode={isPrivacyMode}
+          />
         </>
       ) : (
         <>

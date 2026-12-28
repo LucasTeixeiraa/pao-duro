@@ -661,6 +661,22 @@ export async function normalizeLegacyAdjustments(db: SQLiteDatabase): Promise<vo
 }
 
 /**
+ * Formas de pagamento padrão, só se não houver nenhuma (backup antigo sem elas): o
+ * Lançar e a fila de avisos ficariam sem o que escolher. O app nunca deixa apagar a última.
+ */
+export async function ensurePaymentMethods(db: SQLiteDatabase): Promise<void> {
+  const row = await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM payment_methods');
+  if (row && row.count > 0) return;
+  for (const pm of initialUserBackup.paymentMethods) {
+    await db.runAsync(
+      `INSERT OR IGNORE INTO payment_methods (id, name, icon, color, is_favorite, display_order)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [pm.id, pm.name, pm.icon, pm.color, pm.isFavorite ? 1 : 0, pm.order]
+    );
+  }
+}
+
+/**
  * Dados mínimos para o app funcionar: categoria de transferência,
  * tags padrão, formas de pagamento e contas iniciais. Só preenche o que estiver faltando (idempotente).
  * Roda na criação do banco e depois de toda restauração de backup.
@@ -684,17 +700,7 @@ export async function seedEssentials(db: SQLiteDatabase): Promise<void> {
     }
   }
 
-  // Backup antigo sem formas de pagamento: sem elas o Lançar e a fila de avisos ficam sem o que escolher
-  const methodCount = await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM payment_methods');
-  if (!methodCount || methodCount.count === 0) {
-    for (const pm of initialUserBackup.paymentMethods) {
-      await db.runAsync(
-        `INSERT OR IGNORE INTO payment_methods (id, name, icon, color, is_favorite, display_order)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [pm.id, pm.name, pm.icon, pm.color, pm.isFavorite ? 1 : 0, pm.order]
-      );
-    }
-  }
+  await ensurePaymentMethods(db);
 
   const accountCount = await db.getFirstAsync<{ count: number }>(
     'SELECT count(*) AS count FROM accounts'

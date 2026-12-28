@@ -1,32 +1,23 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CategoryPieChart } from '../../components/CategoryPieChart';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
-import { FinancialHealthCard } from '../../components/FinancialHealthCard';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
 import { HomeQuickActions, HomeToolbar } from '../../components/home/HomeToolbar';
-import { InboxHomeNotice } from '../../components/home/InboxHomeNotice';
-import { MonthCloseCard } from '../../components/home/MonthCloseCard';
-import { MonthForecastCard } from '../../components/home/MonthForecastCard';
-import { CashFlowCard } from '../../components/home/CashFlowCard';
+import { ForecastCard } from '../../components/home/ForecastCard';
+import { HomeTasksCard } from '../../components/home/HomeTasksCard';
+import { SavingHighlightCard } from '../../components/home/SavingHighlightCard';
 import { UpcomingBillsCard } from '../../components/home/UpcomingBillsCard';
-import { InsightsWidget } from '../../components/InsightsWidget';
-import { MonthlyHistoryChart } from '../../components/MonthlyHistoryChart';
-import { PaymentMethodsBreakdown } from '../../components/PaymentMethodsBreakdown';
-import { SavingsGoalsWidget } from '../../components/SavingsGoalsWidget';
 import { RepeatUndoToast } from '../../components/RepeatUndoToast';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import { TransactionActionModals } from '../../components/TransactionActionModals';
 import { TransactionItem } from '../../components/TransactionItem';
-import { Card, EmptyState, SectionHeader, SegmentedControl } from '../../components/ui';
+import { Card, EmptyState, SectionHeader } from '../../components/ui';
 import { useFinancial } from '../../context/FinancialContext';
 import { SETTING_KEYS } from '../../db/repositories';
 import { useBooleanSetting } from '../../hooks/useBooleanSetting';
-import { useMonthForecast } from '../../hooks/useMonthForecast';
-import { useCashFlowProjection } from '../../hooks/useCashFlowProjection';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { UpcomingBill, useUpcomingBills } from '../../hooks/useUpcomingBills';
@@ -36,14 +27,6 @@ import { getOutstandingInvoicesTotal, isCreditMethodName } from '../../utils/bil
 import { isExpenseClassification } from '../../utils/classification';
 import { fromCents, toCents } from '../../utils/currencyMath';
 
-type HomeSection = 'resumo' | 'graficos' | 'diagnostico';
-
-const SECTIONS = [
-  { key: 'resumo', label: 'Resumo', icon: 'grid-outline' },
-  { key: 'graficos', label: 'Gráficos', icon: 'bar-chart-outline' },
-  { key: 'diagnostico', label: 'Diagnóstico', icon: 'fitness-outline' },
-] as const;
-
 const isCreditPurchase = (tx: { creditCardId?: string; paymentMethodName?: string }) =>
   Boolean(tx.creditCardId) || isCreditMethodName(tx.paymentMethodName);
 
@@ -51,21 +34,14 @@ export default function HomeScreen() {
   const router = useRouter();
   const {
     isLoading,
-    selectedMonth,
-    setSelectedMonth,
     dashboardPeriod,
     selectedMonthSummary,
     selectedMonthTransactions,
-    selectedMonthCategoryExpenses,
     accounts,
     savingsGoals,
     creditCards,
     invoicePayments,
     transactions,
-    monthlyHistory,
-    paymentMethodExpenses,
-    dailySpendingTrend,
-    financialInsights,
     dailySafeBudget,
     isPrivacyMode,
     reloadAllData,
@@ -77,10 +53,7 @@ export default function HomeScreen() {
 
   const actions = useTransactionActions();
   const upcomingBills = useUpcomingBills();
-  const forecast = useMonthForecast();
-  const cashFlow = useCashFlowProjection();
   const tabBarClearance = useTabBarClearance();
-  const [section, setSection] = useState<HomeSection>('resumo');
   const [refreshing, setRefreshing] = useState(false);
   const [discountInvoices] = useBooleanSetting(SETTING_KEYS.discountInvoicesFromBalance, false);
 
@@ -153,12 +126,13 @@ export default function HomeScreen() {
     >
       <TopHudHeader title="Início" actions={<HomeQuickActions />} />
       <HomeToolbar />
-      <InboxHomeNotice />
 
       {isLoading ? (
         <EmptyState variant="loading" title="Carregando seus dados" />
       ) : (
         <>
+          <HomeTasksCard />
+
           <BalanceHeroCard
             totalBalance={totalBalance}
             vaultTotal={vaultTotal}
@@ -177,11 +151,9 @@ export default function HomeScreen() {
             <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
           </View>
 
-          <MonthCloseCard />
+          <ForecastCard isPrivacyMode={isPrivacyMode} />
 
-          <MonthForecastCard forecast={forecast} isPrivacyMode={isPrivacyMode} />
-
-          {cashFlow.hasBalances ? <CashFlowCard data={cashFlow} isPrivacyMode={isPrivacyMode} /> : null}
+          <SavingHighlightCard />
 
           {isSharedAccountActive ? (
             <CoupleBalanceCard
@@ -196,88 +168,42 @@ export default function HomeScreen() {
             />
           ) : null}
 
-          <SegmentedControl
-            options={SECTIONS}
-            value={section}
-            onChange={setSection}
-            accessibilityLabel="Seções do Início"
-          />
+          <View>
+            <SectionHeader
+              title="Próximas contas e faturas"
+              actionLabel="Calendário"
+              onAction={() => router.push('/calendar')}
+            />
+            <UpcomingBillsCard
+              bills={upcomingBills}
+              isPrivacyMode={isPrivacyMode}
+              onPressBill={handlePressBill}
+            />
+          </View>
 
-          {section === 'resumo' ? (
-            <>
-              <View>
-                <SectionHeader
-                  title="Próximas contas e faturas"
-                  actionLabel="Calendário"
-                  onAction={() => router.push('/calendar')}
+          <View>
+            <SectionHeader
+              title="Últimos lançamentos"
+              actionLabel="Ver extrato"
+              onAction={() => router.push('/(tabs)/transactions')}
+            />
+            {recentTransactions.length > 0 ? (
+              recentTransactions.map((tx) => (
+                <TransactionItem key={tx.id} transaction={tx} {...actions.itemHandlers} />
+              ))
+            ) : (
+              <Card variant="default">
+                <EmptyState
+                  compact
+                  icon="receipt-outline"
+                  title="Nenhum lançamento neste período"
+                  description="Toque no + para registrar o primeiro."
+                  actionLabel="Lançar agora"
+                  onAction={() => router.push('/(tabs)')}
                 />
-                <UpcomingBillsCard
-                  bills={upcomingBills}
-                  isPrivacyMode={isPrivacyMode}
-                  onPressBill={handlePressBill}
-                />
-              </View>
-
-              <CategoryPieChart
-                data={selectedMonthCategoryExpenses}
-                transactions={selectedMonthTransactions}
-                periodLabel={dashboardPeriod.label}
-                isPrivacyMode={isPrivacyMode}
-              />
-
-              <View>
-                <SectionHeader
-                  title="Últimos lançamentos"
-                  actionLabel="Ver extrato"
-                  onAction={() => router.push('/(tabs)/transactions')}
-                />
-                {recentTransactions.length > 0 ? (
-                  recentTransactions.map((tx) => (
-                    <TransactionItem key={tx.id} transaction={tx} {...actions.itemHandlers} />
-                  ))
-                ) : (
-                  <Card variant="default">
-                    <EmptyState
-                      compact
-                      icon="receipt-outline"
-                      title="Nenhum lançamento neste período"
-                      description="Toque no + para registrar o primeiro."
-                      actionLabel="Lançar agora"
-                      onAction={() => router.push('/(tabs)')}
-                    />
-                  </Card>
-                )}
-              </View>
-            </>
-          ) : null}
-
-          {section === 'graficos' ? (
-            <>
-              <MonthlyHistoryChart
-                data={monthlyHistory}
-                selectedMonthKey={selectedMonth}
-                onSelectMonth={setSelectedMonth}
-                isPrivacyMode={isPrivacyMode}
-              />
-              <PaymentMethodsBreakdown
-                data={paymentMethodExpenses}
-                isPrivacyMode={isPrivacyMode}
-                periodLabel={dashboardPeriod.label}
-              />
-            </>
-          ) : null}
-
-          {section === 'diagnostico' ? (
-            <>
-              <FinancialHealthCard
-                trend={dailySpendingTrend}
-                isPrivacyMode={isPrivacyMode}
-                periodLabel={dashboardPeriod.label}
-              />
-              <InsightsWidget insights={financialInsights} />
-              <SavingsGoalsWidget goals={savingsGoals} isPrivacyMode={isPrivacyMode} />
-            </>
-          ) : null}
+              </Card>
+            )}
+          </View>
         </>
       )}
 

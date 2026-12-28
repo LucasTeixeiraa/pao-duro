@@ -1,4 +1,5 @@
 /** Conta padrão da forma de pagamento: gravação, edição e uso no lançamento sem conta. */
+import { bootstrapDatabase } from '../bootstrap';
 import { BackupPayloadData, exportDatabaseToBackupJSON, replaceDatabaseDataFromBackup } from '../backupRestore';
 import { AccountRepository, PaymentMethodRepository, TransactionRepository } from '../repositories';
 import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
@@ -68,6 +69,12 @@ it('trocar a conta padrão não mexe em lançamentos antigos nem em saldos', asy
   await PaymentMethodRepository.update(db, { ...pm, accountId: 'acc-main' });
   expect((await TransactionRepository.getById(db, old.id))!.accountId).toBe('acc-voucher');
   expect([balance('acc-voucher'), balance('acc-main')]).toEqual([-30, 0]);
+});
+
+it('banco que ficou sem nenhuma forma ganha as padrão ao abrir o app', async () => {
+  db.raw.exec('DELETE FROM payment_methods');
+  await bootstrapDatabase(db);
+  expect(await PaymentMethodRepository.getAll(db)).toHaveLength(5);
 });
 
 it('restaurar um backup antigo sem formas de pagamento traz as padrão; um com formas fica como está', async () => {

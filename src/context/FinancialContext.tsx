@@ -44,10 +44,8 @@ import {
   CreditCard,
   CreditCardInvoice,
   DailySafeBudgetInfo,
-  DailySpendingTrend,
   DashboardPeriodFilter,
   DashboardPeriodPreset,
-  FinancialInsight,
   FixedExpense,
   InvoicePayment,
   MonthlyHistoryItem,
@@ -66,7 +64,6 @@ import {
 import { ParsedBankTransaction } from '../utils/bankStatementParser';
 import { getCardInvoiceState } from '../utils/billing';
 import {
-  addMonthsToDateString,
   getCurrentMonthKey,
   getDaysLeftInMonth,
   getPreviousEquivalentPeriod,
@@ -255,7 +252,6 @@ export interface FinancialContextData {
   categoryBudgets: CategoryBudgetInfo[];
   monthlyHistory: MonthlyHistoryItem[];
   paymentMethodExpenses: PaymentMethodExpense[];
-  dailySpendingTrend: DailySpendingTrend;
 
   sharedSummary: SharedExpenseSummary | null;
   dashboardCostMode: 'cash' | 'real_cost';
@@ -313,7 +309,6 @@ export interface FinancialContextData {
   ) => Promise<{ settlement: CoupleSettlement; transaction: Transaction | null }>;
   reopenCoupleMonth: (monthKey: string) => Promise<CoupleSettlement>;
 
-  financialInsights: FinancialInsight[];
   dailySafeBudget: DailySafeBudgetInfo;
 }
 
@@ -352,9 +347,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [monthlyHistory, setMonthlyHistory] = useState<MonthlyHistoryItem[]>([]);
   const [paymentMethodExpenses, setPaymentMethodExpenses] = useState<PaymentMethodExpense[]>([]);
   const [periodCategoryExpenses, setPeriodCategoryExpenses] = useState<CategoryExpense[]>([]);
-  const [historicalCategoryAvgs, setHistoricalCategoryAvgs] = useState<Map<string, number>>(
-    new Map()
-  );
 
   // Depois de cada mudança, recarrega o que depende dela (saldos, faturas, análises).
   // É uma ref porque os domínios nascem antes das funções de recarga que ela usa.
@@ -481,14 +473,11 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         (dashboardPeriod.monthKey !== undefined &&
           dashboardPeriod.monthKey === currentMonthPeriod.monthKey);
 
-      const threeMonthsAgoDate = addMonthsToDateString(`${currentMonthPeriod.monthKey}-01`, -3);
-      const curMonthStart = `${currentMonthPeriod.monthKey}-01`;
-
       const historyPromise = dashboardPeriod.monthKey
         ? TransactionRepository.getMonthlyHistory(db, dashboardPeriod.monthKey, 6)
         : TransactionRepository.getMonthlyHistoryByRange(db, dashboardPeriod.startDate, dashboardPeriod.endDate);
 
-      const [selectedSum, currentSum, rangeTxs, catExpenses, pmExpenses, history, histAvgs] =
+      const [selectedSum, currentSum, rangeTxs, catExpenses, pmExpenses, history] =
         await Promise.all([
           fetchRangeSummary(dashboardPeriod),
           isCurrentMonthSingle ? Promise.resolve(null) : fetchRangeSummary(currentMonthPeriod),
@@ -496,7 +485,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
           TransactionRepository.getCategoryExpensesByRange(db, dashboardPeriod.startDate, dashboardPeriod.endDate),
           TransactionRepository.getExpensesByPaymentMethodRange(db, dashboardPeriod.startDate, dashboardPeriod.endDate),
           historyPromise,
-          TransactionRepository.getHistoricalCategoryAverages(db, threeMonthsAgoDate, curMonthStart),
         ]);
       if (isStale()) return;
 
@@ -505,7 +493,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       setPeriodTransactions(rangeTxs);
       setPeriodCategoryExpenses(catExpenses);
       setMonthlyHistory(history);
-      setHistoricalCategoryAvgs(histAvgs);
 
       const activeMonthKey = dashboardPeriod.monthKey || getCurrentMonthKey();
       void SharedExpenseRepository.getSharedSummary(db, activeMonthKey).then((cs) => {
@@ -761,90 +748,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         };
       });
   }, [dashboardPeriod, transactionsDomain.periodTransactions, categoriesDomain.categories]);
-
-  const dailySpendingTrend = useMemo<DailySpendingTrend>(() => {
-    const totalDays = dashboardPeriod.monthKey
-      ? new Date(
-          parseInt(dashboardPeriod.monthKey.split('-')[0], 10),
-          parseInt(dashboardPeriod.monthKey.split('-')[1], 10),
-          0
-        ).getDate()
-      : Math.max(
-          1,
-          Math.round(
-            (new Date(dashboardPeriod.endDate).getTime() - new Date(dashboardPeriod.startDate).getTime()) / 86400000
-          ) + 1
-        );
-
-    const now = new Date();
-    const todayStr = getTodayDateString();
-    let daysElapsed = totalDays;
-    if (dashboardPeriod.endDate >= todayStr && dashboardPeriod.startDate <= todayStr) {
-      daysElapsed = Math.max(1, now.getDate());
-    } else if (dashboardPeriod.startDate > todayStr) {
-      daysElapsed = 1;
-    }
-    const daysRemaining = Math.max(0, totalDays - daysElapsed);
-
-    const totalExpense = sqlSelectedSummary.totalExpense;
-    const totalIncome = sqlSelectedSummary.totalIncome;
-    const netBalance = sqlSelectedSummary.netBalance;
-
-    const averageDailyExpense = daysElapsed > 0 ? totalExpense / daysElapsed : 0;
-    const projectedMonthlyExpense = totalExpense + averageDailyExpense * daysRemaining;
-    const savingsRate = totalIncome > 0 ? Math.max(((totalIncome - totalExpense) / totalIncome) * 100, 0) : 0;
-
-    let healthScore: 'excelente' | 'saudavel' | 'atencao' | 'deficit' = 'saudavel';
-    if (netBalance < 0) healthScore = 'deficit';
-    else if (savingsRate >= 30) healthScore = 'excelente';
-    else if (savingsRate >= 15) healthScore = 'saudavel';
-    else healthScore = 'atencao';
-
-    return {
-      averageDailyExpense,
-      daysElapsed,
-      daysRemaining,
-      projectedMonthlyExpense,
-      savingsRate,
-      healthScore,
-    };
-  }, [dashboardPeriod, sqlSelectedSummary]);
-
-  const financialInsights = useMemo<FinancialInsight[]>(() => {
-    const insights: FinancialInsight[] = [];
-    if (dashboardPeriod.monthKey && historicalCategoryAvgs.size > 0) {
-      for (const catExp of periodCategoryExpenses) {
-        const avg = historicalCategoryAvgs.get(catExp.name);
-        if (avg && avg >= 40) {
-          const ratio = (catExp.amount - avg) / avg;
-          if (ratio >= 0.25) {
-            insights.push({
-              id: `anomaly-${catExp.name}`,
-              type: 'anomaly',
-              title: `${catExp.name} acima da média`,
-              message: `Você já gastou +${Math.round(ratio * 100)}% em ${catExp.name} comparado à sua média dos últimos 3 meses.`,
-              icon: 'trending-up',
-              color: colors.warning,
-            });
-            break;
-          }
-        }
-      }
-    }
-
-    if (dailySpendingTrend.savingsRate >= 20) {
-      insights.push({
-        id: 'savings-good',
-        type: 'success',
-        title: 'Ritmo de poupança saudável',
-        message: `Sua taxa de economia no período está em ${dailySpendingTrend.savingsRate.toFixed(1)}%.`,
-        icon: 'sparkles',
-        color: colors.primary,
-      });
-    }
-
-    return insights.slice(0, 3);
-  }, [dashboardPeriod.monthKey, historicalCategoryAvgs, periodCategoryExpenses, dailySpendingTrend.savingsRate]);
 
   const dailySafeBudget = useMemo<DailySafeBudgetInfo>(() => {
     const daysRemaining = getDaysLeftInMonth();
@@ -1205,8 +1108,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       categoryBudgets,
       monthlyHistory,
       paymentMethodExpenses,
-      dailySpendingTrend,
-      financialInsights,
       dailySafeBudget,
       cashFlowDays,
 
@@ -1318,8 +1219,6 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       categoryBudgets,
       monthlyHistory,
       paymentMethodExpenses,
-      dailySpendingTrend,
-      financialInsights,
       dailySafeBudget,
       cashFlowDays,
       exportBackupJSON,
