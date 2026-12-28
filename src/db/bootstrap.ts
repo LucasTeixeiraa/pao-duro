@@ -5,6 +5,7 @@ import {
   createSchema,
   LAST_LEGACY_VERSION,
   SCHEMA_BASELINE_VERSION,
+  ensurePaymentMethods,
   seedEssentials,
 } from './schema';
 
@@ -64,7 +65,10 @@ export async function bootstrapDatabase(
     // de qualquer índice, seed ou migração. A versão gravada não garante as colunas:
     // a v7 do APK v2.0 ficou sem payment_methods.account_id.
     await createSchema(db);
-    if (currentVersion >= SCHEMA_BASELINE_VERSION) return;
+    if (currentVersion >= SCHEMA_BASELINE_VERSION) {
+      await ensurePaymentMethods(db);
+      return;
+    }
     if (isNewDatabase && initialData) {
       // A restauração já termina chamando seedEssentials
       await replaceDatabaseDataFromBackup(db, initialData);

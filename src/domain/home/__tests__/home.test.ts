@@ -17,11 +17,11 @@ describe('daysWithoutLaunch', () => {
 describe('forecastHeadline', () => {
   it('uma frase só, do risco mais grave para o mais leve', () => {
     expect(forecastHeadline(['budget_overrun', 'negative_cash'], '2027-01-12')).toEqual({
-      text: 'As contas ficam no vermelho em 12/01', atRisk: true,
+      text: 'As contas ficam no vermelho em 12/01', tone: 'bad',
     });
     expect(forecastHeadline(['negative_result', 'negative_cash'], null).text).toBe('As contas devem fechar no vermelho');
     expect(forecastHeadline(['budget_overrun', 'negative_result'], null).text).toBe('O mês deve fechar no negativo');
-    expect(forecastHeadline(['budget_overrun'], null).text).toBe('Os gastos devem passar dos tetos');
-    expect(forecastHeadline([], null)).toEqual({ text: 'O mês deve fechar no azul', atRisk: false });
+    expect(forecastHeadline(['budget_overrun'], null)).toEqual({ text: 'Os gastos devem passar dos tetos', tone: 'warn' });
+    expect(forecastHeadline([], null)).toEqual({ text: 'O mês deve fechar no azul', tone: 'ok' });
   });
 });

@@ -9,6 +9,7 @@ import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatDayMonth } from '../../utils/billing';
 import { fromCents } from '../../utils/currencyMath';
+import { getTodayDateString } from '../../utils/formatters';
 import { Card, CardDivider, MoneyText, SegmentedControl } from '../ui';
 import { CashFlowDetail } from './CashFlowDetail';
 import { MonthForecastDetail } from './MonthForecastDetail';
@@ -18,6 +19,8 @@ const HORIZONS = [
   { key: 'month', label: 'Fim do mês' },
   { key: 'days', label: 'Próximos 60 dias' },
 ] as const;
+
+const TONES = { ok: colors.income, warn: colors.warning, bad: colors.expense };
 
 /**
  * A única previsão do Início: uma frase, o resultado do mês e o dia mais apertado.
@@ -29,7 +32,8 @@ export const ForecastCard: React.FC<{ isPrivacyMode: boolean }> = ({ isPrivacyMo
   const [expanded, setExpanded] = useState(false);
   const [horizon, setHorizon] = useState<Horizon>('month');
   const headline = forecastHeadline(forecast.risks, cashFlow.hasBalances ? cashFlow.firstNegativeDate : null);
-  const tint = headline.atRisk ? colors.expense : colors.income;
+  const tint = TONES[headline.tone];
+  const lowestToday = cashFlow.lowest.date === getTodayDateString();
 
   return (
     <Card variant="default">
@@ -42,7 +46,7 @@ export const ForecastCard: React.FC<{ isPrivacyMode: boolean }> = ({ isPrivacyMo
       >
         <View style={styles.header}>
           <View style={[styles.icon, { backgroundColor: withAlpha(tint, 0.16) }]}>
-            <Ionicons name={headline.atRisk ? 'trending-down' : 'trending-up'} size={layout.iconMd} color={tint} />
+            <Ionicons name={headline.tone === 'ok' ? 'trending-up' : 'trending-down'} size={layout.iconMd} color={tint} />
           </View>
           <View style={styles.flex}>
             <Text style={styles.overline}>Previsão</Text>
@@ -65,7 +69,11 @@ export const ForecastCard: React.FC<{ isPrivacyMode: boolean }> = ({ isPrivacyMo
           </View>
           <View style={styles.flex}>
             <Text style={styles.caption}>
-              {cashFlow.hasBalances ? `Menor saldo, em ${formatDayMonth(cashFlow.lowest.date)}` : 'Gastos previstos'}
+              {!cashFlow.hasBalances
+                ? 'Gastos previstos'
+                : lowestToday
+                  ? 'Menor saldo: o de hoje'
+                  : `Menor saldo, em ${formatDayMonth(cashFlow.lowest.date)}`}
             </Text>
             <MoneyText
               value={cashFlow.hasBalances ? fromCents(cashFlow.lowest.balanceCents) : forecast.projectedExpense}

@@ -64,7 +64,6 @@ import {
 import { ParsedBankTransaction } from '../utils/bankStatementParser';
 import { getCardInvoiceState } from '../utils/billing';
 import {
-  addMonthsToDateString,
   getCurrentMonthKey,
   getDaysLeftInMonth,
   getPreviousEquivalentPeriod,
