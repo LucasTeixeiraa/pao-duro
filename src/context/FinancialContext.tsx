@@ -75,7 +75,7 @@ import {
 } from '../utils/formatters';
 import { colors } from '../theme/colors';
 import { isExpenseClassification } from '../utils/classification';
-import { fromCents, roundTo2Decimals, toCents } from '../utils/currencyMath';
+import { fromCents, roundTo2Decimals } from '../utils/currencyMath';
 import {
   getFixedExpenseDueDates,
   getLaunchedFixedDates,
