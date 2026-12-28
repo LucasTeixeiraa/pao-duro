@@ -243,7 +243,7 @@ export default function NewCategoryScreen() {
             onPress={handleSave}
             activeOpacity={0.85}
           >
-            <Ionicons name="checkmark-sharp" size={20} color={colors.onAccent} />
+            <Ionicons name="checkmark-sharp" size={20} color={colors.onPrimary} />
             <Text style={styles.saveButtonText}>Salvar Categoria</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.onAccent,
+    color: colors.onPrimary,
   },
   optionalTag: {
     fontSize: 11,

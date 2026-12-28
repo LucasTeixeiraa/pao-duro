@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
@@ -7,9 +7,11 @@ import { typography } from '../../theme/typography';
 import type { ProvisionPlan } from '../../domain/savings/annualProvision';
 import type { ContributionStatus } from '../../domain/savings/scheduledContribution';
 import { Account, SavingsGoal } from '../../types';
+import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatDateOnlyBR, formatMonthLongBR, formatPercentage } from '../../utils/formatters';
 import { Button, Card, CardDivider, IconButton, MoneyText, ProgressBar } from '../ui';
-import { ACCOUNT_TYPE_LABELS, accountTypeIcon } from './AccountFormSheet';
+import { accountTypeCaption, accountTypeIcon } from './AccountFormSheet';
+import { WalletHelpButton } from './WalletHelpButton';
 
 // ─── Resumo ──────────────────────────────────────────────────────────────────
 
@@ -35,7 +37,10 @@ export const WalletSummaryCard: React.FC<WalletSummaryCardProps> = ({
   const net = Math.round((gross - cardDebt) * 100) / 100;
   return (
     <Card variant="highlight" accent={colors.primary}>
-      <Text style={styles.caption}>Patrimônio líquido</Text>
+      <View style={styles.summaryTop}>
+        <Text style={styles.caption}>Patrimônio líquido</Text>
+        <WalletHelpButton />
+      </View>
       <MoneyText
         value={net}
         privacy={isPrivacyMode}
@@ -43,24 +48,28 @@ export const WalletSummaryCard: React.FC<WalletSummaryCardProps> = ({
         numberOfLines={1}
         adjustsFontSizeToFit
       />
-      <Text style={styles.caption}>
-        Bruto <MoneyText value={gross} privacy={isPrivacyMode} />
-        {cardDebt > 0 ? (
-          <>
-            {' − faturas '}
-            <MoneyText value={cardDebt} privacy={isPrivacyMode} />
-          </>
-        ) : null}
-      </Text>
+      {cardDebt > 0 ? (
+        <Text style={styles.caption}>
+          Bruto <MoneyText value={gross} privacy={isPrivacyMode} />
+          {' − faturas '}
+          <MoneyText value={cardDebt} privacy={isPrivacyMode} />
+        </Text>
+      ) : null}
       <CardDivider style={styles.divider} />
       <View style={styles.metrics}>
         <View style={styles.metric}>
           <Text style={styles.caption}>Em contas</Text>
-          <MoneyText value={inAccounts} privacy={isPrivacyMode} style={styles.metricValue} />
+          <MoneyText value={inAccounts} privacy={isPrivacyMode} style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit />
         </View>
         <View style={styles.metric}>
           <Text style={styles.caption}>Em caixinhas</Text>
-          <MoneyText value={inVaults} privacy={isPrivacyMode} style={[styles.metricValue, { color: colors.vaultLight }]} />
+          <MoneyText
+            value={inVaults}
+            privacy={isPrivacyMode}
+            style={[styles.metricValue, { color: colors.vaultLight }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          />
         </View>
         <View style={styles.metric}>
           <Text style={styles.caption}>Faturas</Text>
@@ -68,6 +77,8 @@ export const WalletSummaryCard: React.FC<WalletSummaryCardProps> = ({
             value={cardDebt}
             privacy={isPrivacyMode}
             style={[styles.metricValue, cardDebt > 0 && { color: colors.expense }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
           />
         </View>
       </View>
@@ -77,60 +88,54 @@ export const WalletSummaryCard: React.FC<WalletSummaryCardProps> = ({
 
 // ─── Conta ───────────────────────────────────────────────────────────────────
 
-interface AccountCardProps {
+interface AccountRowProps {
   account: Account;
   /** Caixinhas vinculadas a esta conta */
   vaults: SavingsGoal[];
   isPrivacyMode: boolean;
-  onAdjust: () => void;
-  onTransfer: () => void;
-  /** Abre a edição (é lá que fica o "Excluir conta", longe de toques acidentais) */
-  onEdit: () => void;
+  /** Abre as ações da conta (lançamentos, transferir, ajustar, editar) */
+  onPress: () => void;
+  divider: boolean;
 }
 
-/** Card compacto da conta: toque no card para editar; ajustar e transferir ficam à mão. */
-export const AccountCard: React.FC<AccountCardProps> = ({
-  account,
-  vaults,
-  isPrivacyMode,
-  onAdjust,
-  onTransfer,
-  onEdit,
-}) => {
-  const vaultTotal = vaults.reduce((sum, v) => sum + v.currentAmount, 0);
+/** Uma linha por conta; o que dá para fazer com ela aparece ao tocar. */
+export const AccountRow: React.FC<AccountRowProps> = ({ account, vaults, isPrivacyMode, onPress, divider }) => {
+  const vaultTotal = fromCents(vaults.reduce((sum, v) => sum + toCents(v.currentAmount), 0));
+  const typeLabel = accountTypeCaption(account);
   return (
-    <Card variant="default" padding="sm" onPress={onEdit} accessibilityLabel={`Editar a conta ${account.name}`}>
-      <View style={styles.headerRow}>
-        <View style={[styles.iconBubble, { backgroundColor: withAlpha(account.color, 0.16) }]}>
-          <Ionicons name={accountTypeIcon(account.type)} size={layout.iconMd} color={account.color} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={1}>
-            {account.name}
-          </Text>
+    <TouchableOpacity
+      style={[styles.accountRow, divider && styles.rowDivider]}
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`Conta ${account.name}: ver lançamentos, transferir, ajustar ou editar`}
+    >
+      <View style={[styles.iconBubble, { backgroundColor: withAlpha(account.color, 0.16) }]}>
+        <Ionicons name={accountTypeIcon(account.type)} size={layout.iconMd} color={account.color} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.title} numberOfLines={1}>
+          {account.name}
+        </Text>
+        {typeLabel || vaults.length > 0 ? (
           <Text style={styles.caption} numberOfLines={1}>
-            {ACCOUNT_TYPE_LABELS[account.type]}
+            {typeLabel}
             {vaults.length > 0 ? (
               <>
-                {` · ${vaults.length} ${vaults.length === 1 ? 'caixinha' : 'caixinhas'} (`}
+                {`${typeLabel ? ' · ' : ''}${vaults.length} ${vaults.length === 1 ? 'caixinha' : 'caixinhas'} (`}
                 <MoneyText value={vaultTotal} privacy={isPrivacyMode} />)
               </>
             ) : null}
           </Text>
-        </View>
-        <MoneyText
-          value={account.balance}
-          privacy={isPrivacyMode}
-          style={[styles.amount, account.balance < 0 && { color: colors.expense }]}
-        />
+        ) : null}
       </View>
-      <View style={styles.accountActions}>
-        <Button label="Ajustar" variant="ghost" size="sm" icon="create-outline" onPress={onAdjust} />
-        <Button label="Transferir" variant="ghost" size="sm" icon="swap-horizontal" onPress={onTransfer} />
-        <View style={styles.flex} />
-        <IconButton icon="pencil" variant="ghost" color={colors.textSecondary} onPress={onEdit} accessibilityLabel={`Editar a conta ${account.name}`} />
-      </View>
-    </Card>
+      <MoneyText
+        value={account.balance}
+        privacy={isPrivacyMode}
+        style={[styles.amount, account.balance < 0 && { color: colors.expense }]}
+      />
+      <Ionicons name="chevron-forward" size={layout.iconSm} color={colors.textMuted} />
+    </TouchableOpacity>
   );
 };
 
@@ -277,13 +282,13 @@ const styles = StyleSheet.create({
   },
   metrics: {
     flexDirection: 'row',
-    gap: spacing[8],
+    gap: spacing[6],
   },
   metric: {
     flex: 1,
   },
   metricValue: {
-    ...typography.monetary.subtitle,
+    ...typography.monetary.body,
     color: colors.textPrimary,
   },
   headerRow: {
@@ -322,11 +327,21 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     marginTop: spacing[5],
   },
-  accountActions: {
+  summaryTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[2],
-    marginTop: spacing[2],
-    marginBottom: -spacing[3],
+    justifyContent: 'space-between',
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[6],
+    minHeight: layout.rowMinHeight,
+    paddingHorizontal: layout.cardPadding,
+    paddingVertical: spacing[5],
+  },
+  rowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.hairline,
   },
 });

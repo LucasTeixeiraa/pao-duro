@@ -16,7 +16,7 @@ import { runWithPressLock } from '../../utils/pressLock';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'ghostDanger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<TouchableOpacityProps, 'style'> {
@@ -61,6 +61,11 @@ const variantStyles: Record<
   ghost: {
     bg: colors.transparent,
     text: colors.primaryLight,
+  },
+  /** Excluir ou remover: discreto, mas com a cor do que apaga */
+  ghostDanger: {
+    bg: colors.transparent,
+    text: colors.expense,
   },
 };
 

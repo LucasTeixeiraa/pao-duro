@@ -327,7 +327,7 @@ export const DashboardPeriodFilterBar: React.FC<DashboardPeriodFilterProps> = ({
               onPress={handleApplyCustom}
               activeOpacity={0.8}
             >
-              <Ionicons name="checkmark-circle" size={18} color={colors.onAccent} />
+              <Ionicons name="checkmark-circle" size={18} color={colors.onPrimary} />
               <Text style={styles.applyCustomBtnText}>Aplicar período</Text>
             </TouchableOpacity>
           </View>
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   modalTabTextActive: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
   yearSwitcher: {
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   monthCellTextSelected: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontWeight: '700',
   },
   customContainer: {
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   applyCustomBtnText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: '700',
   },

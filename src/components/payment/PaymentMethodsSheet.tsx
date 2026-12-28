@@ -4,7 +4,8 @@ import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { PaymentMethod } from '../../types';
-import { Badge, Button, Card, ConfirmActionModal, FieldRow, IconButton, ModalSheet } from '../ui';
+import { Badge, Button, Card, ConfirmActionModal, IconButton, ModalSheet } from '../ui';
+import { SettingsRow } from '../settings/SettingsRow';
 import { PaymentMethodForm } from './PaymentMethodForm';
 import { describePaymentAccount } from './paymentLabels';
 
@@ -55,11 +56,11 @@ export const PaymentMethodsSheet: React.FC<PaymentMethodsSheetProps> = ({ visibl
           <View style={styles.list}>
             <Card variant="default" padding="none">
               {paymentMethods.map((method, index) => (
-                <FieldRow
+                <SettingsRow
                   key={method.id}
-                  label={describePaymentAccount(method, accounts)}
-                  value={method.name}
-                  icon={method.icon}
+                  label={method.name}
+                  description={describePaymentAccount(method, accounts)}
+                  icon={method.icon as React.ComponentProps<typeof SettingsRow>['icon']}
                   color={method.color}
                   onPress={ordering ? undefined : () => setStep({ kind: 'form', method })}
                   divider={index < paymentMethods.length - 1}

@@ -7,6 +7,8 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useFinancial } from '../context/FinancialContext';
 import { colors, withAlpha } from '../theme/colors';
+import { layout, radius, spacing } from '../theme/spacing';
+import { typography } from '../theme/typography';
 import { Transaction } from '../types';
 import { canRepeatToday } from '../utils/classification';
 import {
@@ -17,14 +19,24 @@ import {
 } from '../utils/formatters';
 import { MoneyText } from './ui';
 
+export type RowPosition = 'single' | 'first' | 'middle' | 'last';
+
+/** Lugar da linha num bloco de `count` linhas seguidas. */
+export function rowPosition(index: number, count: number): RowPosition {
+  if (count === 1) return 'single';
+  return index === 0 ? 'first' : index === count - 1 ? 'last' : 'middle';
+}
+
 export interface TransactionItemProps {
   transaction: Transaction;
   onPress?: (transaction: Transaction) => void;
   onEdit?: (transaction: Transaction) => void;
   onDelete?: (transaction: Transaction) => void;
   onDuplicateToday?: (transaction: Transaction) => void;
-  /** Só a hora (HH:mm): para listas agrupadas por dia, onde a data já está no cabeçalho */
-  timeOnly?: boolean;
+  /** Lista agrupada por dia: a data já está no cabeçalho e dá lugar à forma de pagamento */
+  groupedByDay?: boolean;
+  /** Lugar da linha no bloco do dia: as do meio não têm cantos nem espaço entre si */
+  position?: RowPosition;
 }
 
 export const TransactionItem: React.FC<TransactionItemProps> = ({
@@ -33,7 +45,8 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   onEdit: onEditProp,
   onDelete,
   onDuplicateToday: onDuplicateProp,
-  timeOnly = false,
+  groupedByDay = false,
+  position = 'single',
 }) => {
   const { isPrivacyMode } = useFinancial();
   const swipeableRef = useRef<SwipeableMethods>(null);
@@ -67,23 +80,6 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     : isAdjustment || isInvoicePayment
     ? colors.textSecondary
     : colors.textPrimary;
-
-  const getBadgeText = () => {
-    if (isIncome) return 'Receita';
-    if (isFixed) return 'Fixa';
-    if (isInternalTransfer) return 'Transferência';
-    if (isAdjustment) return 'Ajuste';
-    if (isInvoicePayment) return 'Fatura';
-    return 'Variável';
-  };
-
-  const getBadgeColor = () => {
-    if (isIncome) return colors.income;
-    if (isFixed) return colors.primaryLight;
-    if (isInternalTransfer) return colors.secondary;
-    if (isAdjustment || isInvoicePayment) return colors.textMuted;
-    return colors.accentYellow;
-  };
 
   const formattedAmount = isPrivacyMode
     ? maskValue('', true)
@@ -160,18 +156,25 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     );
   };
 
-  const walletName = transaction.paymentMethodName || '';
+  const paymentName = transaction.paymentMethodName || '';
+  const details = [transaction.categoryName, transaction.subcategory, isFixed ? 'fixa' : null]
+    .filter(Boolean)
+    .join(' · ');
+  // Nas listas por dia, a segunda linha da direita diz como foi pago; nas outras, a data
+  const sideNote = groupedByDay ? paymentName : formatDateBR(transaction.date);
+  const joinsAbove = position === 'middle' || position === 'last';
+  const joinsBelow = position === 'first' || position === 'middle';
+  const shape = [joinsAbove && styles.joinAbove, joinsBelow && styles.joinBelow];
 
   const itemContent = (
     <TouchableOpacity
-      style={styles.container}
+      style={[styles.container, ...shape]}
       activeOpacity={0.7}
       onPress={() => onPress && onPress(transaction)}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${transaction.title}, ${transaction.categoryName}, ${formattedAmount}, em ${formatDateBR(transaction.date)}`}
+      accessibilityLabel={`${transaction.title}, ${details}, ${formattedAmount}, em ${formatDateBR(transaction.date)}${paymentName ? `, ${paymentName}` : ''}`}
     >
-      {/* Ícone da Categoria */}
       <View
         style={[
           styles.iconContainer,
@@ -190,79 +193,26 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         />
       </View>
 
-      {/* Detalhes: Título, Categoria, Subcategoria e Badges */}
       <View style={styles.detailsContainer}>
-        <Text style={styles.title} numberOfLines={1}>
-          {transaction.title}
-        </Text>
-
-        <View style={styles.subRow}>
-          <Text style={styles.categoryName} numberOfLines={1}>
-            {transaction.categoryName}
-            {transaction.subcategory ? ` • ${transaction.subcategory}` : ''}
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1}>
+            {transaction.title}
           </Text>
-        </View>
-
-        {/* Linha de Badges Visuais (Tipo, Casal, Carteira/Conta, Anexo) */}
-        <View style={styles.badgesRow}>
-          <View
-            style={[
-              styles.classificationBadge,
-              { backgroundColor: `${getBadgeColor()}18` },
-            ]}
-          >
-            <Text
-              style={[
-                styles.classificationBadgeText,
-                { color: getBadgeColor() },
-              ]}
-            >
-              {getBadgeText()}
-            </Text>
-          </View>
-
-          {/* Badge Violeta do Gasto Compartilhado 👥 X% */}
-          {isShared && (
+          {isShared ? (
             <View style={styles.sharedBadge}>
-              <Ionicons name="people" size={10} color={colors.coupleLight} />
-              <Text style={styles.sharedBadgeText}>
-                {formatPercentage(myWeight, 0)}
-              </Text>
-            </View>
-          )}
-
-          {/* Badge da Carteira / Conta Utilizada */}
-          {walletName ? (
-            <View style={styles.walletBadge}>
-              <Ionicons
-                name={
-                  transaction.creditCardId
-                    ? 'card-outline'
-                    : 'business-outline'
-                }
-                size={12}
-                color={colors.textSecondary}
-              />
-              <Text style={styles.walletBadgeText} numberOfLines={1}>
-                {walletName}
-              </Text>
+              <Ionicons name="people" size={11} color={colors.coupleLight} />
+              <Text style={styles.sharedBadgeText}>{formatPercentage(myWeight, 0)}</Text>
             </View>
           ) : null}
-
-          {/* Badge de Anexo de Comprovante */}
           {transaction.receiptUri ? (
-            <View style={styles.receiptBadge}>
-              <Ionicons
-                name="attach-outline"
-                size={11}
-                color={colors.secondary}
-              />
-            </View>
+            <Ionicons name="attach-outline" size={14} color={colors.secondary} accessibilityLabel="Com comprovante" />
           ) : null}
         </View>
+        <Text style={styles.details} numberOfLines={1}>
+          {details}
+        </Text>
       </View>
 
-      {/* Valor e Data Formatada com Hora */}
       <View style={styles.amountContainer}>
         <MoneyText
           value={Math.abs(transaction.amount)}
@@ -271,9 +221,11 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           style={[styles.amount, { color: amountColor }]}
           numberOfLines={1}
         />
-        <Text style={styles.date}>
-          {timeOnly ? transaction.date.slice(11, 16) || formatDateBR(transaction.date) : formatDateBR(transaction.date)}
-        </Text>
+        {sideNote ? (
+          <Text style={styles.sideNote} numberOfLines={1}>
+            {sideNote}
+          </Text>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -283,7 +235,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   }
 
   return (
-    <View style={styles.swipeWrapper}>
+    <View style={[styles.swipeWrapper, ...shape]}>
       <ReanimatedSwipeable
         ref={swipeableRef}
         friction={2}
@@ -304,8 +256,8 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
 const styles = StyleSheet.create({
   swipeWrapper: {
-    marginBottom: 8,
-    borderRadius: 16,
+    marginBottom: spacing[4],
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   swipeRowBase: {
@@ -314,109 +266,69 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    gap: spacing[6],
+    minHeight: layout.rowMinHeight,
+    paddingVertical: spacing[5],
+    paddingHorizontal: layout.cardPadding,
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.borderGlass,
   },
+  joinAbove: {
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderTopWidth: 0,
+  },
+  joinBelow: {
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    marginBottom: 0,
+  },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
   detailsContainer: {
     flex: 1,
-    marginRight: 8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
   },
   title: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...typography.text.cardTitle,
     color: colors.textPrimary,
-    marginBottom: 2,
-  },
-  subRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  categoryName: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    fontWeight: '500',
     flexShrink: 1,
   },
-  badgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 5,
-  },
-  classificationBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  classificationBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+  details: {
+    ...typography.text.caption,
+    color: colors.textSecondary,
   },
   sharedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.coupleSoft,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: withAlpha(colors.couple, 0.35),
+    gap: spacing[1],
   },
   sharedBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
+    ...typography.text.caption,
+    fontWeight: typography.weight.bold,
     color: colors.coupleLight,
     fontVariant: ['tabular-nums'],
   },
-  walletBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.borderGlass,
-    maxWidth: 150,
-  },
-  walletBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  receiptBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: colors.secondarySoft,
-  },
   amountContainer: {
     alignItems: 'flex-end',
+    maxWidth: '42%',
   },
   amount: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 2,
-    fontVariant: ['tabular-nums'],
+    ...typography.monetary.body,
   },
-  date: {
-    fontSize: 11,
+  sideNote: {
+    ...typography.text.caption,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },

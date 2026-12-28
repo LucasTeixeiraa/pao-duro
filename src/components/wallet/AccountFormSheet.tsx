@@ -15,6 +15,12 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   investment: 'Investimento',
 };
 
+/** Tipo da conta para a segunda linha, ou undefined quando só repetiria o nome ("Dinheiro / Dinheiro"). */
+export function accountTypeCaption(account: Pick<Account, 'name' | 'type'>): string | undefined {
+  const label = ACCOUNT_TYPE_LABELS[account.type];
+  return label.toLowerCase() === account.name.trim().toLowerCase() ? undefined : label;
+}
+
 export const accountTypeIcon = (type: AccountType) =>
   type === 'cash'
     ? 'cash-outline'

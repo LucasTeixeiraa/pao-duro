@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { LaunchForm } from '../../hooks/useLaunchForm';
-import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { Account, PaymentMethod } from '../../types';
 import { CategoryPickerContent } from '../categories/CategoryPickerContent';
@@ -12,7 +11,6 @@ import { ModalSheet } from '../ui';
 
 export type LaunchPicker =
   | 'category'
-  | 'subcategory'
   | 'payment'
   | 'account'
   | 'card'
@@ -46,18 +44,6 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
 }) => {
   const { filteredCategories, activeCategory, activeCards, transferAccount } = form;
 
-  const subcategoryOptions = useMemo<PickerOption[]>(
-    () =>
-      (activeCategory?.subcategories ?? []).map((sub, index) => ({
-        value: sub,
-        label: sub,
-        icon: activeCategory?.icon ?? 'label',
-        iconFamily: 'material',
-        color: activeCategory?.color ?? colors.primaryLight,
-        badgeText: index === 0 ? 'Padrão' : undefined,
-      })),
-    [activeCategory]
-  );
   const paymentOptions = useMemo<PickerOption[]>(
     () =>
       paymentMethods.map((pm) => ({
@@ -141,17 +127,6 @@ export const LaunchPickers: React.FC<LaunchPickersProps> = ({
           }}
         />
       </ModalSheet>
-      <OptionPickerModal
-        visible={active === 'subcategory'}
-        onClose={onClose}
-        title="Subcategoria"
-        subtitle={activeCategory?.name}
-        options={subcategoryOptions}
-        selectedValue={form.activeSubcategory}
-        searchable={subcategoryOptions.length > 6}
-        searchPlaceholder="Buscar subcategoria"
-        onSelect={(opt) => form.setSelectedSubcategory(opt.value)}
-      />
       <OptionPickerModal
         visible={active === 'payment'}
         onClose={onClose}

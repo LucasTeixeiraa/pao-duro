@@ -104,7 +104,7 @@ export const CoupleGoalFormSheet: React.FC<CoupleGoalFormSheetProps> = ({
           onPress={() => void handleSave()}
         />
         {goal && onRequestDelete ? (
-          <Button label="Excluir meta" variant="ghost" icon="trash-outline" fullWidth onPress={() => onRequestDelete(goal)} />
+          <Button label="Excluir meta" variant="ghostDanger" icon="trash-outline" fullWidth onPress={() => onRequestDelete(goal)} />
         ) : null}
       </View>
     </ModalSheet>

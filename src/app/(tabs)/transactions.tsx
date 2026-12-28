@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MonthSelector } from '../../components/MonthSelector';
@@ -12,7 +13,8 @@ import {
 } from '../../components/statement/StatementFilters';
 import { TransactionActionModals } from '../../components/TransactionActionModals';
 import { TransactionItem } from '../../components/TransactionItem';
-import { Card, Chip, EmptyState, MoneyText, ScreenHeader } from '../../components/ui';
+import { TopHudHeader } from '../../components/TopHudHeader';
+import { EmptyState, MoneyText } from '../../components/ui';
 import { useFinancial } from '../../context/FinancialContext';
 import { useStatementList } from '../../hooks/useStatementList';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
@@ -45,6 +47,14 @@ export default function StatementScreen() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+
+  // "Ver lançamentos" de uma conta na Carteira abre o Extrato já filtrado (`at` muda a cada toque)
+  const params = useLocalSearchParams<{ account?: string; at?: string }>();
+  const [seenAt, setSeenAt] = useState<string | undefined>(undefined);
+  if (params.at !== seenAt) {
+    setSeenAt(params.at);
+    if (params.account) setAccountId(params.account);
+  }
 
   // Espera o usuário parar de digitar antes de consultar o banco
   useEffect(() => {
@@ -116,7 +126,6 @@ export default function StatementScreen() {
 
   // Entradas menos saídas de todo o filtro (somado no banco; transferências e ajustes não contam)
   const netAmount = fromCents(toCents(incomeTotal) - toCents(expenseTotal));
-  const allLoaded = items.length >= totalCount;
 
   // ─── Lista ──────────────────────────────────────────────────────────────────
   // Troca de mês/filtro: mantém os itens anteriores esmaecidos (crossfade de ~150 ms)
@@ -132,11 +141,13 @@ export default function StatementScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: Transaction; index: number }) => {
       const day = item.date.slice(0, 10);
-      const showHeader = index === 0 || items[index - 1]?.date.slice(0, 10) !== day;
+      const isFirst = items[index - 1]?.date.slice(0, 10) !== day;
+      const isLast = items[index + 1]?.date.slice(0, 10) !== day;
+      const position = isFirst ? (isLast ? 'single' : 'first') : isLast ? 'last' : 'middle';
       return (
         <View>
-          {showHeader ? <DayHeader date={item.date} /> : null}
-          <TransactionItem transaction={item} timeOnly {...actions.itemHandlers} />
+          {isFirst ? <DayHeader date={item.date} /> : null}
+          <TransactionItem transaction={item} groupedByDay position={position} {...actions.itemHandlers} />
           <Animated.View pointerEvents="none" style={[styles.veil, veilStyle]} />
         </View>
       );
@@ -146,20 +157,7 @@ export default function StatementScreen() {
 
   const header = (
     <View style={styles.header}>
-      <ScreenHeader
-        title="Extrato"
-        subtitle={filterByMonth ? 'Lançamentos do mês' : 'Todos os lançamentos'}
-        style={styles.screenHeader}
-        right={
-          <Chip
-            label={filterByMonth ? 'Por mês' : 'Tudo'}
-            icon={filterByMonth ? 'calendar-outline' : 'infinite-outline'}
-            selected={!filterByMonth}
-            color={colors.secondary}
-            onPress={() => setFilterByMonth((prev) => !prev)}
-          />
-        }
-      />
+      <TopHudHeader title="Extrato" style={styles.screenHeader} />
 
       {filterByMonth ? (
         <MonthSelector currentMonthKey={selectedMonth} onMonthChange={setSelectedMonth} />
@@ -179,38 +177,26 @@ export default function StatementScreen() {
         showSharedFilter={isSharedAccountActive}
         onlyShared={onlyShared}
         onChangeOnlyShared={setOnlyShared}
+        allMonths={!filterByMonth}
+        onChangeAllMonths={(all) => setFilterByMonth(!all)}
       />
 
       {!isInitialLoading && !error && totalCount > 0 ? (
-        <Card variant="default" style={styles.summary}>
-          <View style={styles.summaryLeft}>
-            <View>
-              <Text style={styles.summaryLabel}>
-                {totalCount} {totalCount === 1 ? 'lançamento' : 'lançamentos'}
-              </Text>
-              {!allLoaded ? (
-                <Text style={styles.summaryHint}>{items.length} carregados</Text>
-              ) : null}
-            </View>
-            {isUpdating ? (
-              <ActivityIndicator size="small" color={colors.primaryLight} />
-            ) : null}
-          </View>
-          <View style={styles.summaryRight}>
-            <Text style={styles.summaryLabel}>
-              Entradas − saídas
-            </Text>
+        <View style={styles.summary}>
+          <Text style={styles.summaryLabel}>
+            {totalCount} {totalCount === 1 ? 'lançamento' : 'lançamentos'}
+          </Text>
+          {isUpdating ? <ActivityIndicator size="small" color={colors.primaryLight} /> : null}
+          <Text style={[styles.summaryLabel, styles.summaryRight]} numberOfLines={1}>
+            Entradas − saídas{' '}
             <MoneyText
               value={netAmount}
               signed
               privacy={isPrivacyMode}
-              style={[
-                styles.summaryValue,
-                { color: netAmount >= 0 ? colors.income : colors.expense },
-              ]}
+              style={[styles.summaryValue, { color: netAmount >= 0 ? colors.income : colors.expense }]}
             />
-          </View>
-        </Card>
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -296,8 +282,7 @@ const styles = StyleSheet.create({
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[6],
+    gap: spacing[4],
   },
   veil: {
     position: 'absolute',
@@ -307,24 +292,17 @@ const styles = StyleSheet.create({
     left: 0,
     backgroundColor: colors.background,
   },
-  summaryLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
-  },
-  summaryRight: {
-    alignItems: 'flex-end',
-  },
   summaryLabel: {
     ...typography.text.caption,
     color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
-  summaryHint: {
-    ...typography.text.caption,
-    color: colors.textMuted,
+  summaryRight: {
+    flex: 1,
+    textAlign: 'right',
   },
   summaryValue: {
-    ...typography.monetary.subtitle,
+    ...typography.monetary.body,
   },
   footerLoader: {
     paddingVertical: spacing[8],

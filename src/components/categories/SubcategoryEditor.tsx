@@ -50,7 +50,7 @@ export const SubcategoryEditor: React.FC<SubcategoryEditorProps> = ({
           maxLength={40}
         />
         <TouchableOpacity style={styles.addButton} onPress={submit} activeOpacity={0.8}>
-          <Ionicons name="add" size={18} color={colors.onAccent} />
+          <Ionicons name="add" size={18} color={colors.onPrimary} />
           <Text style={styles.addButtonText}>Adicionar</Text>
         </TouchableOpacity>
       </View>
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addButtonText: {
-    color: colors.onAccent,
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

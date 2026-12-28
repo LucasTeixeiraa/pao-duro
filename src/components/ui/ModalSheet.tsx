@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +15,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import type { KeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 
@@ -32,6 +35,12 @@ export interface ModalSheetProps {
   onBack?: () => void;
   /** Ocupa a altura máxima (listas longas, para não mudar de tamanho ao buscar) */
   tall?: boolean;
+  /** Botões sempre à vista abaixo do conteúdo rolável (Salvar, Excluir…) */
+  footer?: React.ReactNode;
+  /** Formulário longo (`useKeyboardAwareForm`): a folha rola até o campo focado */
+  form?: KeyboardAwareForm;
+  /** Trava a rolagem enquanto um item é arrastado */
+  scrollEnabled?: boolean;
 }
 
 export const ModalSheet: React.FC<ModalSheetProps> = ({
@@ -44,7 +53,11 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   scrollable = true,
   onBack,
   tall = false,
+  footer,
+  form,
+  scrollEnabled,
 }) => {
+  const { containerRef, scrollRef, onScroll, keyboardInsetAnim } = form ?? {};
   // Voltar/ESC com o teclado aberto só fecha o teclado (não perde o que foi digitado)
   const handleRequestClose = useCallback(() => {
     if (Keyboard.isVisible()) {
@@ -55,6 +68,74 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     else onClose();
   }, [onClose, onBack]);
 
+  const sheet = (
+    <>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Fechar janela modal"
+      />
+
+      <View style={[styles.sheetContainer, tall && styles.tall]}>
+        <View style={styles.handleBar} />
+
+        <View style={styles.headerRow}>
+          {onBack ? (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={onBack}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+            >
+              <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
+            </TouchableOpacity>
+          ) : null}
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={onClose}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Fechar"
+          >
+            <Ionicons name="close" size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {scrollable ? (
+          <ScrollView
+            ref={scrollRef}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            scrollEnabled={scrollEnabled}
+            style={styles.scroll}
+            contentContainerStyle={[styles.scrollContent, contentStyle]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[styles.staticContent, tall && styles.fill, contentStyle]}>{children}</View>
+        )}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </View>
+    </>
+  );
+
   return (
     <Modal
       visible={visible}
@@ -63,72 +144,22 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
       onRequestClose={handleRequestClose}
       statusBarTranslucent
     >
-      {/* Dentro do Modal o Android não redimensiona a janela (edge-to-edge): a folha sobe com padding */}
-      <KeyboardAvoidingView
-        behavior="padding"
-        style={styles.keyboardContainer}
-      >
-        <Pressable
-          style={styles.backdrop}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Fechar janela modal"
-        />
-
-        <View style={[styles.sheetContainer, tall && styles.tall]}>
-          {/* Top handle pill for visual cue */}
-          <View style={styles.handleBar} />
-
-          {/* Header */}
-          <View style={styles.headerRow}>
-            {onBack ? (
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={onBack}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Voltar"
-              >
-                <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
-              </TouchableOpacity>
-            ) : null}
-            <View style={styles.headerTextContainer}>
-              <Text style={styles.title} numberOfLines={1}>
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text style={styles.subtitle} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={onClose}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Fechar"
-            >
-              <Ionicons name="close" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Body content */}
-          {scrollable ? (
-            <ScrollView
-              contentContainerStyle={[styles.scrollContent, contentStyle]}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            <View style={[styles.staticContent, tall && styles.fill, contentStyle]}>{children}</View>
-          )}
-        </View>
-      </KeyboardAvoidingView>
+      {/* O Modal abre outra janela: precisa da própria raiz de gestos para arrastar itens */}
+      <GestureHandlerRootView style={styles.fill}>
+        {/* Dentro do Modal o Android não redimensiona a janela (edge-to-edge): a folha sobe com padding */}
+        {keyboardInsetAnim ? (
+          <Animated.View
+            ref={containerRef}
+            style={[styles.keyboardContainer, { paddingBottom: keyboardInsetAnim }]}
+          >
+            {sheet}
+          </Animated.View>
+        ) : (
+          <KeyboardAvoidingView behavior="padding" style={styles.keyboardContainer}>
+            {sheet}
+          </KeyboardAvoidingView>
+        )}
+      </GestureHandlerRootView>
     </Modal>
   );
 };
@@ -165,6 +196,18 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+  },
+  // Encolhe para o rodapé nunca sair da tela
+  scroll: {
+    flexShrink: 1,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: spacing[5],
+    paddingHorizontal: spacing[8],
+    paddingTop: spacing[6],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
   },
   backButton: {
     width: 48,

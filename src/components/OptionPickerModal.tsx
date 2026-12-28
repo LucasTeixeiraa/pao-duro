@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -10,7 +9,6 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { colors, withAlpha } from '../theme/colors';
-import { radius, spacing } from '../theme/spacing';
 import { normalizeText } from '../utils/text';
 import { ModalSheet } from './ui/ModalSheet';
 
@@ -208,8 +206,6 @@ interface OptionPickerModalProps {
   searchable?: boolean;
   searchPlaceholder?: string;
   emptyMessage?: string;
-  /** Renderiza como overlay interno dentro de outro Modal (evita bug de modais aninhados no iOS) */
-  inlineOverlay?: boolean;
   /** Esconde o círculo de seleção à direita (uso como menu de ações, sem item selecionado). */
   hideSelectionIndicator?: boolean;
 }
@@ -225,55 +221,12 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
   searchable,
   searchPlaceholder,
   emptyMessage,
-  inlineOverlay = false,
   hideSelectionIndicator,
 }) => {
   const handleSelect = (opt: PickerOption) => {
     onSelect(opt);
     onClose();
   };
-
-  if (inlineOverlay) {
-    if (!visible) return null;
-    return (
-      <View style={styles.inlineOverlayRoot}>
-        <Pressable style={styles.inlineBackdrop} onPress={onClose} />
-        <View style={styles.inlineSheet}>
-          <View style={styles.inlineHandle} />
-          <View style={styles.inlineHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.inlineTitle} numberOfLines={1}>
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text style={styles.inlineSubtitle} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-            <TouchableOpacity
-              style={styles.inlineCloseBtn}
-              onPress={onClose}
-              hitSlop={9}
-              accessibilityRole="button"
-              accessibilityLabel="Fechar"
-            >
-              <Ionicons name="close" size={19} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <OptionPickerContent
-            options={options}
-            selectedValue={selectedValue}
-            onSelect={handleSelect}
-            searchable={searchable}
-            searchPlaceholder={searchPlaceholder}
-            emptyMessage={emptyMessage}
-            hideSelectionIndicator={hideSelectionIndicator}
-          />
-        </View>
-      </View>
-    );
-  }
 
   return (
     <ModalSheet
@@ -406,70 +359,5 @@ const styles = StyleSheet.create({
   emptyText: {
     color: colors.textMuted,
     fontSize: 13,
-  },
-  inlineOverlayRoot: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'flex-end',
-    zIndex: 50,
-  },
-  inlineBackdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.overlay,
-  },
-  inlineSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius['2xl'],
-    borderTopRightRadius: radius['2xl'],
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 16,
-    paddingBottom: 22,
-    maxHeight: '82%',
-  },
-  inlineHandle: {
-    width: 38,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
-    marginTop: spacing[4],
-    marginBottom: spacing[2],
-  },
-  inlineHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    marginBottom: 10,
-  },
-  inlineTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  inlineSubtitle: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  inlineCloseBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
   },
 });

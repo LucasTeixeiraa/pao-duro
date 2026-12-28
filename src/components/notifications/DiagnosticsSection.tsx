@@ -85,7 +85,7 @@ export const DiagnosticsSection: React.FC = () => {
           ))}
           <Text style={styles.caption}>{log.length} registro(s) guardado(s)</Text>
           <Button label="Compartilhar como casos de teste" icon="share-outline" variant="secondary" fullWidth onPress={share} />
-          <Button label="Apagar registros" icon="trash-outline" variant="ghost" fullWidth onPress={() => setConfirmClear(true)} />
+          <Button label="Apagar registros" icon="trash-outline" variant="ghostDanger" fullWidth onPress={() => setConfirmClear(true)} />
         </View>
       ) : null}
       <ConfirmActionModal

@@ -1,18 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../../components/ScreenContainer';
+import { TopHudHeader } from '../../components/TopHudHeader';
 import {
   Button,
   Card,
   ConfirmActionModal,
   EmptyState,
-  IconButton,
-  InfoHelpButton,
-  ScreenHeader,
   SegmentedControl,
 } from '../../components/ui';
+import { AccountActionsSheet } from '../../components/wallet/AccountActionsSheet';
 import { AccountFormSheet } from '../../components/wallet/AccountFormSheet';
+import { accountLinksEffect } from '../../components/wallet/accountLinks';
 import { AdjustBalanceSheet } from '../../components/wallet/AdjustBalanceSheet';
 import { CardFormSheet } from '../../components/wallet/CardFormSheet';
 import { CreditCardPanel } from '../../components/wallet/CreditCardPanel';
@@ -20,11 +21,10 @@ import { PayInvoiceSheet, PayInvoiceTarget } from '../../components/wallet/PayIn
 import { errorMessage } from '../../components/wallet/sheetStyles';
 import { TransferPreset, TransferSheet } from '../../components/wallet/TransferSheet';
 import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
-import { AccountCard, VaultCard, WalletSummaryCard } from '../../components/wallet/WalletCards';
+import { AccountRow, VaultCard, WalletSummaryCard } from '../../components/wallet/WalletCards';
 import { useFinancial } from '../../context/FinancialContext';
 import { useSheet } from '../../hooks/useSheet';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
-import { colors } from '../../theme/colors';
 import { layout } from '../../theme/spacing';
 import { Account, CreditCard, SavingsGoal } from '../../types';
 import { getCardInvoiceState } from '../../utils/billing';
@@ -38,27 +38,6 @@ const TABS = [
   { key: 'vaults', label: 'Caixinhas', icon: 'cube-outline' },
   { key: 'cards', label: 'Cartões', icon: 'card-outline' },
 ] as const;
-
-/** Frase da confirmação com o que perde o vínculo ao excluir a conta. */
-function accountLinksEffect(
-  links: { transactions: number; categories: number; paymentMethods: number; cards: number; vaults: number } | null
-): string {
-  if (!links) {
-    return 'Os lançamentos continuam no extrato, sem conta. Caixinhas, cartões e formas de pagamento ligados a ela ficam sem vínculo.';
-  }
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const parts = [
-    links.categories > 0 ? plural(links.categories, 'categoria', 'categorias') : null,
-    links.paymentMethods > 0 ? plural(links.paymentMethods, 'forma de pagamento', 'formas de pagamento') : null,
-    links.cards > 0 ? plural(links.cards, 'cartão', 'cartões') : null,
-    links.vaults > 0 ? plural(links.vaults, 'caixinha', 'caixinhas') : null,
-  ].filter(Boolean);
-  const txText =
-    links.transactions > 0
-      ? `${plural(links.transactions, 'lançamento continua', 'lançamentos continuam')} no extrato, sem conta.`
-      : 'A conta não tem lançamentos.';
-  return parts.length > 0 ? `${txText} Também perdem o vínculo: ${parts.join(', ')}.` : txText;
-}
 
 type DeleteTarget =
   | { kind: 'account'; item: Account }
@@ -79,9 +58,11 @@ export default function WalletScreen() {
     deleteCreditCard,
     isPrivacyMode,
   } = useFinancial();
+  const router = useRouter();
   const tabBarClearance = useTabBarClearance();
 
   const [tab, setTab] = useState<WalletTab>('accounts');
+  const actionsSheet = useSheet<Account>();
   const accountSheet = useSheet<Account>();
   const adjustSheet = useSheet<Account>();
   const vaultSheet = useSheet<SavingsGoal>();
@@ -192,48 +173,7 @@ export default function WalletScreen() {
       paddingHorizontal={layout.screenPadding}
       contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
     >
-      <ScreenHeader
-        title="Carteira"
-        subtitle="Contas, caixinhas e cartões"
-        style={styles.header}
-        right={
-          <>
-            <IconButton
-              icon="swap-horizontal"
-              color={colors.secondary}
-              onPress={() => transferSheet.open()}
-              accessibilityLabel="Transferir entre contas e caixinhas"
-            />
-            <InfoHelpButton
-              title="Como a Carteira funciona"
-              subtitle="Saldos, caixinhas e faturas"
-              steps={[
-                {
-                  title: 'Saldo das contas',
-                  description:
-                    'Muda sozinho a cada lançamento com conta. Se não bater com o banco, use "Ajustar".',
-                },
-                {
-                  title: 'Caixinhas',
-                  description:
-                    'Guardar tira da conta e põe na caixinha; resgatar faz o caminho de volta. Não contam como despesa.',
-                },
-                {
-                  title: 'Cartão de crédito',
-                  description:
-                    'A compra entra na fatura e não mexe em nenhuma conta. Só o pagamento da fatura debita o saldo.',
-                },
-                {
-                  title: 'Fatura fechada e aberta',
-                  description:
-                    'A fechada é a que você paga agora. A aberta ainda recebe compras até o dia do fechamento.',
-                },
-              ]}
-              note="Excluir conta, caixinha ou cartão nunca apaga lançamentos do extrato."
-            />
-          </>
-        }
-      />
+      <TopHudHeader title="Carteira" style={styles.header} />
 
       <WalletSummaryCard
         inAccounts={inAccounts}
@@ -257,18 +197,27 @@ export default function WalletScreen() {
               />
             </Card>
           ) : (
-            visibleAccounts.map((acc) => (
-              <AccountCard
-                key={acc.id}
-                account={acc}
-                vaults={savingsGoals.filter((g) => g.accountId === acc.id)}
-                isPrivacyMode={isPrivacyMode}
-                onAdjust={() => adjustSheet.open(acc)}
-                onTransfer={() => transferSheet.open({ kind: 'bank_to_bank', accountId: acc.id })}
-                onEdit={() => accountSheet.open(acc)}
-              />
-            ))
+            <Card variant="default" padding="none">
+              {visibleAccounts.map((acc, index) => (
+                <AccountRow
+                  key={acc.id}
+                  account={acc}
+                  vaults={savingsGoals.filter((g) => g.accountId === acc.id)}
+                  isPrivacyMode={isPrivacyMode}
+                  onPress={() => actionsSheet.open(acc)}
+                  divider={index < visibleAccounts.length - 1}
+                />
+              ))}
+            </Card>
           )}
+          {visibleAccounts.length > 0 ? (
+            <Button
+              label="Transferir"
+              icon="swap-horizontal"
+              fullWidth
+              onPress={() => transferSheet.open()}
+            />
+          ) : null}
           <Button label="Nova conta" variant="secondary" icon="add" fullWidth onPress={() => accountSheet.open()} />
         </>
       ) : tab === 'vaults' ? (
@@ -327,6 +276,18 @@ export default function WalletScreen() {
         </>
       )}
 
+      <AccountActionsSheet
+        visible={actionsSheet.visible}
+        account={actionsSheet.payload}
+        isPrivacyMode={isPrivacyMode}
+        onClose={actionsSheet.close}
+        onStatement={(acc) =>
+          router.push({ pathname: '/(tabs)/transactions', params: { account: acc.id, at: String(Date.now()) } })
+        }
+        onTransfer={(acc) => transferSheet.open({ kind: 'bank_to_bank', accountId: acc.id })}
+        onAdjust={(acc) => adjustSheet.open(acc)}
+        onEdit={(acc) => accountSheet.open(acc)}
+      />
       <AccountFormSheet
         key={`account-${accountSheet.sheetKey}`}
         visible={accountSheet.visible}
