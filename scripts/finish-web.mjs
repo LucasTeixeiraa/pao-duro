@@ -71,11 +71,12 @@ const files = readdirSync(dist, { recursive: true, withFileTypes: true })
 for (const needed of [/^index\.html$/, /\.wasm$/, /\/worker-[0-9a-f]+\.js$/, /Ionicons.*\.ttf$/, /^icons\/icon-512\.png$/]) {
   if (!files.some((file) => needed.test(file))) fail(`falta no build: ${needed}`);
 }
-const digest = createHash('sha256');
+const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'web', 'sw.js'), 'utf8');
+// Mudou o próprio service worker? Também é outra versão
+const digest = createHash('sha256').update(template);
 for (const file of files) digest.update(file).update(readFileSync(at(file)));
 const version = digest.digest('hex').slice(0, 12);
 
-const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'web', 'sw.js'), 'utf8');
 writeFileSync(
   at('sw.js'),
   // Nomes crus: o navegador pede `[id]-….js` com os colchetes, e o cache compara o endereço exato
