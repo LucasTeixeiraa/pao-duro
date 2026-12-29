@@ -1,98 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 4dp aqui e 4dp em volta de cada botão: 8dp nas bordas e entre eles -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/pd_root"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="@drawable/pd_widget_bg"
-  android:gravity="center_vertical"
-  android:orientation="horizontal"
-  android:paddingHorizontal="8dp"
-  android:paddingVertical="8dp"
-  android:theme="@android:style/Theme.DeviceDefault">
+  android:orientation="vertical"
+  android:padding="4dp">
 
-    <LinearLayout
-      android:id="@+id/pd_expense"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:layout_weight="1"
-      android:background="@drawable/pd_widget_button_primary_bg"
-      android:contentDescription="@string/pd_widget_expense"
-      android:gravity="center"
-      android:minHeight="48dp"
-      android:orientation="horizontal">
+  <LinearLayout
+    android:id="@+id/pd_line1"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal" />
 
-      <ImageView
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/pd_widget_ic_add" />
+  <LinearLayout
+    android:id="@+id/pd_line2"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal" />
 
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:maxLines="1"
-        android:text="@string/pd_widget_expense"
-        android:textColor="@color/pd_widget_on_primary"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
-      android:id="@+id/pd_voice"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:layout_marginStart="8dp"
-      android:layout_weight="1"
-      android:background="@drawable/pd_widget_button_bg"
-      android:contentDescription="@string/pd_widget_voice"
-      android:gravity="center"
-      android:minHeight="48dp"
-      android:orientation="horizontal">
-
-      <ImageView
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/pd_widget_ic_mic" />
-
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:maxLines="1"
-        android:text="@string/pd_widget_voice"
-        android:textColor="@color/pd_widget_text"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
-      android:id="@+id/pd_receipt"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:layout_marginStart="8dp"
-      android:layout_weight="1"
-      android:background="@drawable/pd_widget_button_bg"
-      android:contentDescription="@string/pd_widget_receipt"
-      android:gravity="center"
-      android:minHeight="48dp"
-      android:orientation="horizontal">
-
-      <ImageView
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/pd_widget_ic_camera" />
-
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:maxLines="1"
-        android:text="@string/pd_widget_receipt"
-        android:textColor="@color/pd_widget_text"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-    </LinearLayout>
+  <LinearLayout
+    android:id="@+id/pd_line3"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal" />
 </LinearLayout>

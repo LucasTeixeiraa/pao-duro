@@ -5,17 +5,36 @@
 import { requireOptionalNativeModule } from 'expo';
 
 export type WidgetKind = 'today' | 'launch' | 'bills' | 'house';
+/** Preto (AMOLED), cinza do app, transparente ou as cores do papel de parede (Android 12+) */
+export type WidgetBackground = 'app' | 'black' | 'clear' | 'system';
+
+/** Um widget que está na tela inicial. */
+export interface PlacedWidget {
+  id: number;
+  kind: WidgetKind;
+  /** Tamanho em dp */
+  width: number;
+  height: number;
+  /** Tem ajuste próprio, em vez de seguir a aparência padrão */
+  custom: boolean;
+}
 
 interface HomeWidgetsNative {
+  hasSystemColors: boolean;
   update(snapshot: string): void;
   canPin(): boolean;
   pin(kind: WidgetKind): boolean;
-  placed(): Record<WidgetKind, number>;
+  placed(): PlacedWidget[];
+  configure(id: number): boolean;
+  defaultBackground(): WidgetBackground;
+  setDefaultBackground(background: WidgetBackground): void;
 }
 
 const native = requireOptionalNativeModule<HomeWidgetsNative>('HomeWidgets');
 
 export const areWidgetsAvailable = native != null;
+/** "Cores do sistema" só existe do Android 12 em diante. */
+export const hasSystemWidgetColors = native?.hasSystemColors ?? false;
 
 /** Guarda o retrato dos próximos dias e redesenha os widgets que estão na tela inicial. */
 export function updateWidgets(snapshot: unknown): void {
@@ -32,7 +51,21 @@ export function pinWidget(kind: WidgetKind): boolean {
   return native?.pin(kind) ?? false;
 }
 
-/** Quantos de cada tipo já estão na tela inicial. */
-export function placedWidgets(): Partial<Record<WidgetKind, number>> {
-  return native?.placed() ?? {};
+/** Os widgets que já estão na tela inicial. */
+export function placedWidgets(): PlacedWidget[] {
+  return native?.placed() ?? [];
+}
+
+/** Abre "Personalizar widget" (fundo, texto, valores, o que mostrar). */
+export function configureWidget(id: number): boolean {
+  return native?.configure(id) ?? false;
+}
+
+export function getDefaultWidgetBackground(): WidgetBackground {
+  return native?.defaultBackground() ?? 'app';
+}
+
+/** Muda o fundo de todos os widgets que não têm ajuste próprio. */
+export function setDefaultWidgetBackground(background: WidgetBackground): void {
+  native?.setDefaultBackground(background);
 }

@@ -240,7 +240,7 @@ export default function SettingsScreen() {
             icon="apps-outline"
             color={colors.info}
             label="Widgets na tela inicial"
-            description="Para gastar hoje, lançar rápido e próximas contas"
+            description="Adicionar, trocar o fundo e personalizar"
             onPress={() => setModal('widgets')}
           />
         ) : null}

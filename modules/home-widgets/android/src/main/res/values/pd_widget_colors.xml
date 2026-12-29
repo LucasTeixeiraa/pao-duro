@@ -3,9 +3,15 @@
 <resources>
   <color name="pd_widget_background">#11151F</color>
   <color name="pd_widget_border">#1E2638</color>
-  <color name="pd_widget_button">#171C29</color>
+  <!-- "Cores do sistema": as de verdade estão em values-v31 e values-night-v31 -->
+  <color name="pd_widget_border_system">#1E2638</color>
+  <color name="pd_widget_button">#1E2638</color>
+  <color name="pd_widget_button_black">#171C29</color>
   <color name="pd_widget_primary">#10B981</color>
   <color name="pd_widget_on_primary">#04130D</color>
   <color name="pd_widget_text">#F8FAFC</color>
   <color name="pd_widget_muted">#94A3B8</color>
+  <!-- Texto escuro, para papel de parede claro com fundo transparente -->
+  <color name="pd_widget_text_dark">#07090E</color>
+  <color name="pd_widget_muted_dark">#334155</color>
 </resources>

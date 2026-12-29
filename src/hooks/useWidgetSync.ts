@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { areWidgetsAvailable, updateWidgets } from '../../modules/home-widgets';
 import { useFinancial } from '../context/FinancialContext';
@@ -25,18 +25,24 @@ export function useWidgetSync(): void {
   const { remainingBudget } = dailySafeBudget;
   const withoutIncome = isSingleIncome && household.earner === 'partner';
   const [tick, setTick] = useState(0);
+  /** Atualização esperando o tempo assentar */
+  const pending = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!areWidgetsAvailable) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') setTick((t) => t + 1);
+      // Salvou e voltou logo para a tela inicial: o Android pausa o timer, então manda agora
+      else pending.current?.();
     });
     return () => sub.remove();
   }, []);
 
   useEffect(() => {
     if (!areWidgetsAvailable || isLoading) return;
-    const timer = setTimeout(() => {
+    const send = () => {
+      pending.current = null;
+      clearTimeout(timer);
       try {
         updateWidgets(
           buildWidgetSnapshot({
@@ -51,7 +57,9 @@ export function useWidgetSync(): void {
       } catch (err) {
         console.warn('[Widgets] falha ao atualizar', err);
       }
-    }, DEBOUNCE_MS);
+    };
+    const timer = setTimeout(send, DEBOUNCE_MS);
+    pending.current = send;
     return () => clearTimeout(timer);
   }, [isLoading, isPrivacyMode, remainingBudget, withoutIncome, bills, isSharedAccountActive, budgets, transactions, tick]);
 }

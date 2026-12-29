@@ -5,16 +5,18 @@
 import { colors } from '../../theme/colors';
 import type { Transaction } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
-import { dueLabel } from '../../utils/dueLabel';
+import { daysBetween, dueLabel } from '../../utils/dueLabel';
 import { addDaysToDateString, formatCurrency, maskValue } from '../../utils/formatters';
 import { computeHouseBudget, HouseBudget, HouseBudgetStatus } from '../household';
 
 /** Sem abrir o app por mais que isso, o widget pede para abrir. */
 export const WIDGET_DAYS = 14;
 const BILLS_AHEAD_DAYS = 30;
-const MAX_BILLS = 5;
+/** Um widget de tela cheia mostra umas 12 linhas (em duas colunas, 24); quem corta é a altura dele. */
+export const MAX_WIDGET_ROWS = 12;
 
 export interface WidgetBill {
+  id: string;
   kind: 'fixed' | 'invoice';
   title: string;
   amount: number;
@@ -42,28 +44,31 @@ interface WidgetText {
   color: string;
 }
 
+/** Linha de um widget de lista. Os nomes dos campos são os que `rowOf` lê no Kotlin. */
+export interface WidgetItem {
+  id: string;
+  title: string;
+  value: string;
+  caption?: string;
+  captionColor?: string;
+}
+
 export interface WidgetDay {
   today: WidgetText;
-  bills: { items: { title: string; value: string; due: string; color: string }[]; empty: string | null };
+  bills: { items: WidgetItem[]; empty: string | null };
   house: WidgetText & { progress: number | null; url: string };
 }
 
 export interface WidgetSnapshot {
-  version: 1;
+  version: 2;
+  /** "Ocultar valores" ligado no app: os textos já vão mascarados */
+  privacy: boolean;
   days: Record<string, WidgetDay>;
 }
 
 const daysLeftInMonth = (date: string): number => {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m, 0).getDate() - d + 1;
-};
-
-const daysBetween = (from: string, to: string): number => {
-  const utc = (date: string) => {
-    const [y, m, d] = date.split('-').map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  return Math.round((utc(to) - utc(from)) / 86_400_000);
 };
 
 const untilEnd = (days: number): string => (days === 1 ? 'último dia do mês' : `por dia · faltam ${days} dias`);
@@ -105,10 +110,10 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
       .map((bill) => ({ bill, days: daysBetween(day, bill.dueDate) }))
       .filter(({ bill, days }) => days <= BILLS_AHEAD_DAYS && (bill.kind === 'invoice' || bill.dueDate >= monthStart))
       .sort((a, b) => a.days - b.days)
-      .slice(0, MAX_BILLS)
+      .slice(0, MAX_WIDGET_ROWS)
       .map(({ bill, days }) => {
         const due = dueLabel(days, bill.dueDate);
-        return { title: bill.title, value: money(bill.amount), due: due.text, color: due.color };
+        return { id: bill.id, title: bill.title, value: money(bill.amount), caption: due.text, captionColor: due.color };
       });
     return { items, empty: items.length === 0 ? `Nada a pagar nos próximos ${BILLS_AHEAD_DAYS} dias` : null };
   };
@@ -145,5 +150,5 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
       : null;
     days[day] = { today: todayCard(day, status), bills: billsCard(day), house: houseCard(day, status) };
   }
-  return { version: 1, days };
+  return { version: 2, privacy, days };
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="PdWidget" />
+  <style name="PdWidget.Text">
+    <item name="android:textColor">@color/pd_widget_text</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:includeFontPadding">false</item>
+  </style>
+  <style name="PdWidget.Muted" parent="PdWidget.Text">
+    <item name="android:textColor">@color/pd_widget_muted</item>
+  </style>
+  <style name="PdWidget.Bar" parent="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">6dp</item>
+    <item name="android:minHeight">4dp</item>
+    <item name="android:max">100</item>
+    <item name="android:progress">68</item>
+    <item name="android:progressDrawable">@drawable/pd_widget_bar</item>
+  </style>
+</resources>

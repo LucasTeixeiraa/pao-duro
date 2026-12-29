@@ -148,7 +148,7 @@ As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude
 - A seção "A Dois" e o seletor de divisão só aparecem quando `isSharedAccountActive`.
 - **Casa com uma renda só** (`isSingleIncome`): o gasto da casa é `isShared` com `house_funding` (`house` = saiu da conta da casa, no outro aparelho; `received` = saiu do dinheiro que a pessoa recebeu) e **nunca** entra em acerto. `isPaidWithReceivedMoney` fica fora das somas de gasto, para não contar duas vezes.
 - **Viagem ou evento** (`transactions.event_id`): a despesa variável feita nas datas entra sozinha. Conta no mês, mas fica fora das médias, dos hábitos e do "fora do normal". Não vai no sync do casal.
-- **Widgets:** o app manda o texto pronto dos próximos 14 dias; com os valores ocultos, os números nem saem do app. Mudou o que um widget mostra? Mude `widgetSnapshot.ts`, não o Kotlin.
+- **Widgets:** o app manda o texto pronto dos próximos 14 dias; com os valores ocultos, os números nem saem do app. Mudou o que um widget mostra? Mude `widgetSnapshot.ts`, não o Kotlin. Tamanho, fundo e ajuste de cada widget: skill `android-widgets`.
 - **Nada é gravado sozinho:** comprovante, cupom, voz, avisos do banco e conciliação só **preenchem** o Lançar ou uma revisão; quem confirma é a pessoa. Toda entrada nova passa por `findMatches` para avisar de lançamento repetido.
 - **Caixinhas:** aporte programado e provisão anual nunca movem dinheiro sozinhos; avisam e abrem o Guardar (ou o Resgatar) preenchido. Na caixinha provisionada (`provision_fixed_id`), o valor do mês é calculado por `getProvisionPlan` e não é gravado. Caixinhas não vão no sync do casal.
 
