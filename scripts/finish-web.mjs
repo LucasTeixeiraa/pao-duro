@@ -78,8 +78,8 @@ const version = digest.digest('hex').slice(0, 12);
 const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'web', 'sw.js'), 'utf8');
 writeFileSync(
   at('sw.js'),
-  // O endereço de um arquivo pode ter colchetes ou espaço (`[id]-….js`)
-  template.replace("'__VERSION__'", JSON.stringify(version)).replace('__FILES__', JSON.stringify(files.map(encodeURI)))
+  // Nomes crus: o navegador pede `[id]-….js` com os colchetes, e o cache compara o endereço exato
+  template.replace("'__VERSION__'", JSON.stringify(version)).replace('__FILES__', () => JSON.stringify(files))
 );
 const total = files.reduce((sum, file) => sum + readFileSync(at(file)).length, 0);
 console.log(`Versão web ${version}: ${files.length} arquivos sem internet, ${(total / 1e6).toFixed(1)} MB, em "${base || '/'}".`);
