@@ -67,6 +67,7 @@ Nenhum desses caminhos salva sozinho: o Lançar abre preenchido para você confe
 
 ### Olhar para a frente
 - **Fluxo de caixa:** o Início projeta o saldo dos próximos 60 dias, com contas fixas, faturas e receitas que se repetem, e mostra o seu dia mais apertado.
+- **Contas fixas, lançar ou ignorar:** quando a conta chega, um toque em **Lançar** registra o pagamento de hoje, de ontem ou de outra data. Se ela não vai ser cobrada (a psicóloga saiu de férias), **Ignorar** tira só aquela cobrança, as do mês ou todas até uma data. Ela some das próximas contas, da previsão, dos avisos e do widget, e dá para desfazer.
 - **Fixas detectadas:** um gasto que se repete todo mês com valor parecido aparece como sugestão para **Virar fixa**. Se uma fixa ficar mais cara, o app avisa.
 - **Parcelas em aberto:** o Planejar soma o que ainda falta pagar das compras parceladas, mês a mês.
 
@@ -95,7 +96,7 @@ Os dois podem combinar um **orçamento da casa**, no total e por categoria. Com 
 
 ### Tetos, lembretes e avisos do banco
 - **Tetos do mês:** cada categoria pode ter um limite mensal. No Planejar, um toque no teto abre a edição. Com o **Alerta de teto** ligado (Ajustes › Lembretes), o app avisa quando o gasto da categoria chega a 80% e a 100%. O aviso não mostra valores, porque a tela de bloqueio ignora o Modo Privacidade.
-- **Contas fixas e faturas:** o app avisa antes do vencimento (ou no dia, se você preferir). Tocar no aviso de uma conta fixa abre o lançamento já preenchido; o de uma fatura abre a Carteira.
+- **Contas fixas e faturas:** o app avisa antes do vencimento (ou no dia, se você preferir). Tocar no aviso de uma conta fixa (ou nela, no widget) abre o lançamento já preenchido, com a opção de ignorar; o de uma fatura abre a Carteira.
 - **Avisos do banco (opcional):** com a permissão de acesso às notificações, o app lê os avisos de compra e de Pix dos bancos e os põe numa fila em **Avisos do banco**. Nada é lançado sozinho: você confere, ajusta e confirma, em lote se quiser. Tudo é lido e guardado só no celular.
 
 ### Sincronização e backup
