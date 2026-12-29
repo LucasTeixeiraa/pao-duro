@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- A partir do Android 12, o canto é o do sistema (values-v31) -->
+  <dimen name="pd_widget_radius">22dp</dimen>
+</resources>

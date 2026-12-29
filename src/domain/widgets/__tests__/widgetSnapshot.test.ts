@@ -1,6 +1,6 @@
 import type { Transaction } from '../../../types';
 import type { HouseBudget } from '../../household';
-import { buildWidgetSnapshot, WIDGET_DAYS, WidgetInput } from '../widgetSnapshot';
+import { buildWidgetSnapshot, MAX_WIDGET_ROWS, WIDGET_DAYS, WidgetInput } from '../widgetSnapshot';
 
 const total: HouseBudget = { key: 'total', name: 'Total', icon: '', color: '', amount: 1000, updatedAt: 1 };
 const shared = (date: string, amount: number) =>
@@ -34,22 +34,31 @@ describe('buildWidgetSnapshot', () => {
 
   it('contas: prazo relativo ao dia mostrado, atrasada do mês primeiro e só 30 dias à frente', () => {
     const bills = [
-      { kind: 'fixed' as const, title: 'Luz', amount: 160, dueDate: '2026-12-27' },
-      { kind: 'invoice' as const, title: 'Fatura Nu', amount: 900.5, dueDate: '2026-12-29' },
-      { kind: 'fixed' as const, title: 'Aluguel', amount: 1800, dueDate: '2027-01-05' },
-      { kind: 'fixed' as const, title: 'IPVA', amount: 700, dueDate: '2027-02-05' },
+      { id: 'luz', kind: 'fixed' as const, title: 'Luz', amount: 160, dueDate: '2026-12-27' },
+      { id: 'nu', kind: 'invoice' as const, title: 'Fatura Nu', amount: 900.5, dueDate: '2026-12-29' },
+      { id: 'aluguel', kind: 'fixed' as const, title: 'Aluguel', amount: 1800, dueDate: '2027-01-05' },
+      { id: 'ipva', kind: 'fixed' as const, title: 'IPVA', amount: 700, dueDate: '2027-02-05' },
     ];
     const { days } = buildWidgetSnapshot(input({ bills }));
-    expect(days['2026-12-28'].bills.items.map((b) => [b.title, plain(b.value), b.due])).toEqual([
+    expect(days['2026-12-28'].bills.items.map((b) => [b.title, plain(b.value), b.caption])).toEqual([
       ['Luz', 'R$ 160,00', 'Atrasada 1 d'],
       ['Fatura Nu', 'R$ 900,50', 'Vence amanhã'],
       ['Aluguel', 'R$ 1.800,00', 'Dia 05/01'],
     ]);
-    expect(days['2026-12-29'].bills.items[1].due).toBe('Vence hoje');
+    expect(days['2026-12-29'].bills.items[1].caption).toBe('Vence hoje');
     // Virou o mês: a fixa atrasada do mês anterior sai, como no Início; a fatura fica
     expect(days['2027-01-02'].bills.items.map((b) => b.title)).toEqual(['Fatura Nu', 'Aluguel']);
     expect(days['2026-12-28'].bills.empty).toBeNull();
     expect(buildWidgetSnapshot(input()).days['2026-12-28'].bills.empty).toBe('Nada a pagar nos próximos 30 dias');
+  });
+
+  it('manda mais contas do que um widget pequeno mostra: quem corta é a altura', () => {
+    const bills = Array.from({ length: 14 }, (_, i) => ({
+      id: `c${i}`, kind: 'fixed' as const, title: `Conta ${i}`, amount: 10, dueDate: '2026-12-30',
+    }));
+    const { items } = buildWidgetSnapshot(input({ bills })).days['2026-12-28'].bills;
+    expect(items).toHaveLength(MAX_WIDGET_ROWS);
+    expect(items[0].id).toBe('c0');
   });
 
   it('orçamento da casa: quanto resta e a barra; no mês novo recomeça cheio', () => {
@@ -85,13 +94,15 @@ describe('buildWidgetSnapshot', () => {
     const snapshot = buildWidgetSnapshot(
       input({
         privacy: true,
-        bills: [{ kind: 'fixed', title: 'Luz', amount: 160.75, dueDate: '2026-12-29' }],
+        bills: [{ id: 'luz', kind: 'fixed', title: 'Luz', amount: 160.75, dueDate: '2026-12-29' }],
         house: { budgets: [total], transactions: [shared('2026-12-10', 850)] },
       })
     );
     const text = JSON.stringify(snapshot);
     expect(text).not.toMatch(/\d,\d\d/);
     expect(text).toContain('••••');
+    // O widget sabe que quem esconde é o app: o olho dele não teria o que mostrar
+    expect(snapshot.privacy).toBe(true);
     // A barra também entrega quanto já foi
     expect(snapshot.days['2026-12-28'].house.progress).toBeNull();
   });

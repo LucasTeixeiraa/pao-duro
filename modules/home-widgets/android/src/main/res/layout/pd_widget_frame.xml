@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moldura de todos os widgets: fundo e contorno pintados pelo Kotlin, e o conteúdo no pd_slot.
+     O id background é o que o Android 12+ usa na animação de abrir o app. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <ImageView
+    android:id="@+id/pd_bg"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/pd_widget_shape" />
+
+  <ImageView
+    android:id="@+id/pd_border"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/pd_widget_stroke" />
+
+  <FrameLayout
+    android:id="@+id/pd_slot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />
+
+  <!-- Mostrar e esconder valores: 48x44dp de toque, com o desenho no canto -->
+  <ImageView
+    android:id="@+id/pd_eye"
+    android:layout_width="48dp"
+    android:layout_height="44dp"
+    android:layout_gravity="top|end"
+    android:paddingStart="18dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="17dp"
+    android:scaleType="fitCenter"
+    android:src="@drawable/pd_widget_ic_eye"
+    android:visibility="gone" />
+</FrameLayout>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget estreito (1 ou 2 colunas): o valor vai embaixo do nome -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pd_row"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingVertical="3dp">
+
+  <TextView
+    android:id="@+id/pd_row_title"
+    style="@style/PdWidget.Muted"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textSize="11sp" />
+
+  <TextView
+    android:id="@+id/pd_row_value"
+    style="@style/PdWidget.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textSize="15sp"
+    android:textStyle="bold" />
+
+  <ProgressBar
+    android:id="@+id/pd_row_bar"
+    style="@style/PdWidget.Bar"
+    android:layout_height="4dp"
+    android:layout_marginTop="3dp"
+    android:visibility="gone" />
+</LinearLayout>

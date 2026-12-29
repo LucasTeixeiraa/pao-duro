@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a prévia na lista de widgets: valores de exemplo -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <TextView
+    style="@style/PdWidget.Muted"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/pd_widget_house"
+    android:textSize="12sp" />
+
+  <TextView
+    style="@style/PdWidget.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="Restam R$ 640,00"
+    android:textStyle="bold"
+    android:textSize="20sp" />
+
+  <ProgressBar
+    style="@style/PdWidget.Bar"
+    android:layout_marginVertical="4dp"
+    android:progress="68" />
+
+  <TextView
+    style="@style/PdWidget.Muted"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="R$ 1.360,00 de R$ 2.000,00"
+    android:textSize="11sp" />
+</LinearLayout>

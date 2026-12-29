@@ -3,7 +3,7 @@
   <string name="pd_widget_today">Para gastar hoje</string>
   <string name="pd_widget_today_description">Quanto dá para gastar por dia até o fim do mês</string>
   <string name="pd_widget_launch">Lançar rápido</string>
-  <string name="pd_widget_launch_description">Despesa, voz ou foto do cupom com um toque</string>
+  <string name="pd_widget_launch_description">De um botão só a todos os atalhos, conforme o tamanho</string>
   <string name="pd_widget_bills">Próximas contas</string>
   <string name="pd_widget_bills_description">Contas fixas e faturas que estão para vencer</string>
   <string name="pd_widget_house">Orçamento da casa</string>
@@ -12,4 +12,11 @@
   <string name="pd_widget_expense">Despesa</string>
   <string name="pd_widget_voice">Falar</string>
   <string name="pd_widget_receipt">Cupom</string>
+  <string name="pd_widget_income">Receita</string>
+  <string name="pd_widget_transfer">Transferir</string>
+  <string name="pd_widget_show">Mostrar valores</string>
+  <string name="pd_widget_hide">Esconder valores</string>
+  <!-- "Próximas contas · mais 3" -->
+  <string name="pd_widget_more">%1$s · mais %2$d</string>
+  <string name="pd_widget_config">Personalizar widget</string>
 </resources>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useFinancial } from '../context/FinancialContext';
 import { formatDayMonth, getCardInvoiceState } from '../utils/billing';
+import { daysBetween } from '../utils/dueLabel';
 import { addDaysToDateString, getTodayDateString } from '../utils/formatters';
 import { getLaunchedFixedDates, getPendingDueDates, getRecurrenceLabel } from '../utils/recurrence';
 
@@ -18,12 +19,6 @@ export interface UpcomingBill {
   color: string;
   icon: string;
 }
-
-const daysBetween = (from: string, to: string): number => {
-  const [fy, fm, fd] = from.split('-').map(Number);
-  const [ty, tm, td] = to.split('-').map(Number);
-  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
-};
 
 /**
  * Próximas contas fixas ainda não lançadas e faturas de cartão em aberto,

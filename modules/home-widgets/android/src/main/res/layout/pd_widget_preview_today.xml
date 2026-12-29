@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a prévia na lista de widgets: valores de exemplo -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <TextView
+    style="@style/PdWidget.Muted"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/pd_widget_today"
+    android:textSize="12sp" />
+
+  <TextView
+    style="@style/PdWidget.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="R$ 85,00"
+    android:textColor="@color/pd_widget_primary"
+    android:textStyle="bold"
+    android:textSize="22sp" />
+
+  <TextView
+    style="@style/PdWidget.Muted"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="por dia · faltam 12 dias"
+    android:textSize="11sp" />
+</LinearLayout>
