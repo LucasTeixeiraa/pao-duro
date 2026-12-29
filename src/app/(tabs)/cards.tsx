@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { Columns } from '../../components/Columns';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import {
@@ -9,6 +10,7 @@ import {
   Card,
   ConfirmActionModal,
   EmptyState,
+  SectionHeader,
   SegmentedControl,
 } from '../../components/ui';
 import { AccountActionsSheet } from '../../components/wallet/AccountActionsSheet';
@@ -23,6 +25,7 @@ import { TransferPreset, TransferSheet } from '../../components/wallet/TransferS
 import { VaultFormSheet } from '../../components/wallet/VaultFormSheet';
 import { AccountRow, VaultCard, WalletSummaryCard } from '../../components/wallet/WalletCards';
 import { useFinancial } from '../../context/FinancialContext';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useSheet } from '../../hooks/useSheet';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { layout } from '../../theme/spacing';
@@ -60,6 +63,7 @@ export default function WalletScreen() {
   } = useFinancial();
   const router = useRouter();
   const tabBarClearance = useTabBarClearance();
+  const expanded = useBreakpoint() === 'expanded';
 
   const [tab, setTab] = useState<WalletTab>('accounts');
   const actionsSheet = useSheet<Account>();
@@ -168,111 +172,143 @@ export default function WalletScreen() {
 
   const accountName = (id?: string) => accounts.find((a) => a.id === id)?.name;
 
+  const summary = (
+    <WalletSummaryCard
+      inAccounts={inAccounts}
+      inVaults={inVaults}
+      cardDebt={cardDebt}
+      isPrivacyMode={isPrivacyMode}
+    />
+  );
+  const sections: Record<WalletTab, React.ReactNode> = {
+    accounts: (
+      <>
+        {visibleAccounts.length === 0 ? (
+          <Card variant="default">
+            <EmptyState
+              compact
+              icon="business-outline"
+              title="Nenhuma conta cadastrada"
+              description="Cadastre a conta do banco, o vale ou o dinheiro em mãos para acompanhar o saldo."
+            />
+          </Card>
+        ) : (
+          <Card variant="default" padding="none">
+            {visibleAccounts.map((acc, index) => (
+              <AccountRow
+                key={acc.id}
+                account={acc}
+                vaults={savingsGoals.filter((g) => g.accountId === acc.id)}
+                isPrivacyMode={isPrivacyMode}
+                onPress={() => actionsSheet.open(acc)}
+                divider={index < visibleAccounts.length - 1}
+              />
+            ))}
+          </Card>
+        )}
+        {visibleAccounts.length > 0 ? (
+          <Button
+            label="Transferir"
+            icon="swap-horizontal"
+            fullWidth
+            onPress={() => transferSheet.open()}
+          />
+        ) : null}
+        <Button label="Nova conta" variant="secondary" icon="add" fullWidth onPress={() => accountSheet.open()} />
+      </>
+    ),
+    vaults: (
+      <>
+        {savingsGoals.length === 0 ? (
+          <Card variant="default">
+            <EmptyState
+              compact
+              icon="cube-outline"
+              title="Nenhuma caixinha criada"
+              description="Separe dinheiro para a reserva, uma viagem ou qualquer objetivo."
+            />
+          </Card>
+        ) : (
+          savingsGoals.map((vault) => (
+            <VaultCard
+              key={vault.id}
+              vault={vault}
+              accountName={accountName(vault.accountId)}
+              isPrivacyMode={isPrivacyMode}
+              onDeposit={() => transferSheet.open({ kind: 'bank_to_vault', vaultId: vault.id })}
+              onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: vault.id })}
+              onEdit={() => vaultSheet.open(vault)}
+              onDelete={() => setToDelete({ kind: 'vault', item: vault })}
+            />
+          ))
+        )}
+        <Button label="Nova caixinha" variant="secondary" icon="add" fullWidth onPress={() => vaultSheet.open()} />
+      </>
+    ),
+    cards: (
+      <>
+        {cardStates.length === 0 ? (
+          <Card variant="default">
+            <EmptyState
+              compact
+              icon="card-outline"
+              title="Nenhum cartão cadastrado"
+              description="Com um cartão cadastrado, as compras no crédito vão para a fatura em vez de sair da conta."
+            />
+          </Card>
+        ) : (
+          cardStates.map(({ card, state }) => (
+            <CreditCardPanel
+              key={card.id}
+              card={card}
+              state={state}
+              linkedAccount={accounts.find((a) => a.id === card.accountId) ?? null}
+              isPrivacyMode={isPrivacyMode}
+              onPay={(invoice) => paySheet.open({ card, invoice })}
+              onEdit={() => cardSheet.open(card)}
+              onDelete={() => setToDelete({ kind: 'card', item: card })}
+            />
+          ))
+        )}
+        <Button label="Novo cartão" variant="secondary" icon="add" fullWidth onPress={() => cardSheet.open()} />
+      </>
+    ),
+  };
+
   return (
     <ScreenContainer
+      wide
       paddingHorizontal={layout.screenPadding}
       contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
     >
       <TopHudHeader title="Carteira" style={styles.header} />
 
-      <WalletSummaryCard
-        inAccounts={inAccounts}
-        inVaults={inVaults}
-        cardDebt={cardDebt}
-        isPrivacyMode={isPrivacyMode}
-      />
-      <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Seções da Carteira" />
-
       {isLoading ? (
         <EmptyState variant="loading" title="Carregando a carteira" />
-      ) : tab === 'accounts' ? (
-        <>
-          {visibleAccounts.length === 0 ? (
-            <Card variant="default">
-              <EmptyState
-                compact
-                icon="business-outline"
-                title="Nenhuma conta cadastrada"
-                description="Cadastre a conta do banco, o vale ou o dinheiro em mãos para acompanhar o saldo."
-              />
-            </Card>
-          ) : (
-            <Card variant="default" padding="none">
-              {visibleAccounts.map((acc, index) => (
-                <AccountRow
-                  key={acc.id}
-                  account={acc}
-                  vaults={savingsGoals.filter((g) => g.accountId === acc.id)}
-                  isPrivacyMode={isPrivacyMode}
-                  onPress={() => actionsSheet.open(acc)}
-                  divider={index < visibleAccounts.length - 1}
-                />
-              ))}
-            </Card>
-          )}
-          {visibleAccounts.length > 0 ? (
-            <Button
-              label="Transferir"
-              icon="swap-horizontal"
-              fullWidth
-              onPress={() => transferSheet.open()}
-            />
-          ) : null}
-          <Button label="Nova conta" variant="secondary" icon="add" fullWidth onPress={() => accountSheet.open()} />
-        </>
-      ) : tab === 'vaults' ? (
-        <>
-          {savingsGoals.length === 0 ? (
-            <Card variant="default">
-              <EmptyState
-                compact
-                icon="cube-outline"
-                title="Nenhuma caixinha criada"
-                description="Separe dinheiro para a reserva, uma viagem ou qualquer objetivo."
-              />
-            </Card>
-          ) : (
-            savingsGoals.map((vault) => (
-              <VaultCard
-                key={vault.id}
-                vault={vault}
-                accountName={accountName(vault.accountId)}
-                isPrivacyMode={isPrivacyMode}
-                onDeposit={() => transferSheet.open({ kind: 'bank_to_vault', vaultId: vault.id })}
-                onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: vault.id })}
-                onEdit={() => vaultSheet.open(vault)}
-                onDelete={() => setToDelete({ kind: 'vault', item: vault })}
-              />
-            ))
-          )}
-          <Button label="Nova caixinha" variant="secondary" icon="add" fullWidth onPress={() => vaultSheet.open()} />
-        </>
+      ) : expanded ? (
+        // No computador as três seções cabem de uma vez
+        <Columns
+          left={
+            <>
+              {summary}
+              <SectionHeader title="Contas" />
+              {sections.accounts}
+            </>
+          }
+          right={
+            <>
+              <SectionHeader title="Cartões" />
+              {sections.cards}
+              <SectionHeader title="Caixinhas" />
+              {sections.vaults}
+            </>
+          }
+        />
       ) : (
         <>
-          {cardStates.length === 0 ? (
-            <Card variant="default">
-              <EmptyState
-                compact
-                icon="card-outline"
-                title="Nenhum cartão cadastrado"
-                description="Com um cartão cadastrado, as compras no crédito vão para a fatura em vez de sair da conta."
-              />
-            </Card>
-          ) : (
-            cardStates.map(({ card, state }) => (
-              <CreditCardPanel
-                key={card.id}
-                card={card}
-                state={state}
-                linkedAccount={accounts.find((a) => a.id === card.accountId) ?? null}
-                isPrivacyMode={isPrivacyMode}
-                onPay={(invoice) => paySheet.open({ card, invoice })}
-                onEdit={() => cardSheet.open(card)}
-                onDelete={() => setToDelete({ kind: 'card', item: card })}
-              />
-            ))
-          )}
-          <Button label="Novo cartão" variant="secondary" icon="add" fullWidth onPress={() => cardSheet.open()} />
+          {summary}
+          <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Seções da Carteira" />
+          {sections[tab]}
         </>
       )}
 

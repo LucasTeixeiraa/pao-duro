@@ -9,6 +9,7 @@ import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
+import { Columns } from '../Columns';
 import { Button, Card, CardDivider, Chip, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { CoupleGoalsSection } from './CoupleGoalsSection';
@@ -108,120 +109,129 @@ export const CoupleSummaryTab: React.FC<CoupleSummaryTabProps> = ({
 
   return (
     <>
-      <Card variant="highlight" accent={colors.couple}>
-        <Text style={[styles.overline, { color: colors.coupleLight }]}>Acerto do mês</Text>
-        <Text style={[styles.headline, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit>
-          {!settled && receiver === 'me' ? (
-            <>
-              Você recebe <MoneyText value={sharedSummary?.netAmount ?? 0} privacy={isPrivacyMode} />
-            </>
-          ) : !settled && receiver === 'partner' ? (
-            <>
-              Você paga <MoneyText value={sharedSummary?.netAmount ?? 0} privacy={isPrivacyMode} />
-            </>
-          ) : (
-            headline
-          )}
-        </Text>
-        <Text style={styles.caption}>{detail}</Text>
-        <CardDivider style={styles.divider} />
-        <View style={styles.metrics}>
-          <View style={styles.metric}>
-            <Text style={styles.caption}>Dividido</Text>
-            <MoneyText value={sharedSummary?.totalShared ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
-          </View>
-          <View style={styles.metric}>
-            <Text style={styles.caption}>Você pagou</Text>
-            <MoneyText value={sharedSummary?.myPaid ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
-          </View>
-          <View style={styles.metric}>
-            <Text style={styles.caption} numberOfLines={1}>
-              {capitalizeFirst(partnerName)} pagou
-            </Text>
-            <MoneyText value={sharedSummary?.partnerPaid ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
-          </View>
-        </View>
-        <View style={styles.actions}>
-          <Button label="Calcular o ajuste" icon="calculator-outline" fullWidth onPress={onOpenCalculator} />
-        </View>
-      </Card>
+      <Columns
+        left={
+          <>
+            <Card variant="highlight" accent={colors.couple}>
+              <Text style={[styles.overline, { color: colors.coupleLight }]}>Acerto do mês</Text>
+              <Text style={[styles.headline, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit>
+                {!settled && receiver === 'me' ? (
+                  <>
+                    Você recebe <MoneyText value={sharedSummary?.netAmount ?? 0} privacy={isPrivacyMode} />
+                  </>
+                ) : !settled && receiver === 'partner' ? (
+                  <>
+                    Você paga <MoneyText value={sharedSummary?.netAmount ?? 0} privacy={isPrivacyMode} />
+                  </>
+                ) : (
+                  headline
+                )}
+              </Text>
+              <Text style={styles.caption}>{detail}</Text>
+              <CardDivider style={styles.divider} />
+              <View style={styles.metrics}>
+                <View style={styles.metric}>
+                  <Text style={styles.caption}>Dividido</Text>
+                  <MoneyText value={sharedSummary?.totalShared ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
+                </View>
+                <View style={styles.metric}>
+                  <Text style={styles.caption}>Você pagou</Text>
+                  <MoneyText value={sharedSummary?.myPaid ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
+                </View>
+                <View style={styles.metric}>
+                  <Text style={styles.caption} numberOfLines={1}>
+                    {capitalizeFirst(partnerName)} pagou
+                  </Text>
+                  <MoneyText value={sharedSummary?.partnerPaid ?? 0} privacy={isPrivacyMode} style={styles.metricValue} />
+                </View>
+              </View>
+              <View style={styles.actions}>
+                <Button label="Calcular o ajuste" icon="calculator-outline" fullWidth onPress={onOpenCalculator} />
+              </View>
+            </Card>
 
-      <Card variant="default">
-        <View style={styles.rowBetween}>
-          <View style={styles.flex}>
-            <Text style={styles.title}>Rateio do mês</Text>
-            <Text style={styles.caption}>
-              {manual ? 'Definido à mão' : 'Proporcional às rendas'}
-            </Text>
-          </View>
-          <Button label="Rendas" variant="ghost" size="sm" icon="pencil" onPress={() => incomeSheet.open()} />
-        </View>
+            <Card variant="default">
+              <View style={styles.rowBetween}>
+                <View style={styles.flex}>
+                  <Text style={styles.title}>Rateio do mês</Text>
+                  <Text style={styles.caption}>
+                    {manual ? 'Definido à mão' : 'Proporcional às rendas'}
+                  </Text>
+                </View>
+                <Button label="Rendas" variant="ghost" size="sm" icon="pencil" onPress={() => incomeSheet.open()} />
+              </View>
 
-        <View style={styles.bar} accessibilityLabel={`Você ${formatPercentage(myPct, 2)}, ${partnerName} ${formatPercentage(partnerPct, 2)}`}>
-          <View style={[styles.barMine, { flex: Math.max(0.01, myPct) }]} />
-          <View style={[styles.barPartner, { flex: Math.max(0.01, partnerPct) }]} />
-        </View>
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.caption}>Você · {formatPercentage(myPct, 2)}</Text>
-            <MoneyText value={myIncome} privacy={isPrivacyMode} style={styles.metricValue} />
-          </View>
-          <View style={styles.right}>
-            <Text style={styles.caption} numberOfLines={1}>
-              {capitalizeFirst(partnerName)} · {formatPercentage(partnerPct, 2)}
-            </Text>
-            {partnerIncome > 0 ? (
-              <MoneyText value={partnerIncome} privacy={isPrivacyMode} style={styles.metricValue} />
-            ) : (
-              <Text style={styles.metricValue}>Não informada</Text>
-            )}
-          </View>
-        </View>
+              <View style={styles.bar} accessibilityLabel={`Você ${formatPercentage(myPct, 2)}, ${partnerName} ${formatPercentage(partnerPct, 2)}`}>
+                <View style={[styles.barMine, { flex: Math.max(0.01, myPct) }]} />
+                <View style={[styles.barPartner, { flex: Math.max(0.01, partnerPct) }]} />
+              </View>
+              <View style={styles.rowBetween}>
+                <View>
+                  <Text style={styles.caption}>Você · {formatPercentage(myPct, 2)}</Text>
+                  <MoneyText value={myIncome} privacy={isPrivacyMode} style={styles.metricValue} />
+                </View>
+                <View style={styles.right}>
+                  <Text style={styles.caption} numberOfLines={1}>
+                    {capitalizeFirst(partnerName)} · {formatPercentage(partnerPct, 2)}
+                  </Text>
+                  {partnerIncome > 0 ? (
+                    <MoneyText value={partnerIncome} privacy={isPrivacyMode} style={styles.metricValue} />
+                  ) : (
+                    <Text style={styles.metricValue}>Não informada</Text>
+                  )}
+                </View>
+              </View>
 
-        <View style={styles.chips}>
-          <Chip label="Proporcional" color={colors.couple} selected={!manual} onPress={() => void applyPreset('proportional')} />
-          <Chip label="50/50" color={colors.couple} selected={manual && myPct === 50} onPress={() => void applyPreset('equal')} />
-          <Chip label="Tudo meu" color={colors.couple} selected={manual && myPct === 100} onPress={() => void applyPreset('allMe')} />
-          <Chip label={`Tudo de ${partnerName}`} color={colors.couple} selected={manual && myPct === 0} onPress={() => void applyPreset('allPartner')} />
-        </View>
-        <View style={styles.rulesButton}>
-          <Button
-            label="Regras de divisão"
-            variant="ghost"
-            size="sm"
-            icon="git-branch-outline"
-            onPress={() => router.push('/split-rules')}
-          />
-        </View>
-      </Card>
+              <View style={styles.chips}>
+                <Chip label="Proporcional" color={colors.couple} selected={!manual} onPress={() => void applyPreset('proportional')} />
+                <Chip label="50/50" color={colors.couple} selected={manual && myPct === 50} onPress={() => void applyPreset('equal')} />
+                <Chip label="Tudo meu" color={colors.couple} selected={manual && myPct === 100} onPress={() => void applyPreset('allMe')} />
+                <Chip label={`Tudo de ${partnerName}`} color={colors.couple} selected={manual && myPct === 0} onPress={() => void applyPreset('allPartner')} />
+              </View>
+              <View style={styles.rulesButton}>
+                <Button
+                  label="Regras de divisão"
+                  variant="ghost"
+                  size="sm"
+                  icon="git-branch-outline"
+                  onPress={() => router.push('/split-rules')}
+                />
+              </View>
+            </Card>
+          </>
+        }
+        right={
+          <>
+            <HouseBudgetCard
+              status={budget.status}
+              monthKey={monthKey}
+              isPrivacyMode={isPrivacyMode}
+              onEditTotal={() => budgetSheet.open({ kind: 'total' })}
+              onEditCategory={(line) => budgetSheet.open({ kind: 'category', key: line.key })}
+              onAddCategory={() => budgetSheet.open({ kind: 'new' })}
+            />
 
-      <HouseBudgetCard
-        status={budget.status}
-        monthKey={monthKey}
-        isPrivacyMode={isPrivacyMode}
-        onEditTotal={() => budgetSheet.open({ kind: 'total' })}
-        onEditCategory={(line) => budgetSheet.open({ kind: 'category', key: line.key })}
-        onAddCategory={() => budgetSheet.open({ kind: 'new' })}
+            <CoupleGoalsSection
+              myIncome={myIncome}
+              partnerIncome={partnerIncome}
+              partnerName={partnerName}
+              isPrivacyMode={isPrivacyMode}
+            />
+
+            <CoupleSyncCard partnerName={partnerName} onSynced={() => void loadSharedSummary(monthKey)} />
+
+            <View>
+              <SectionHeader title={`Despesas divididas (${sharedTransactions.length})`} />
+              <SharedExpenseList
+                transactions={sharedTransactions}
+                monthMyPct={myPct}
+                partnerName={partnerName}
+                isPrivacyMode={isPrivacyMode}
+              />
+            </View>
+          </>
+        }
       />
-
-      <CoupleGoalsSection
-        myIncome={myIncome}
-        partnerIncome={partnerIncome}
-        partnerName={partnerName}
-        isPrivacyMode={isPrivacyMode}
-      />
-
-      <CoupleSyncCard partnerName={partnerName} onSynced={() => void loadSharedSummary(monthKey)} />
-
-      <View>
-        <SectionHeader title={`Despesas divididas (${sharedTransactions.length})`} />
-        <SharedExpenseList
-          transactions={sharedTransactions}
-          monthMyPct={myPct}
-          partnerName={partnerName}
-          isPrivacyMode={isPrivacyMode}
-        />
-      </View>
 
       <IncomeSheet
         key={`income-${incomeSheet.sheetKey}`}

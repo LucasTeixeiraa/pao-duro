@@ -8,7 +8,8 @@ import {
   formatMonthYearBR,
   getCurrentMonthKey,
 } from '../../utils/formatters';
-import { AppLogo, IconButton, MoneyText, ScreenHeader, Skeleton } from '../ui';
+import { HeaderLogo } from '../navigation/HeaderLogo';
+import { IconButton, MoneyText, ScreenHeader, Skeleton } from '../ui';
 
 interface LaunchHeaderProps {
   /** Esconde o resumo do mês (ex.: com o teclado aberto) */
@@ -24,7 +25,7 @@ export const LaunchHeader: React.FC<LaunchHeaderProps> = ({ compact = false }) =
       <ScreenHeader
         title="Lançar"
         subtitle={formatMonthYearBR(getCurrentMonthKey())}
-        left={<AppLogo size={32} />}
+        left={<HeaderLogo />}
         style={styles.header}
         right={
           <IconButton

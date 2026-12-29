@@ -1,16 +1,19 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { hasPhysicalKeyboard } from '../../constants/platform';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 
 /** Descrição opcional do lançamento, com a sugestão de categoria aprendida do histórico. */
-export const DescriptionField: React.FC<{ form: LaunchForm; onFocus?: () => void }> = ({
-  form,
-  onFocus,
-}) => {
+export const DescriptionField: React.FC<{
+  form: LaunchForm;
+  onFocus?: () => void;
+  /** Enter no computador */
+  onSubmit?: () => void;
+}> = ({ form, onFocus, onSubmit }) => {
   const { suggestedRule, activeSubcategory, isTransfer } = form;
 
   return (
@@ -30,6 +33,7 @@ export const DescriptionField: React.FC<{ form: LaunchForm; onFocus?: () => void
           maxLength={50}
           returnKeyType="done"
           onFocus={onFocus}
+          onSubmitEditing={hasPhysicalKeyboard ? onSubmit : undefined}
           accessibilityLabel="Descrição do lançamento"
         />
       </View>

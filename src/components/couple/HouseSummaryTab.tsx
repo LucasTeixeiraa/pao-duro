@@ -9,6 +9,7 @@ import { typography } from '../../theme/typography';
 import { isExpenseClassification } from '../../utils/classification';
 import { capitalizeFirst } from '../../utils/formatters';
 import { Card, MoneyText, SectionHeader } from '../ui';
+import { Columns } from '../Columns';
 import { CoupleGoalsSection } from './CoupleGoalsSection';
 import { CoupleSyncCard } from './CoupleSyncCard';
 import { HouseBudgetCard } from './HouseBudgetCard';
@@ -36,56 +37,65 @@ export const HouseSummaryTab: React.FC<{ monthKey: string; partnerName: string }
 
   return (
     <>
-      <HouseBudgetCard
-        status={status}
-        monthKey={monthKey}
-        isPrivacyMode={isPrivacyMode}
-        onEditTotal={() => sheet.open({ kind: 'total' })}
-        onEditCategory={(line) => sheet.open({ kind: 'category', key: line.key })}
-        onAddCategory={() => sheet.open({ kind: 'new' })}
-      />
+      <Columns
+        left={
+          <>
+            <HouseBudgetCard
+              status={status}
+              monthKey={monthKey}
+              isPrivacyMode={isPrivacyMode}
+              onEditTotal={() => sheet.open({ kind: 'total' })}
+              onEditCategory={(line) => sheet.open({ kind: 'category', key: line.key })}
+              onAddCategory={() => sheet.open({ kind: 'new' })}
+            />
 
-      {status.spent > 0 ? (
-        <Card variant="default">
-          <Text style={styles.title}>Quem lançou</Text>
-          <View style={styles.bar}>
-            <View style={[styles.mine, { flex: Math.max(0.01, status.paidByMe) }]} />
-            <View style={[styles.partner, { flex: Math.max(0.01, status.paidByPartner) }]} />
-          </View>
-          <View style={styles.row}>
+            {status.spent > 0 ? (
+              <Card variant="default">
+                <Text style={styles.title}>Quem lançou</Text>
+                <View style={styles.bar}>
+                  <View style={[styles.mine, { flex: Math.max(0.01, status.paidByMe) }]} />
+                  <View style={[styles.partner, { flex: Math.max(0.01, status.paidByPartner) }]} />
+                </View>
+                <View style={styles.row}>
+                  <View>
+                    <Text style={styles.caption}>Você</Text>
+                    <MoneyText value={status.paidByMe} privacy={isPrivacyMode} style={styles.value} />
+                  </View>
+                  <View style={styles.right}>
+                    <Text style={styles.caption} numberOfLines={1}>
+                      {capitalizeFirst(partnerName)}
+                    </Text>
+                    <MoneyText value={status.paidByPartner} privacy={isPrivacyMode} style={styles.value} />
+                  </View>
+                </View>
+              </Card>
+            ) : null}
+          </>
+        }
+        right={
+          <>
+            <CoupleSyncCard partnerName={partnerName} />
+
+            <CoupleGoalsSection
+              myIncome={iEarn ? income : 0}
+              partnerIncome={iEarn ? 0 : Math.max(1, settlement?.partnerIncome ?? 0)}
+              partnerName={partnerName}
+              isPrivacyMode={isPrivacyMode}
+            />
+
             <View>
-              <Text style={styles.caption}>Você</Text>
-              <MoneyText value={status.paidByMe} privacy={isPrivacyMode} style={styles.value} />
+              <SectionHeader title={`Gastos da casa (${houseTransactions.length})`} />
+              <SharedExpenseList
+                transactions={houseTransactions}
+                monthMyPct={100}
+                partnerName={partnerName}
+                isPrivacyMode={isPrivacyMode}
+                singleIncome
+              />
             </View>
-            <View style={styles.right}>
-              <Text style={styles.caption} numberOfLines={1}>
-                {capitalizeFirst(partnerName)}
-              </Text>
-              <MoneyText value={status.paidByPartner} privacy={isPrivacyMode} style={styles.value} />
-            </View>
-          </View>
-        </Card>
-      ) : null}
-
-      <CoupleSyncCard partnerName={partnerName} />
-
-      <CoupleGoalsSection
-        myIncome={iEarn ? income : 0}
-        partnerIncome={iEarn ? 0 : Math.max(1, settlement?.partnerIncome ?? 0)}
-        partnerName={partnerName}
-        isPrivacyMode={isPrivacyMode}
+          </>
+        }
       />
-
-      <View>
-        <SectionHeader title={`Gastos da casa (${houseTransactions.length})`} />
-        <SharedExpenseList
-          transactions={houseTransactions}
-          monthMyPct={100}
-          partnerName={partnerName}
-          isPrivacyMode={isPrivacyMode}
-          singleIncome
-        />
-      </View>
 
       <HouseBudgetSheet
         key={`house-budget-${sheet.sheetKey}`}

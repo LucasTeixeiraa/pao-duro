@@ -6,7 +6,8 @@ import { useFinancial } from '../context/FinancialContext';
 import type { BackupKind } from '../domain/home/backupState';
 import { useBackupState } from '../hooks/useBackupState';
 import { colors } from '../theme/colors';
-import { AppLogo, IconButton, ScreenHeader } from './ui';
+import { HeaderLogo } from './navigation/HeaderLogo';
+import { IconButton, ScreenHeader } from './ui';
 
 interface TopHudHeaderProps {
   title: string;
@@ -40,7 +41,7 @@ export const TopHudHeader: React.FC<TopHudHeaderProps> = ({ title, subtitle, sty
     <ScreenHeader
       title={title}
       subtitle={subtitle}
-      left={<AppLogo size={32} />}
+      left={<HeaderLogo />}
       style={style}
       right={
         <>

@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { DailySafeBudgetCard } from '../../components/DailySafeBudgetCard';
+import { Columns } from '../../components/Columns';
 import { BalanceHeroCard } from '../../components/home/BalanceHeroCard';
 import { CoupleBalanceCard } from '../../components/home/CoupleBalanceCard';
 import { HomeEventCard } from '../../components/events/EventSections';
@@ -122,6 +123,7 @@ export default function HomeScreen() {
 
   return (
     <ScreenContainer
+      wide
       overlay={<RepeatUndoToast actions={actions} />}
       paddingHorizontal={layout.screenPadding}
       contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
@@ -135,103 +137,110 @@ export default function HomeScreen() {
       }
     >
       <TopHudHeader title="Início" />
-      <HomeToolbar />
+      <Columns left={<HomeToolbar />} right={null} />
 
       {isLoading ? (
         <EmptyState variant="loading" title="Carregando seus dados" />
       ) : (
-        <>
-          <HomeTasksCard />
-
-          {withoutIncome ? (
-            // Sem renda própria, saldo e "para gastar hoje" não dizem nada: vale o orçamento da casa
+        <Columns
+          left={
             <>
-              <HomeHouseCard />
-              <HomePocketCard balance={totalBalance} />
+              <HomeTasksCard />
+
+              {withoutIncome ? (
+                // Sem renda própria, saldo e "para gastar hoje" não dizem nada: vale o orçamento da casa
+                <>
+                  <HomeHouseCard />
+                  <HomePocketCard balance={totalBalance} />
+                </>
+              ) : (
+                <>
+                  <BalanceHeroCard
+                    totalBalance={totalBalance}
+                    vaultTotal={vaultTotal}
+                    openInvoices={creditInPeriod}
+                    invoiceDebt={discountInvoices ? invoiceDebt : undefined}
+                    income={selectedMonthSummary.totalIncome}
+                    expense={selectedMonthSummary.totalExpense}
+                    periodLabel={dashboardPeriod.label}
+                    isPrivacyMode={isPrivacyMode}
+                    showCostMode={isSharedAccountActive && !isSingleIncome}
+                    costMode={dashboardCostMode}
+                    onChangeCostMode={setDashboardCostMode}
+                  />
+
+                  <View style={styles.row}>
+                    <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
+                  </View>
+
+                  <ForecastCard isPrivacyMode={isPrivacyMode} />
+                </>
+              )}
+
+              <HomeEventCard />
+              <SavingHighlightCard />
             </>
-          ) : (
+          }
+          right={
             <>
-              <BalanceHeroCard
-                totalBalance={totalBalance}
-                vaultTotal={vaultTotal}
-                openInvoices={creditInPeriod}
-                invoiceDebt={discountInvoices ? invoiceDebt : undefined}
-                income={selectedMonthSummary.totalIncome}
-                expense={selectedMonthSummary.totalExpense}
-                periodLabel={dashboardPeriod.label}
-                isPrivacyMode={isPrivacyMode}
-                showCostMode={isSharedAccountActive && !isSingleIncome}
-                costMode={dashboardCostMode}
-                onChangeCostMode={setDashboardCostMode}
-              />
+              {isSharedAccountActive && !withoutIncome ? <HomeHouseCard onlyWithBudget={!isSingleIncome} /> : null}
+              {isSharedAccountActive && !isSingleIncome ? (
+                <CoupleBalanceCard
+                  summary={sharedSummary}
+                  isPrivacyMode={isPrivacyMode}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/goals',
+                      params: { tab: 'couple', view: 'settlement', at: String(Date.now()) },
+                    })
+                  }
+                />
+              ) : null}
 
-              <View style={styles.row}>
-                <DailySafeBudgetCard data={dailySafeBudget} isPrivacyMode={isPrivacyMode} />
+              <View>
+                <SectionHeader
+                  title="Próximas contas e faturas"
+                  actionLabel="Calendário"
+                  onAction={() => router.push('/calendar')}
+                />
+                <UpcomingBillsCard
+                  bills={upcomingBills}
+                  isPrivacyMode={isPrivacyMode}
+                  onPressBill={handlePressBill}
+                />
               </View>
 
-              <ForecastCard isPrivacyMode={isPrivacyMode} />
+              <View>
+                <SectionHeader
+                  title="Últimos lançamentos"
+                  actionLabel="Ver extrato"
+                  onAction={() => router.push('/(tabs)/transactions')}
+                />
+                {recentTransactions.length > 0 ? (
+                  recentTransactions.map((tx, index) => (
+                    <TransactionItem
+                      key={tx.id}
+                      transaction={tx}
+                      position={rowPosition(index, recentTransactions.length)}
+                      {...actions.itemHandlers}
+                    />
+                  ))
+                ) : (
+                  <Card variant="default">
+                    <EmptyState
+                      compact
+                      icon="receipt-outline"
+                      title="Nenhum lançamento neste período"
+                      description="Toque no + para registrar o primeiro."
+                      actionLabel="Lançar agora"
+                      onAction={() => router.push('/(tabs)')}
+                    />
+                  </Card>
+                )}
+              </View>
             </>
-          )}
-
-          <HomeEventCard />
-          <SavingHighlightCard />
-
-          {isSharedAccountActive && !withoutIncome ? <HomeHouseCard onlyWithBudget={!isSingleIncome} /> : null}
-          {isSharedAccountActive && !isSingleIncome ? (
-            <CoupleBalanceCard
-              summary={sharedSummary}
-              isPrivacyMode={isPrivacyMode}
-              onPress={() =>
-                router.push({
-                  pathname: '/goals',
-                  params: { tab: 'couple', view: 'settlement', at: String(Date.now()) },
-                })
-              }
-            />
-          ) : null}
-
-          <View>
-            <SectionHeader
-              title="Próximas contas e faturas"
-              actionLabel="Calendário"
-              onAction={() => router.push('/calendar')}
-            />
-            <UpcomingBillsCard
-              bills={upcomingBills}
-              isPrivacyMode={isPrivacyMode}
-              onPressBill={handlePressBill}
-            />
-          </View>
-
-          <View>
-            <SectionHeader
-              title="Últimos lançamentos"
-              actionLabel="Ver extrato"
-              onAction={() => router.push('/(tabs)/transactions')}
-            />
-            {recentTransactions.length > 0 ? (
-              recentTransactions.map((tx, index) => (
-                <TransactionItem
-                  key={tx.id}
-                  transaction={tx}
-                  position={rowPosition(index, recentTransactions.length)}
-                  {...actions.itemHandlers}
-                />
-              ))
-            ) : (
-              <Card variant="default">
-                <EmptyState
-                  compact
-                  icon="receipt-outline"
-                  title="Nenhum lançamento neste período"
-                  description="Toque no + para registrar o primeiro."
-                  actionLabel="Lançar agora"
-                  onAction={() => router.push('/(tabs)')}
-                />
-              </Card>
-            )}
-          </View>
-        </>
+          }
+        />
       )}
 
       <TransactionActionModals actions={actions} onEditClosed={() => void reloadAllData()} />

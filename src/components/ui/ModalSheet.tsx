@@ -16,7 +16,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import type { KeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
+import { DIALOG_WIDTH } from '../../theme/breakpoints';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
 import { AppLockCover } from './AppLockCover';
@@ -44,6 +46,7 @@ export interface ModalSheetProps {
   scrollEnabled?: boolean;
 }
 
+/** Folha que sobe de baixo no celular; em telas largas, um diálogo no centro. */
 export const ModalSheet: React.FC<ModalSheetProps> = ({
   visible,
   onClose,
@@ -59,6 +62,8 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   scrollEnabled,
 }) => {
   const { containerRef, scrollRef, onScroll, keyboardInsetAnim } = form ?? {};
+  const isDialog = useBreakpoint() !== 'compact';
+  const container = [styles.keyboardContainer, isDialog && styles.dialogContainer];
   // Voltar/ESC com o teclado aberto só fecha o teclado (não perde o que foi digitado)
   const handleRequestClose = useCallback(() => {
     if (Keyboard.isVisible()) {
@@ -78,8 +83,8 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         accessibilityLabel="Fechar janela modal"
       />
 
-      <View style={[styles.sheetContainer, tall && styles.tall]}>
-        <View style={styles.handleBar} />
+      <View style={[styles.sheetContainer, tall && styles.tall, isDialog && styles.dialog]}>
+        {isDialog ? null : <View style={styles.handleBar} />}
 
         <View style={styles.headerRow}>
           {onBack ? (
@@ -141,7 +146,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={isDialog ? 'fade' : 'slide'}
       onRequestClose={handleRequestClose}
       statusBarTranslucent
     >
@@ -151,12 +156,12 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         {keyboardInsetAnim ? (
           <Animated.View
             ref={containerRef}
-            style={[styles.keyboardContainer, { paddingBottom: keyboardInsetAnim }]}
+            style={[container, { paddingBottom: keyboardInsetAnim }]}
           >
             {sheet}
           </Animated.View>
         ) : (
-          <KeyboardAvoidingView behavior="padding" style={styles.keyboardContainer}>
+          <KeyboardAvoidingView behavior="padding" style={container}>
             {sheet}
           </KeyboardAvoidingView>
         )}
@@ -195,6 +200,16 @@ const styles = StyleSheet.create({
   },
   tall: {
     height: '88%',
+  },
+  dialogContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dialog: {
+    width: '100%',
+    maxWidth: DIALOG_WIDTH,
+    borderRadius: radius['2xl'],
+    borderWidth: 1,
   },
   fill: {
     flex: 1,

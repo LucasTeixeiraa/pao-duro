@@ -105,6 +105,10 @@ O mesmo código roda no navegador (`npm run build:web`), para quem usa iPhone. �
 - **Banco:** `expo-sqlite` em WebAssembly, num worker, com os arquivos no armazenamento do navegador (OPFS). Só a API **assíncrona** funciona (a síncrona exige cabeçalhos que o GitHub Pages não envia). Cabem 6 arquivos: o banco, o diário e até 4 cópias.
 - **Uma aba por vez** (`src/db/tabLock.web.ts`): o navegador trava os arquivos do banco. A segunda aba espera ou toma a vez com "Usar aqui".
 - **Endereço numa subpasta:** `PAODURO_WEB_BASE=/pao-duro` liga o `baseUrl` pelo `app.config.js`, só no build web.
+- **Larguras** (`src/theme/breakpoints.ts`, `useBreakpoint`): valem em todas as plataformas, não só na web.
+  - até 599: o layout do celular, que não muda;
+  - de 600 a 1023: conteúdo centralizado e folhas como diálogo;
+  - de 1024 em diante: navegação lateral (`SideNav`) e duas colunas. Uma tela de duas colunas usa `<ScreenContainer wide>` e `<Columns left right>`, que só empilha nas outras larguras.
 - **SVG:** `id` de gradiente e recorte vale para a página toda. Use `useId()`.
 
 ### Onde fica cada coisa
@@ -141,6 +145,7 @@ O mesmo código roda no navegador (`npm run build:web`), para quem usa iPhone. �
 | Lembretes e avisos agendados | `src/domain/reminders/`, `src/services/notifications.ts` |
 | Atalhos do ícone do app (deep links) | `plugins/withAndroidShortcuts.js`, `src/components/launch/LaunchShortcuts.tsx` |
 | Teclado em formulários longos | `src/hooks/useKeyboardAwareForm.ts` |
+| Tablet e computador (larguras, duas colunas, navegação lateral) | `src/theme/breakpoints.ts`, `src/components/Columns.tsx`, `src/components/navigation/` |
 | Backup/restauração | `src/db/backupRestore.ts`, `src/db/reset.ts`, `src/hooks/useBackupActions.ts`, `modules/save-file/` (tela "Salvar em") |
 | Tokens de design | `src/theme/` (`colors.ts`, `typography.ts`, `spacing.ts`) |
 | Primitivos de UI | `src/components/ui/` (exportados por `index.ts`) |

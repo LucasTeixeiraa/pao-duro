@@ -4,6 +4,7 @@ import { useFinancial } from '../../context/FinancialContext';
 import { useAnalysis } from '../../hooks/useAnalysis';
 import { colors } from '../../theme/colors';
 import { CategoryPieChart } from '../CategoryPieChart';
+import { Columns } from '../Columns';
 import { MonthlyHistoryChart } from '../MonthlyHistoryChart';
 import { PaymentMethodsBreakdown } from '../PaymentMethodsBreakdown';
 import { Card, FieldRow, SegmentedControl } from '../ui';
@@ -48,52 +49,74 @@ export const AnalysisSection: React.FC<AnalysisSectionProps> = ({ monthKey, onCr
     <>
       <SegmentedControl options={VIEWS} value={view} onChange={setView} accessibilityLabel="Tipo de análise" />
       {view === 'save' ? (
-        <>
-          <SavingOpportunitiesCard source={source} onCreateLimit={onCreateLimit} />
-          <CutSimulatorCard source={source} />
-          <Card variant="default" padding="none">
-            <FieldRow
-              label="Pensando numa compra?"
-              value="Vale parcelar?"
-              hint="Veja os juros e se a parcela cabe no mês"
-              icon="calculator-outline"
-              color={colors.info}
-              onPress={() => router.push('/installment-simulator')}
-            />
-          </Card>
-          <CommitmentsCard source={source} />
-        </>
+        <Columns
+          left={
+            <>
+              <SavingOpportunitiesCard source={source} onCreateLimit={onCreateLimit} />
+              <CutSimulatorCard source={source} />
+            </>
+          }
+          right={
+            <>
+              <Card variant="default" padding="none">
+                <FieldRow
+                  label="Pensando numa compra?"
+                  value="Vale parcelar?"
+                  hint="Veja os juros e se a parcela cabe no mês"
+                  icon="calculator-outline"
+                  color={colors.info}
+                  onPress={() => router.push('/installment-simulator')}
+                />
+              </Card>
+              <CommitmentsCard source={source} />
+            </>
+          }
+        />
       ) : view === 'month' ? (
-        <>
-          <MonthPaceCard key={monthKey} source={source} />
-          <MonthChangesCard source={source} />
-          <CategoryPieChart
-            data={selectedMonthCategoryExpenses}
-            transactions={selectedMonthTransactions}
-            periodLabel={dashboardPeriod.label}
-            isPrivacyMode={isPrivacyMode}
-          />
-        </>
+        <Columns
+          left={
+            <>
+              <MonthPaceCard key={monthKey} source={source} />
+              <MonthChangesCard source={source} />
+            </>
+          }
+          right={
+            <CategoryPieChart
+              data={selectedMonthCategoryExpenses}
+              transactions={selectedMonthTransactions}
+              periodLabel={dashboardPeriod.label}
+              isPrivacyMode={isPrivacyMode}
+            />
+          }
+        />
       ) : view === 'trend' ? (
-        <>
-          <SpendingTrendCard key={monthKey} source={source} />
-          <SavingsRateCard source={source} />
-          <MonthlyHistoryChart
-            data={monthlyHistory}
-            selectedMonthKey={monthKey}
-            onSelectMonth={setSelectedMonth}
-            isPrivacyMode={isPrivacyMode}
-          />
-        </>
+        <Columns
+          left={
+            <>
+              <SpendingTrendCard key={monthKey} source={source} />
+              <SavingsRateCard source={source} />
+            </>
+          }
+          right={
+            <MonthlyHistoryChart
+              data={monthlyHistory}
+              selectedMonthKey={monthKey}
+              onSelectMonth={setSelectedMonth}
+              isPrivacyMode={isPrivacyMode}
+            />
+          }
+        />
       ) : (
-        <>
-          <HabitsCards source={source} />
-          <PaymentMethodsBreakdown
-            data={paymentMethodExpenses}
-            isPrivacyMode={isPrivacyMode}
-            periodLabel={dashboardPeriod.label}
-          />
-        </>
+        <Columns
+          left={<HabitsCards source={source} />}
+          right={
+            <PaymentMethodsBreakdown
+              data={paymentMethodExpenses}
+              isPrivacyMode={isPrivacyMode}
+              periodLabel={dashboardPeriod.label}
+            />
+          }
+        />
       )}
     </>
   );

@@ -51,6 +51,7 @@ import {
   getTodayDateString,
   maskValue,
 } from '../../utils/formatters';
+import { runWithPressLock } from '../../utils/pressLock';
 
 const KINDS = [
   { key: 'despesa_variavel', label: 'Despesa', color: colors.expense },
@@ -144,6 +145,10 @@ export default function LaunchScreen() {
     }
   };
 
+  // O botão e o Enter dividem a mesma trava: um não repete o outro
+  const saveLock = useRef(false);
+  const submit = () => (form.cents > 0 ? runWithPressLock(saveLock, handleSave) : undefined);
+
   const amountColor = form.isIncome ? colors.income : colors.textPrimary;
   const dateLabel = form.dateTime.startsWith(getTodayDateString())
     ? `Hoje às ${form.dateTime.split('T')[1] ?? ''}`
@@ -180,6 +185,7 @@ export default function LaunchScreen() {
               label={form.isTransfer ? 'Valor da transferência' : 'Valor'}
               color={amountColor}
               onFocus={scrollToTop}
+              onSubmit={submit}
             />
 
             {isLoading ? (
@@ -206,7 +212,7 @@ export default function LaunchScreen() {
             )}
 
             <OverdraftWarning overdraft={form.overdraft} isPrivacyMode={isPrivacyMode} />
-            <DescriptionField form={form} onFocus={scrollToFocused} />
+            <DescriptionField form={form} onFocus={scrollToFocused} onSubmit={submit} />
 
             {!form.canSplit ? null : form.isSingleIncome ? (
               <HouseExpenseToggle
@@ -297,7 +303,7 @@ export default function LaunchScreen() {
               fullWidth
               loading={form.isSaving}
               disabled={form.cents <= 0}
-              onPress={() => void handleSave()}
+              onPress={submit}
             />
           </View>
         </Animated.View>
