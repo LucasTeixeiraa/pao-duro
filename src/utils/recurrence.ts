@@ -204,7 +204,36 @@ export function isDueDateLaunched(fe: RecurrenceSource, dueDate: string, launche
   return launchedDates.some((d) => Math.abs(toUtcDays(d) - due) < half);
 }
 
-/** Vencimentos ainda não lançados de uma despesa fixa ativa entre `from` e `to`. */
+/**
+ * Datas gravadas que ignoram este vencimento (para desfazer). Mesmo critério de "lançado":
+ * mudar o dia do vencimento não traz de volta a cobrança ignorada.
+ */
+export function getSkipsOf(fe: FixedExpense, dueDate: string): string[] {
+  return (fe.skippedDates ?? []).filter((d) => isDueDateLaunched(fe, dueDate, [d]));
+}
+
+export function isDueDateSkipped(fe: FixedExpense, dueDate: string): boolean {
+  return getSkipsOf(fe, dueDate).length > 0;
+}
+
+/** Lançado ou ignorado: não há mais o que pagar neste vencimento. */
+export function isDueDateResolved(fe: FixedExpense, dueDate: string, launchedDates: string[]): boolean {
+  return isDueDateLaunched(fe, dueDate, launchedDates) || isDueDateSkipped(fe, dueDate);
+}
+
+/** Primeiro e último dia em que um pagamento conta como este vencimento. */
+export function getOccurrenceWindow(fe: RecurrenceSource, dueDate: string): { from: string; to: string } {
+  if (getIntervalMonths(fe) !== null) {
+    const monthKey = dueDate.slice(0, 7);
+    return { from: `${monthKey}-01`, to: dueDateInMonth(monthKey, 31) };
+  }
+  // Antes de meio intervalo, para nunca encostar na cobrança vizinha
+  const reach = Math.ceil(intervalDays(fe.recurrence) / 2) - 1;
+  const due = toUtcDays(dueDate);
+  return { from: fromUtcDays(due - reach), to: fromUtcDays(due + reach) };
+}
+
+/** Vencimentos ainda não lançados nem ignorados de uma despesa fixa ativa entre `from` e `to`. */
 export function getPendingDueDates(
   fe: FixedExpense,
   from: string,
@@ -213,7 +242,28 @@ export function getPendingDueDates(
 ): string[] {
   if (!fe.active) return [];
   const done = launched.get(fe.id) ?? [];
-  return getFixedExpenseDueDates(fe, from, to).filter((d) => !isDueDateLaunched(fe, d, done));
+  return getFixedExpenseDueDates(fe, from, to).filter((d) => !isDueDateResolved(fe, d, done));
+}
+
+/** O que ignorar ao pular de `dueDate` até `until` (férias). A cobrança escolhida entra sempre. */
+export function getSkipDates(
+  fe: FixedExpense,
+  dueDate: string,
+  until: string,
+  launched: Map<string, string[]>
+): string[] {
+  const rest = getPendingDueDates(fe, dueDate, until, launched).filter((d) => d !== dueDate);
+  return [dueDate, ...rest];
+}
+
+/** Próxima cobrança a pagar: a atrasada do mês de `today`, se houver, ou a seguinte. null = pausada ou encerrada. */
+export function getNextPendingDueDate(
+  fe: FixedExpense,
+  today: string,
+  launched: Map<string, string[]>
+): string | null {
+  const to = fromUtcDays(toUtcDays(today) + 800);
+  return getPendingDueDates(fe, `${today.slice(0, 7)}-01`, to, launched)[0] ?? null;
 }
 
 /** Soma das cobranças ainda não lançadas no mês ("YYYY-MM") de todas as despesas fixas ativas. */

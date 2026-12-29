@@ -3,12 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { MonthCloseChecklist, MonthCloseStep, MonthCloseStepId } from '../../domain/closures';
+import { requestFixedLaunch } from '../../hooks/fixedLaunchStore';
 import { MonthPendingFixed } from '../../hooks/useMonthClose';
 import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatCurrency, maskValue } from '../../utils/formatters';
-import { Badge, Button, Card } from '../ui';
+import { Badge, Button, Card, Chip } from '../ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -53,11 +54,8 @@ export const MonthChecklist: React.FC<MonthChecklistProps> = ({
     fixed_expenses: {
       icon: 'repeat',
       title: 'Contas fixas lançadas',
-      pending: `${plural(pendingFixed.length, 'conta fixa sem lançamento', 'contas fixas sem lançamento')}: ${pendingFixed
-        .slice(0, 3)
-        .map((f) => f.title)
-        .join(', ')}${pendingFixed.length > 3 ? '…' : ''}`,
-      ok: 'Todas as contas fixas do mês foram lançadas.',
+      pending: `${plural(pendingFixed.length, 'conta fixa sem lançamento', 'contas fixas sem lançamento')}. Toque para lançar ou ignorar.`,
+      ok: 'Todas as contas fixas do mês foram lançadas ou ignoradas.',
       action: { label: 'Ver calendário', go: () => router.push('/calendar') },
     },
     invoices: {
@@ -134,6 +132,17 @@ export const MonthChecklist: React.FC<MonthChecklistProps> = ({
                 <Text style={styles.text}>{text}</Text>
               </View>
             </View>
+            {step.id === 'fixed_expenses' && step.status === 'pending' ? (
+              <View style={styles.actions}>
+                {pendingFixed.map((f) => (
+                  <Chip
+                    key={f.id}
+                    label={`${f.title} · ${f.dueDate.slice(8)}/${f.dueDate.slice(5, 7)}`}
+                    onPress={() => requestFixedLaunch({ fixedExpenseId: f.fixedExpenseId, dueDate: f.dueDate })}
+                  />
+                ))}
+              </View>
+            ) : null}
             {step.status === 'pending' ? (
               <View style={styles.actions}>
                 {meta.action ? (

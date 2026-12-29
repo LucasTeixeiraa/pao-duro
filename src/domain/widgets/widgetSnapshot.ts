@@ -21,6 +21,8 @@ export const MAX_WIDGET_ROWS = 12;
 export interface WidgetBill {
   id: string;
   kind: 'fixed' | 'invoice';
+  /** Conta fixa: tocar na linha abre o "Lançar ou ignorar" dela */
+  fixedExpenseId?: string;
   title: string;
   amount: number;
   /** 'AAAA-MM-DD' */
@@ -117,7 +119,16 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
       .slice(0, MAX_WIDGET_ROWS)
       .map(({ bill, days }) => {
         const due = dueLabel(days, bill.dueDate);
-        return { id: bill.id, title: bill.title, value: money(bill.amount), caption: due.text, captionColor: due.color };
+        return {
+          id: bill.id,
+          title: bill.title,
+          value: money(bill.amount),
+          caption: due.text,
+          captionColor: due.color,
+          url: bill.fixedExpenseId
+            ? `dashboard?fixed=${encodeURIComponent(bill.fixedExpenseId)}&due=${bill.dueDate}`
+            : 'cards',
+        };
       });
     return { items, empty: items.length === 0 ? `Nada a pagar nos próximos ${BILLS_AHEAD_DAYS} dias` : null };
   };

@@ -23,11 +23,63 @@ interface FixedExpenseRow {
   created_at: number;
 }
 
+/** Vencimentos ignorados de cada fixa, em ordem. */
+export async function readFixedExpenseSkips(db: SQLiteDatabase): Promise<Map<string, string[]>> {
+  const rows = await db.getAllAsync<{ fixed_expense_id: string; due_date: string }>(
+    'SELECT fixed_expense_id, due_date FROM fixed_expense_skips ORDER BY due_date ASC'
+  );
+  const map = new Map<string, string[]>();
+  for (const { fixed_expense_id: id, due_date: date } of rows) map.set(id, [...(map.get(id) ?? []), date]);
+  return map;
+}
+
+/** Grava vencimentos ignorados. Para usar dentro de uma transação já aberta. */
+export async function insertFixedExpenseSkips(db: SQLiteDatabase, id: string, dueDates: string[]): Promise<void> {
+  for (const dueDate of dueDates) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO fixed_expense_skips (fixed_expense_id, due_date, created_at) VALUES (?, ?, ?)',
+      [id, dueDate, Date.now()]
+    );
+  }
+}
+
+async function updateRow(db: SQLiteDatabase, fe: FixedExpense): Promise<void> {
+  await db.runAsync(
+    `UPDATE fixed_expenses
+     SET title = ?, amount = ?, category_id = ?, category_name = ?, category_icon = ?, category_color = ?,
+         subcategory = ?, payment_method_id = ?, payment_method_name = ?, recurrence = ?,
+         custom_interval_months = ?, due_day = ?, duration_mode = ?, duration_months = ?,
+         end_date = ?, start_date = ?, active = ?
+     WHERE id = ?`,
+    [
+      fe.title,
+      fe.amount,
+      fe.categoryId,
+      fe.categoryName,
+      fe.categoryIcon,
+      fe.categoryColor,
+      fe.subcategory ?? null,
+      fe.paymentMethodId ?? null,
+      fe.paymentMethodName ?? null,
+      fe.recurrence,
+      fe.customIntervalMonths ?? null,
+      fe.dueDay,
+      fe.durationMode,
+      fe.durationMonths ?? null,
+      fe.endDate ?? null,
+      fe.startDate,
+      fe.active ? 1 : 0,
+      fe.id,
+    ]
+  );
+}
+
 export const FixedExpenseRepository = {
   async getAll(db: SQLiteDatabase): Promise<FixedExpense[]> {
     const rows = await db.getAllAsync<FixedExpenseRow>(
       'SELECT * FROM fixed_expenses ORDER BY due_day ASC, title ASC'
     );
+    const skips = await readFixedExpenseSkips(db);
 
     return rows.map((r) => ({
       id: r.id,
@@ -49,6 +101,7 @@ export const FixedExpenseRepository = {
       startDate: r.start_date,
       active: r.active === 1,
       createdAt: r.created_at,
+      skippedDates: skips.get(r.id),
     }));
   },
 
@@ -115,38 +168,37 @@ export const FixedExpenseRepository = {
   },
 
   async update(db: SQLiteDatabase, fe: FixedExpense): Promise<void> {
-    await db.runAsync(
-      `UPDATE fixed_expenses
-       SET title = ?, amount = ?, category_id = ?, category_name = ?, category_icon = ?, category_color = ?,
-           subcategory = ?, payment_method_id = ?, payment_method_name = ?, recurrence = ?,
-           custom_interval_months = ?, due_day = ?, duration_mode = ?, duration_months = ?,
-           end_date = ?, start_date = ?, active = ?
-       WHERE id = ?`,
-      [
-        fe.title,
-        fe.amount,
-        fe.categoryId,
-        fe.categoryName,
-        fe.categoryIcon,
-        fe.categoryColor,
-        fe.subcategory ?? null,
-        fe.paymentMethodId ?? null,
-        fe.paymentMethodName ?? null,
-        fe.recurrence,
-        fe.customIntervalMonths ?? null,
-        fe.dueDay,
-        fe.durationMode,
-        fe.durationMonths ?? null,
-        fe.endDate ?? null,
-        fe.startDate,
-        fe.active ? 1 : 0,
-        fe.id,
-      ]
-    );
+    await db.withTransactionAsync(async () => {
+      // Mudou de quanto em quanto tempo repete: uma semana ignorada viraria o mês inteiro
+      await db.runAsync(
+        `DELETE FROM fixed_expense_skips WHERE fixed_expense_id = ? AND EXISTS (
+           SELECT 1 FROM fixed_expenses WHERE id = ? AND (recurrence <> ? OR custom_interval_months IS NOT ?)
+         )`,
+        [fe.id, fe.id, fe.recurrence, fe.customIntervalMonths ?? null]
+      );
+      await updateRow(db, fe);
+    });
+  },
+
+  /** Ignora vencimentos (férias, mês sem cobrança). Repetir não duplica. */
+  async skip(db: SQLiteDatabase, id: string, dueDates: string[]): Promise<void> {
+    await db.withTransactionAsync(() => insertFixedExpenseSkips(db, id, dueDates));
+  },
+
+  /** Desfaz: os vencimentos voltam a ser cobrados. */
+  async unskip(db: SQLiteDatabase, id: string, dueDates: string[]): Promise<void> {
+    await db.withTransactionAsync(async () => {
+      for (const dueDate of dueDates) {
+        await db.runAsync('DELETE FROM fixed_expense_skips WHERE fixed_expense_id = ? AND due_date = ?', [id, dueDate]);
+      }
+    });
   },
 
   async delete(db: SQLiteDatabase, id: string): Promise<void> {
-    await db.runAsync('DELETE FROM fixed_expenses WHERE id = ?', [id]);
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM fixed_expense_skips WHERE fixed_expense_id = ?', [id]);
+      await db.runAsync('DELETE FROM fixed_expenses WHERE id = ?', [id]);
+    });
   },
 
   async toggleActive(db: SQLiteDatabase, id: string): Promise<void> {

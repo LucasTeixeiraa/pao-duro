@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,6 +16,7 @@ import { useTransactionActions } from '../hooks/useTransactionActions';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
 import { layout, spacing } from '../theme/spacing';
+import { getSkipsOf } from '../utils/recurrence';
 
 const weekDayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -26,11 +28,21 @@ export default function FinancialCalendarScreen() {
     cashFlowDays,
     isPrivacyMode,
     transactions,
+    fixedExpenses,
+    unskipFixedExpenseDates,
   } = useFinancial();
   const actions = useTransactionActions();
   const openTransaction = (id: string) => {
     const tx = transactions.find((t) => t.id === id);
     if (tx) actions.setEditing(tx);
+  };
+
+  const unskip = (fixedExpenseId: string, dueDate: string) => {
+    const fe = fixedExpenses.find((f) => f.id === fixedExpenseId);
+    if (!fe) return;
+    unskipFixedExpenseDates(fe.id, getSkipsOf(fe, dueDate)).catch((err) =>
+      Alert.alert('Não foi possível desfazer', err instanceof Error ? err.message : 'Tente novamente.')
+    );
   };
 
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(() => {
@@ -77,7 +89,7 @@ export default function FinancialCalendarScreen() {
           {cashFlowDays.map((day) => {
             const isSelected = day.dayNumber === selectedDayNumber;
             const hasIncome = day.items.some((i) => i.type === 'income');
-            const hasExpense = day.items.some((i) => i.type !== 'income');
+            const hasExpense = day.items.some((i) => i.type !== 'income' && !i.isSkipped);
 
             return (
               <TouchableOpacity
@@ -136,6 +148,7 @@ export default function FinancialCalendarScreen() {
           parts={parts}
           isPrivacyMode={isPrivacyMode}
           onPressTransaction={openTransaction}
+          onUnskip={unskip}
         />
       )}
       <TransactionActionModals actions={actions} />

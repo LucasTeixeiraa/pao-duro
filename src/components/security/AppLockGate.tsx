@@ -1,17 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Alert, AppState } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { SQLiteDatabase } from 'expo-sqlite';
 import { useDatabase } from '../../db/DatabaseContext';
 import { AppSettingsRepository, SETTING_KEYS } from '../../db/repositories';
 import { shouldLockOnResume } from '../../domain/security/appLock';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { typography } from '../../theme/typography';
-import { Button } from '../ui';
-
-type LockStatus = 'checking' | 'locked' | 'open';
+import { setAppLockStatus, setAppUnlockHandler } from '../../hooks/appLockStore';
+import { AppLockCover } from '../ui/AppLockCover';
 
 /** Pede o desbloqueio do aparelho (digital, rosto ou PIN). */
 export async function authenticateDevice(promptMessage: string): Promise<boolean> {
@@ -41,7 +36,6 @@ async function readLockEnabled(db: SQLiteDatabase): Promise<boolean> {
  */
 export const AppLockGate: React.FC = () => {
   const { db } = useDatabase();
-  const [status, setStatus] = useState<LockStatus>('checking');
   const backgroundedAt = useRef<number | null>(null);
   const prompting = useRef(false);
 
@@ -49,18 +43,20 @@ export const AppLockGate: React.FC = () => {
     if (prompting.current) return;
     prompting.current = true;
     try {
-      if (await authenticateDevice('Desbloquear o Pão Duro')) setStatus('open');
+      if (await authenticateDevice('Desbloquear o Pão Duro')) setAppLockStatus('open');
     } finally {
       prompting.current = false;
     }
   }, []);
+
+  useEffect(() => setAppUnlockHandler(() => void unlock()), [unlock]);
 
   useEffect(() => {
     if (!db) return;
     let cancelled = false;
     void readLockEnabled(db).then((enabled) => {
       if (cancelled) return;
-      setStatus(enabled ? 'locked' : 'open');
+      setAppLockStatus(enabled ? 'locked' : 'open');
       if (enabled) void unlock();
     });
     return () => {
@@ -80,7 +76,7 @@ export const AppLockGate: React.FC = () => {
       backgroundedAt.current = null;
       void readLockEnabled(db).then((enabled) => {
         if (shouldLockOnResume(enabled, since, Date.now())) {
-          setStatus('locked');
+          setAppLockStatus('locked');
           void unlock();
         }
       });
@@ -88,46 +84,8 @@ export const AppLockGate: React.FC = () => {
     return () => sub.remove();
   }, [db, unlock]);
 
-  if (status === 'open') return null;
-
-  return (
-    <View style={styles.overlay} accessibilityViewIsModal>
-      {status === 'locked' ? (
-        <View style={styles.content}>
-          <Ionicons name="lock-closed" size={48} color={colors.primary} />
-          <Text style={styles.title}>Pão Duro bloqueado</Text>
-          <Text style={styles.subtitle}>Use a digital ou o PIN do celular para ver suas finanças.</Text>
-          <Button label="Desbloquear" icon="finger-print" onPress={() => void unlock()} />
-        </View>
-      ) : null}
-    </View>
-  );
+  return <AppLockCover />;
 };
-
-const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.background,
-    zIndex: 1000,
-    elevation: 1000,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  content: {
-    alignItems: 'center',
-    gap: spacing[6],
-    paddingHorizontal: spacing[12],
-  },
-  title: {
-    ...typography.text.screenTitle,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    ...typography.text.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-});
 
 /**
  * Liga ou desliga o bloqueio. Ligar e desligar pedem o desbloqueio antes, para

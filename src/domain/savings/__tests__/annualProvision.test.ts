@@ -64,6 +64,11 @@ const launched = (date: string): Transaction =>
   }) as Transaction;
 
 describe('getProvisionPlan', () => {
+  it('ignorada neste ano, a caixinha passa a juntar para a do ano que vem', () => {
+    const plan = getProvisionPlan(fixed({ skippedDates: ['2027-02-10'] }), goal(), [], '2026-12-15');
+    expect(plan?.dueDate).toBe('2028-02-10');
+  });
+
   it('divide o valor pelos meses até o vencimento, contando o mês atual', () => {
     const plan = getProvisionPlan(fixed(), goal(), [], '2026-12-16');
     expect(plan).toMatchObject({ dueDate: '2027-02-10', monthsLeft: 3, monthly: 400, missing: 1200, isCovered: false });

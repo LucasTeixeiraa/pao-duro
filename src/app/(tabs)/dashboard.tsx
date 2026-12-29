@@ -20,6 +20,8 @@ import { Card, EmptyState, SectionHeader } from '../../components/ui';
 import { useFinancial } from '../../context/FinancialContext';
 import { SETTING_KEYS } from '../../db/repositories';
 import { useBooleanSetting } from '../../hooks/useBooleanSetting';
+import { requestFixedLaunch } from '../../hooks/fixedLaunchStore';
+import { useFixedLaunchLink } from '../../hooks/useFixedLaunchLink';
 import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { UpcomingBill, useUpcomingBills } from '../../hooks/useUpcomingBills';
@@ -57,6 +59,7 @@ export default function HomeScreen() {
 
   const withoutIncome = isSingleIncome && household.earner === 'partner';
 
+  useFixedLaunchLink();
   const actions = useTransactionActions();
   const upcomingBills = useUpcomingBills();
   const tabBarClearance = useTabBarClearance();
@@ -111,7 +114,8 @@ export default function HomeScreen() {
 
   const handlePressBill = useCallback(
     (bill: UpcomingBill) => {
-      router.push(bill.kind === 'invoice' ? '/(tabs)/cards' : '/calendar');
+      if (bill.fixedExpenseId) requestFixedLaunch({ fixedExpenseId: bill.fixedExpenseId, dueDate: bill.dueDate });
+      else router.push('/(tabs)/cards');
     },
     [router]
   );

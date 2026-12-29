@@ -594,3 +594,15 @@ describe('v24: viagens e eventos', () => {
     expect(db.raw.prepare('SELECT count(*) AS n FROM spending_events').get()).toEqual({ n: 0 });
   });
 });
+
+describe('v25: contas fixas ignoradas', () => {
+  it('banco antigo sobe com a tabela, sem mexer nos dados', async () => {
+    const db = openLegacyDatabase(fixture('8a4b3c4'));
+    insertUserData(db);
+    const before = snapshotUserData(db);
+    await bootstrapDatabase(db);
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(25);
+    expect(snapshotUserData(db)).toEqual(before);
+    expect(db.raw.prepare('SELECT count(*) AS n FROM fixed_expense_skips').get()).toEqual({ n: 0 });
+  });
+});

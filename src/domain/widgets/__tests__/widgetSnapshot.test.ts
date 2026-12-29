@@ -63,6 +63,15 @@ describe('buildWidgetSnapshot', () => {
     expect(buildWidgetSnapshot(input()).days['2026-12-28'].bills.empty).toBe('Nada a pagar nos próximos 30 dias');
   });
 
+  it('tocar numa conta fixa abre o lançar ou ignorar dela; numa fatura, a Carteira', () => {
+    const bills = [
+      { id: 'a', kind: 'fixed' as const, fixedExpenseId: 'fe 1', title: 'Luz', amount: 160, dueDate: '2026-12-29' },
+      { id: 'b', kind: 'invoice' as const, title: 'Fatura Nu', amount: 900.5, dueDate: '2026-12-30' },
+    ];
+    const { items } = buildWidgetSnapshot(input({ bills })).days['2026-12-28'].bills;
+    expect(items.map((i) => i.url)).toEqual(['dashboard?fixed=fe%201&due=2026-12-29', 'cards']);
+  });
+
   it('manda mais contas do que um widget pequeno mostra: quem corta é a altura', () => {
     const bills = Array.from({ length: 14 }, (_, i) => ({
       id: `c${i}`, kind: 'fixed' as const, title: `Conta ${i}`, amount: 10, dueDate: '2026-12-30',

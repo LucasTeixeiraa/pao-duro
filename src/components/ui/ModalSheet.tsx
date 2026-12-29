@@ -19,6 +19,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { KeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
 import { colors } from '../../theme/colors';
 import { radius, spacing } from '../../theme/spacing';
+import { AppLockCover } from './AppLockCover';
 
 export interface ModalSheetProps {
   visible: boolean;
@@ -159,6 +160,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
             {sheet}
           </KeyboardAvoidingView>
         )}
+        <AppLockCover />
       </GestureHandlerRootView>
     </Modal>
   );

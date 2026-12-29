@@ -36,6 +36,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { TagSelector } from '../../components/TagSelector';
 import { Button, Card, FieldRow, SegmentedControl } from '../../components/ui';
 import { useFinancial } from '../../context/FinancialContext';
+import { requestFixedLaunch } from '../../hooks/fixedLaunchStore';
 import { useKeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';
 import { useLaunchFocusEffect } from '../../hooks/useLaunchFocusEffect';
 import { useLaunchForm } from '../../hooks/useLaunchForm';
@@ -123,6 +124,9 @@ export default function LaunchScreen() {
   );
 
   const handleSave = async () => {
+    form.clearCreatedFixed();
+    // Só cadastrou a fixa: o aviso fica mais tempo, porque oferece lançar
+    const offersLaunch = form.isFixed && !form.fixedLaunchNow;
     try {
       const message = await form.save();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -130,7 +134,7 @@ export default function LaunchScreen() {
       Keyboard.dismiss();
       setToast(message);
       if (toastTimer.current) clearTimeout(toastTimer.current);
-      toastTimer.current = setTimeout(() => setToast(null), 3500);
+      toastTimer.current = setTimeout(() => setToast(null), offersLaunch ? 8000 : 3500);
     } catch (err) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(
@@ -265,6 +269,17 @@ export default function LaunchScreen() {
                 <Text style={styles.toastText} numberOfLines={2}>
                   {toast}
                 </Text>
+                {form.createdFixed ? (
+                  <Button
+                    label="Lançar agora"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => {
+                      setToast(null);
+                      if (form.createdFixed) requestFixedLaunch(form.createdFixed);
+                    }}
+                  />
+                ) : null}
               </View>
             ) : null}
             <Button

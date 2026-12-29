@@ -2,7 +2,7 @@ import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MoneyText } from '../ui';
-import { LaunchFixedButton } from '../launch/FixedLaunchSheet';
+import { FixedPill, LaunchFixedButton } from '../launch/FixedLaunchSheet';
 import { colors } from '../../theme/colors';
 import { CashFlowCalendarDay } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
@@ -14,6 +14,8 @@ interface CalendarDayDetailsProps {
   isPrivacyMode: boolean;
   /** Toque num lançamento real (abre edição/exclusão) */
   onPressTransaction?: (transactionId: string) => void;
+  /** Volta a cobrar uma conta fixa ignorada */
+  onUnskip: (fixedExpenseId: string, dueDate: string) => void;
 }
 
 /** Detalhes do dia selecionado no calendário: saldo líquido e itens previstos/lançados. */
@@ -22,6 +24,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
   parts,
   isPrivacyMode,
   onPressTransaction,
+  onUnskip,
 }) => {
   const dayNetCents =
     toCents(selectedDay.totalScheduledIncome) - toCents(selectedDay.totalScheduledExpense);
@@ -76,7 +79,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
             accessibilityRole={item.transactionId ? 'button' : undefined}
             accessibilityHint={item.transactionId ? 'Abre o lançamento para editar ou excluir' : undefined}
           >
-            <View style={styles.itemLeft}>
+            <View style={[styles.itemLeft, item.isSkipped && styles.skipped]}>
               <View
                 style={[
                   styles.itemDot,
@@ -91,7 +94,9 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
               <View>
                 <Text style={styles.itemTitle}>{item.title}</Text>
                 <Text style={styles.itemCategory}>
-                  {item.type === 'credit_card_invoice'
+                  {item.isSkipped
+                    ? 'Ignorada: não vai ser cobrada'
+                    : item.type === 'credit_card_invoice'
                     ? 'Vencimento da fatura'
                     : item.type === 'income'
                     ? 'Receita'
@@ -100,7 +105,7 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
               </View>
             </View>
 
-            <View style={styles.itemRight}>
+            <View style={[styles.itemRight, item.isSkipped && styles.skipped]}>
               {item.amount > 0 ? (
                 <MoneyText
                   value={item.amount}
@@ -123,7 +128,14 @@ export const CalendarDayDetails: React.FC<CalendarDayDetailsProps> = ({
                 <Text style={styles.launchedBadge}>Registrado</Text>
               )}
             </View>
-            {item.fixedExpenseId && !item.isPaidOrLaunched ? (
+            {item.fixedExpenseId && item.isSkipped ? (
+              <FixedPill
+                quiet
+                label="Desfazer"
+                accessibilityLabel={`Voltar a cobrar ${item.title}`}
+                onPress={() => onUnskip(item.fixedExpenseId!, item.dueDate)}
+              />
+            ) : item.fixedExpenseId && !item.isPaidOrLaunched ? (
               <LaunchFixedButton fixedExpenseId={item.fixedExpenseId} dueDate={item.dueDate} title={item.title} />
             ) : null}
           </Pressable>
@@ -202,6 +214,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+  },
+  skipped: {
+    opacity: 0.5,
   },
   itemDot: {
     width: 8,

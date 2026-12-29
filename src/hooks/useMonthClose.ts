@@ -35,6 +35,7 @@ const localDay = (iso: string | null): string | null => {
 
 export interface MonthPendingFixed {
   id: string;
+  fixedExpenseId: string;
   title: string;
   dueDate: string;
 }
@@ -134,6 +135,7 @@ export function useMonthClose(monthKey: string) {
     return fixedExpenses.flatMap((fe) =>
       getPendingDueDates(fe, monthStart, monthEnd, launched).map((dueDate) => ({
         id: `${fe.id}-${dueDate}`,
+        fixedExpenseId: fe.id,
         title: fe.title,
         dueDate,
       }))

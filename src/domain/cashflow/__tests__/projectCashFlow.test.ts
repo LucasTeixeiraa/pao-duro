@@ -113,6 +113,12 @@ describe('buildCashFlowEvents', () => {
     expect(events).toEqual([{ date: '2027-01-10', cents: -120000, title: 'Aluguel', kind: 'fixa' }]);
   });
 
+  it('conta fixa ignorada não entra na previsão', () => {
+    const src = { today: '2026-12-01', to: '2027-01-31', transactions: [], creditCards: [], invoicePayments: [] };
+    const events = buildCashFlowEvents({ ...src, fixedExpenses: [fixa({ skippedDates: ['2026-12-10'] })] });
+    expect(events.map((e) => e.date)).toEqual(['2027-01-10']);
+  });
+
   it('inclui o restante das faturas no dia do vencimento', () => {
     const events = buildCashFlowEvents({
       today: '2026-12-05',

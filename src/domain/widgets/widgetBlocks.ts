@@ -26,6 +26,8 @@ export interface WidgetItem {
   /** 0 a 100; null = sem barra */
   progress?: number | null;
   progressColor?: string;
+  /** Rota aberta ao tocar na linha; sem ela, vale a do widget */
+  url?: string;
 }
 
 export interface WidgetList {
