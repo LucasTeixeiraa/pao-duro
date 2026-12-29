@@ -12,6 +12,7 @@ import { migrations } from '../migrations';
 import { restoreFromCopy } from '../preUpdateCopy';
 import v220 from './fixtures/banco-v2.2.0.json';
 import v300 from './fixtures/banco-v3.0.0.json';
+import v310 from './fixtures/banco-v3.1.0.json';
 import { createBootstrappedDatabase, createTestDatabase, TestDatabase } from './support/sqliteSimulator';
 
 type Row = Record<string, string | number | null>;
@@ -43,6 +44,14 @@ const RELEASES: Release[] = [
     ddl: v300.ddl,
     tables: v300.tables as unknown as Tables,
     backup: v300.backup as unknown as BackupPayloadData,
+    retired: [],
+    notInOldFile: [],
+  },
+  {
+    name: 'v3.1.0',
+    ddl: v310.ddl,
+    tables: v310.tables as unknown as Tables,
+    backup: v310.backup as unknown as BackupPayloadData,
     retired: [],
     notInOldFile: [],
   },

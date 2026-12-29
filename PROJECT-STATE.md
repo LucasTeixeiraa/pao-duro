@@ -1,5 +1,5 @@
 # PROJECT-STATE.md
-> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-28 — **release v3.0.0** (`app.json` 3.0.0, versionCode 5), PRs #22 a #34. Banco na **v24**. O histórico das versões anteriores está nas seções “Ponto de parada” no fim do arquivo e no Git.
+> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-29 — **release v3.1.0** (`app.json` 3.1.0, versionCode 6), PRs #36 a #39: widgets configuráveis e contas fixas com ignorar. Banco na **v25**. O histórico das versões anteriores está nas seções “Ponto de parada” no fim do arquivo e no Git.
 
 ## Tech Stack
 App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3, React Native 0.88, **Expo Router**, `expo-sqlite`. Nome: **Pão Duro** (pacote npm `equilibra`, slug `budgetControl`, package Android inalterado).
@@ -92,8 +92,8 @@ modules/
 ├── receipt-import/           # intent de Compartilhar + OCR no aparelho (ML Kit; PDF via PdfRenderer)
 ├── voice-input/              # reconhecedor de voz do Android (pt-BR, preferência offline)
 ├── save-file/                # tela "Salvar em" do Android para o backup em arquivo
-└── home-widgets/             # 4 widgets (AppWidgetProvider + RemoteViews); desenham o retrato que o app manda
-plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), withReceiptShare.js (Compartilhar)
+└── home-widgets/             # 10 widgets (AppWidgetProvider + RemoteViews) e a tela "Personalizar"; desenham o retrato que o app manda
+plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), withReceiptShare.js (Compartilhar), withLatestIntent.js (toque com o app encerrado)
 ```
 
 ## Database
@@ -101,9 +101,9 @@ plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), w
 
 **Boot e reparo de schema (`src/db/bootstrap.ts`, `bootstrapDatabase`; `database.ts` só abre e configura PRAGMAs):** em **todo** boot roda `createSchema` numa transação antes do seed e das migrações. É idempotente: `TABLES_SQL` (`CREATE TABLE IF NOT EXISTS`) → `ensureSchemaColumns` (lê as colunas de `TABLES_SQL` com `parseTableColumns`, compara com `PRAGMA table_info` e faz `ALTER TABLE ADD COLUMN` do que faltar, sem tocar em dados) → índices (inclui os 3 da v15) → triggers. Motivo: a versão gravada em `migrations` não garante as colunas. A v7 do APK v2.0 (`1f58d13`) não criava `payment_methods.account_id` nem `transactions.custom_my/partner_weight_pct`, e a v7 foi reeditada em `9126660` sem trocar o número. O índice `idx_payment_methods_account` quebrava o boot com `no such column: account_id`. `replaceDatabaseDataFromBackup` também chama `createSchema` antes de restaurar. Testes: `src/db/__tests__/schemaUpgrade.test.ts`, com fixtures do DDL real de cada versão histórica (`fixtures/legacySchemas.json`: v7 do APK v2.0, v7 da etapa-1, v8, v10–v15). Toda coluna nova precisa estar em `TABLES_SQL` para entrar no reparo.
 
-20 tabelas mais a fila `notification_inbox`, os `sync_tombstones` e o controle `migrations`: `house_budgets`, `spending_events`, `couple_split_rules`, `closures`, `accounts`, `categories`, `category_subcategories`, `payment_methods`, `credit_cards`, `savings_goals`, `transactions`, `fixed_expenses`, `credit_card_invoices`, `invoice_payments`, `app_settings`, `category_rules`, `tags`, `transaction_tags`, `couple_settlements`, `couple_goals`.
+21 tabelas mais a fila `notification_inbox`, os `sync_tombstones` e o controle `migrations`: `house_budgets`, `spending_events`, `couple_split_rules`, `closures`, `accounts`, `categories`, `category_subcategories`, `payment_methods`, `credit_cards`, `savings_goals`, `transactions`, `fixed_expenses`, `fixed_expense_skips`, `credit_card_invoices`, `invoice_payments`, `app_settings`, `category_rules`, `tags`, `transaction_tags`, `couple_settlements`, `couple_goals`.
 
-Migrations da 3.0.0: **v22** (`notification_inbox.payment_method_id`, forma escolhida na fila), **v23** (`transactions.house_funding`, tabela `house_budgets`; vão no backup e no sync) e **v24** (tabela `spending_events`, `transactions.event_id`; vão no backup, não no sync). Todas só acrescentam. A tabela `user_achievements` das versões antigas fica no banco de quem atualiza, sem uso.
+Migrations da 3.0.0: **v22** (`notification_inbox.payment_method_id`, forma escolhida na fila), **v23** (`transactions.house_funding`, tabela `house_budgets`; vão no backup e no sync) e **v24** (tabela `spending_events`, `transactions.event_id`; vão no backup, não no sync). Todas só acrescentam. Da 3.1.0: **v25** (tabela `fixed_expense_skips`: vencimentos de conta fixa ignorados; no backup vão em `fixedExpenses[].skippedDates`, fora do sync; sem FK, quem limpa é o `FixedExpenseRepository`). A tabela `user_achievements` das versões antigas fica no banco de quem atualiza, sem uso.
 
 Pontos de domínio:
 - `categories.account_id` — conta padrão da categoria; `categories.is_active` — inativa sem perder histórico.

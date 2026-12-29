@@ -246,3 +246,11 @@ Ordem em que os PRs entraram:
 - modo Evento/Viagem;
 - selo de saúde dos dados (backup e conciliação);
 - metas do casal com aporte proporcional à renda.
+
+---
+
+# Widgets e web (2026-12-29) — ideias para depois da v3.1.0
+
+- **Bloco nas Configurações rápidas do Android** (Quick Settings tile): abrir "Nova despesa" ao puxar a barra de notificações, sem voltar à tela inicial. Impacto Médio · complexidade Baixa (`TileService` no módulo `home-widgets`).
+- **Prévia dinâmica dos widgets** (Android 15+, `setWidgetPreview`): a lista de widgets do launcher mostra o widget com o tema da pessoa em vez de valores de exemplo. Impacto Baixo · complexidade Baixa.
+- **Botão "Lançar" na linha da conta**, no widget Próximas contas grande: lançar com um toque e desfazer no app. Exige gravar no banco com o app fechado, em Kotlin; hoje o toque abre a folha pronta.

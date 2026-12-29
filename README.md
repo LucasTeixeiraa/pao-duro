@@ -14,13 +14,13 @@ Instalado do zero, o app já traz categorias, contas e formas de pagamento gené
 
 ## Baixar e instalar
 
-O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v3.0.0**; as anteriores continuam na [lista de versões](https://github.com/LucasTeixeiraa/pao-duro/releases).
+O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v3.1.0**; as anteriores continuam na [lista de versões](https://github.com/LucasTeixeiraa/pao-duro/releases).
 
-1. No celular Android, baixe o `paoduro-v3.0.0.apk`.
+1. No celular Android, baixe o `paoduro-v3.1.0.apk`.
 2. Na primeira vez, o Android pede para permitir a instalação "de fontes desconhecidas" para o navegador ou para o gerenciador de arquivos. Permita só para esse app.
 3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados. Antes de mudar o banco, o app guarda uma cópia dele no próprio aparelho (Ajustes › Backup e restauração › Restaurar).
 
-Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v3.0.0.apk`.
+Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v3.1.0.apk`.
 
 ---
 
