@@ -65,7 +65,7 @@ export const CoupleSettingsGroup: React.FC<CoupleSettingsGroupProps> = ({ sheet,
         <SettingsRow
           icon="phone-portrait-outline"
           color={colors.couple}
-          label="Celular da outra pessoa"
+          label="Conexão entre vocês"
           description={isSharedAccountActive ? `Conectado com ${partner}` : 'Criar ou ler um convite para conectar'}
           badge={isSharedAccountActive ? 'Conectado' : undefined}
           badgeColor={colors.income}

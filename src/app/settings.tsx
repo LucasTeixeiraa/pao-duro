@@ -23,6 +23,7 @@ import {
   ScreenHeader,
 } from '../components/ui';
 import { errorMessage } from '../components/wallet/sheetStyles';
+import { isWeb } from '../constants/platform';
 import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
 import { SETTING_KEYS } from '../db/repositories';
@@ -175,14 +176,16 @@ export default function SettingsScreen() {
           onPress={() => setModal('payment')}
           divider
         />
-        <SettingsRow
-          icon="notifications-outline"
-          color={colors.income}
-          label="Notificações do banco"
-          description="Avisos de compra, Pix e entrada viram lançamentos"
-          onPress={() => router.push('/notification-inbox')}
-          divider
-        />
+        {isWeb ? null : (
+          <SettingsRow
+            icon="notifications-outline"
+            color={colors.income}
+            label="Notificações do banco"
+            description="Avisos de compra, Pix e entrada viram lançamentos"
+            onPress={() => router.push('/notification-inbox')}
+            divider
+          />
+        )}
         <SettingsRow
           icon="download-outline"
           color={colors.vault}
@@ -208,15 +211,17 @@ export default function SettingsScreen() {
           onSwitchChange={() => void togglePrivacyMode()}
           divider
         />
-        <SettingsRow
-          icon="finger-print"
-          color={colors.primary}
-          label="Bloquear com digital"
-          description="Pede a digital ou o PIN do celular ao abrir o app"
-          switchValue={appLock}
-          onSwitchChange={(next) => void toggleAppLock(next, setAppLockStored)}
-          divider
-        />
+        {isWeb ? null : (
+          <SettingsRow
+            icon="finger-print"
+            color={colors.primary}
+            label="Bloquear com digital"
+            description="Pede a digital ou o PIN do celular ao abrir o app"
+            switchValue={appLock}
+            onSwitchChange={(next) => void toggleAppLock(next, setAppLockStored)}
+            divider
+          />
+        )}
         <SettingsRow
           icon="keypad-outline"
           color={colors.secondary}
@@ -254,7 +259,9 @@ export default function SettingsScreen() {
           description={
             cloudMeta?.lastBackupDate
               ? `Drive: ${formatDateBR(cloudMeta.lastBackupDate)} · ${formatBytes(cloudMeta.lastBackupSizeBytes)}`
-              : 'No Google Drive ou num arquivo do celular'
+              : isWeb
+                ? 'Num arquivo que você baixa'
+                : 'No Google Drive ou num arquivo do celular'
           }
           badge={cloudMeta?.connectedEmail ? 'Drive ligado' : undefined}
           badgeColor={colors.income}
@@ -291,7 +298,7 @@ export default function SettingsScreen() {
         variant="danger"
         title="Apagar tudo e recomeçar"
         description="Apagar todos os dados deste aparelho e voltar ao estado inicial? Não dá para desfazer."
-        accountingEffect="São apagados lançamentos, contas, caixinhas, cartões, faturas, categorias, formas de pagamento e acertos. A conexão com a outra pessoa e os backups no Drive continuam como estão."
+        accountingEffect="São apagados lançamentos, contas, caixinhas, cartões, faturas, categorias, formas de pagamento e acertos. A conexão com a outra pessoa e os backups já feitos continuam como estão."
         confirmLabel="Apagar tudo"
         cancelLabel="Cancelar"
         isLoading={isResetting}

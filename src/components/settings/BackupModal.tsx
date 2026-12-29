@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { isWeb } from '../../constants/platform';
 import { useFinancial } from '../../context/FinancialContext';
 import { useBackupActions } from '../../hooks/useBackupActions';
 import { backupOwner } from '../../services/driveBackups';
@@ -71,6 +72,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
         <View style={styles.content}>
           <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Fazer backup ou restaurar" />
 
+          {isWeb ? null : (
           <Card variant="default" style={styles.card}>
             <View style={styles.row}>
               <View style={[styles.icon, { backgroundColor: withAlpha(colors.googleBlue, 0.16) }]}>
@@ -123,6 +125,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
               </>
             )}
           </Card>
+          )}
 
           <Card variant="default" style={styles.card}>
             <View style={styles.row}>
@@ -130,17 +133,19 @@ export const BackupModal: React.FC<BackupModalProps> = ({ visible, onClose, init
                 <Ionicons name="document-text-outline" size={layout.iconMd} color={colors.primary} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.title}>Arquivo no celular</Text>
+                <Text style={styles.title}>{isWeb ? 'Arquivo' : 'Arquivo no celular'}</Text>
                 <Text style={styles.caption}>Formato .json, sem senha: guarde num lugar seu</Text>
               </View>
             </View>
             <Text style={styles.text}>
               {isExport
-                ? `Leva ${transactions.length} lançamentos, ${categories.length} categorias, contas, fixas, cartões e ajustes. As fotos dos comprovantes ficam no aparelho.`
+                ? `Leva ${transactions.length} lançamentos, ${categories.length} categorias, contas, fixas, cartões e ajustes.${
+                    isWeb ? '' : ' As fotos dos comprovantes ficam no aparelho.'
+                  }`
                 : 'Escolha um backup salvo por este app, de qualquer versão. Antes de trocar os dados, ele pede confirmação.'}
             </Text>
             <Button
-              label={isExport ? 'Salvar arquivo' : 'Escolher arquivo'}
+              label={!isExport ? 'Escolher arquivo' : isWeb ? 'Baixar arquivo' : 'Salvar arquivo'}
               icon={isExport ? 'save-outline' : 'folder-open-outline'}
               variant="secondary"
               fullWidth

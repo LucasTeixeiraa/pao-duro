@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuickLaunchSheet } from '../../components/QuickLaunchSheet';
+import { isWeb } from '../../constants/platform';
 import { FixedLaunchHost } from '../../components/launch/FixedLaunchSheet';
 import { useForecastAlert } from '../../hooks/useForecastAlert';
 import { useMonthlyAutoReport } from '../../hooks/useMonthlyAutoReport';
@@ -152,6 +153,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: typography.size.xs,
+    // Sem isto o navegador corta o pé das letras
+    ...(isWeb && { lineHeight: typography.size.xs + 3 }),
     fontWeight: typography.weight.bold,
     marginTop: 2,
   },

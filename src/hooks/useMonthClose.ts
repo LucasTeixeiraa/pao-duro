@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isWeb } from '../constants/platform';
 import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
-import { AppSettingsRepository } from '../db/repositories';
+import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories';
 import {
   applyChecklistMark,
   canRevertClosure,
@@ -102,9 +103,19 @@ export function useMonthClose(monthKey: string) {
   useEffect(() => {
     if (!db) return;
     let cancelled = false;
-    void GoogleDriveService.getCloudBackupMetadata(db)
-      .then((meta) => {
-        if (!cancelled) setBackup({ connected: !!meta.connectedEmail, lastDay: localDay(meta.lastBackupDate) });
+    // Na web o backup é só em arquivo, e o passo vale sempre
+    const read = isWeb
+      ? AppSettingsRepository.get(db, SETTING_KEYS.lastFileBackupDate).then((date) => ({
+          connected: true,
+          lastDay: localDay(date),
+        }))
+      : GoogleDriveService.getCloudBackupMetadata(db).then((meta) => ({
+          connected: !!meta.connectedEmail,
+          lastDay: localDay(meta.lastBackupDate),
+        }));
+    void read
+      .then((next) => {
+        if (!cancelled) setBackup(next);
       })
       .catch((err) => console.warn('[Fechamento] Falha ao ler o estado do backup', err));
     return () => {

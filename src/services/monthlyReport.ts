@@ -1,6 +1,6 @@
 import * as Print from 'expo-print';
 import { SQLiteDatabase } from 'expo-sqlite';
-import { generateMonthlyReportHTML } from '../components/MonthlyReportPDF';
+import { generateMonthlyReportHTML } from './monthlyReportHtml';
 import { exportDatabaseToBackupJSON } from '../db/backupRestore';
 import { AppSettingsRepository, SETTING_KEYS, TransactionRepository } from '../db/repositories';
 import { MonthlySummary } from '../types';

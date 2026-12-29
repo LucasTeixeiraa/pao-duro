@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
@@ -7,6 +7,7 @@ import { DEFAULT_PARTNER_NAME } from '../../db/coupleLink';
 import { useDatabase } from '../../db/DatabaseContext';
 import { AppSettingsRepository, SETTING_KEYS } from '../../db/repositories';
 import { buildPixCode, parsePixKey, PixKeyType } from '../../domain/pix/brCode';
+import { shareText } from '../../services/shareText';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -117,8 +118,8 @@ export const PixSheet: React.FC<PixSheetProps> = ({ visible, onClose, direction,
           />
           <Text style={styles.caption}>
             {receive
-              ? `Fica neste celular e vai cifrada para o de ${partnerName}, para facilitar os próximos acertos.`
-              : 'Fica só neste celular.'}
+              ? `Fica neste aparelho e vai cifrada para o de ${partnerName}, para facilitar os próximos acertos.`
+              : 'Fica só neste aparelho.'}
           </Text>
           <Button label="Salvar chave" icon="checkmark" size="lg" fullWidth disabled={!parsedDraft} onPress={saveKey} />
         </View>
@@ -144,7 +145,7 @@ export const PixSheet: React.FC<PixSheetProps> = ({ visible, onClose, direction,
               icon="share-outline"
               variant="secondary"
               fullWidth
-              onPress={() => Share.share({ message: `Pix do nosso acerto, ${formatCurrency(amount)}:\n\n${code}` })}
+              onPress={() => shareText(`Pix do nosso acerto, ${formatCurrency(amount)}:\n\n${code}`)}
             />
           ) : null}
           <Button

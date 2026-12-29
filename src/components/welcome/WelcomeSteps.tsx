@@ -22,7 +22,7 @@ export const StartStep: React.FC<StepProps & { onRestore: () => void }> = ({ for
     </View>
     <Text style={styles.text}>
       Anote seus gastos, veja quanto dá para gastar por dia e descubra onde economizar. Seus dados ficam só neste
-      celular.
+      aparelho.
     </Text>
     <TextField
       label="Como podemos chamar você?"
@@ -51,7 +51,7 @@ export const HouseholdStep: React.FC<StepProps> = ({ form }) => (
       <EarnerChoice value={form.earner} onChange={form.setEarner} partnerLabel="A outra pessoa" />
     ) : null}
     {form.choice !== 'solo' ? (
-      <Text style={styles.caption}>No fim, você conecta o celular da outra pessoa.</Text>
+      <Text style={styles.caption}>No fim, você conecta o aparelho da outra pessoa.</Text>
     ) : null}
   </View>
 );

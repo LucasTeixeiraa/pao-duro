@@ -2,6 +2,7 @@ import { computeSettlementPreview, selectOpenItems, SharedItem } from '../../dom
 import { exportDatabaseToBackupJSON, replaceDatabaseDataFromBackup } from '../backupRestore';
 import * as v15 from '../migrations/v15_closures';
 import { ClosureRepository } from '../repositories/ClosureRepository';
+import { SharedExpenseRepository } from '../repositories/SharedExpenseRepository';
 import { TransactionRepository } from '../repositories/TransactionRepository';
 import { createBootstrappedDatabase, insertCategory, TestDatabase } from './support/sqliteSimulator';
 
@@ -393,5 +394,16 @@ describe('registrar meu lado (lote da outra pessoa)', () => {
       summary = await ClosureRepository.mergeFromPartnerWithinTransaction(db, [{ ...remote, status: 'reverted' }]);
     });
     expect(summary).toEqual({ inserted: 0, reverted: 1, revertedWithTransfer: 1, divergences: 0 });
+  });
+});
+
+describe('acerto do mês aberto', () => {
+  it('duas telas lendo o mesmo mês novo ao mesmo tempo criam uma linha só', async () => {
+    const [a, b] = await Promise.all([
+      SharedExpenseRepository.getSettlementByMonth(db, '2026-12'),
+      SharedExpenseRepository.getSettlementByMonth(db, '2026-12'),
+    ]);
+    expect(b).toEqual({ ...a, updatedAt: b.updatedAt });
+    expect(await db.getAllAsync('SELECT id FROM couple_settlements')).toEqual([{ id: 'settlement-2026-12' }]);
   });
 });

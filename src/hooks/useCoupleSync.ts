@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
-import * as Sharing from 'expo-sharing';
 import { useFinancial } from '../context/FinancialContext';
 import { getPartnerName } from '../db/coupleLink';
 import { useDatabase } from '../db/DatabaseContext';
 import { AppSettingsRepository } from '../db/repositories';
 import { CoupleSyncResult, CoupleSyncService } from '../services/coupleSyncService';
+import { pickTextFile, shareTextFile } from '../services/fileTransfer';
 import { GoogleDriveService } from '../services/googleDriveService';
 import { capitalizeFirst } from '../utils/formatters';
 
@@ -100,28 +97,23 @@ export function useCoupleSync(partnerName: string, onSynced?: () => void | Promi
     run('send', async () => {
       if (!db) return null;
       const content = await CoupleSyncService.exportForPartner(db);
-      const file = new File(Paths.cache, 'pao-duro-novidades.enc');
-      file.create({ overwrite: true });
-      file.write(content);
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Este celular não permite compartilhar arquivos.');
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/octet-stream',
-        dialogTitle: `Enviar novidades para ${partnerName}`,
-      });
+      const sent = await shareTextFile(
+        { name: 'pao-duro-novidades.enc', content, mimeType: 'application/octet-stream' },
+        `Enviar novidades para ${partnerName}`
+      );
+      if (!sent) return null;
       await AppSettingsRepository.set(db, 'pending_couple_sync', '0');
+      if (sent.how === 'download') {
+        Alert.alert('Arquivo baixado', `Mande "${sent.name}" para ${partnerName}. Ele está nos downloads do navegador.`);
+      }
       return null;
     });
 
   const receiveFile = () =>
     run('receive', async () => {
       if (!db) return null;
-      const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-      const asset = picked.canceled ? undefined : picked.assets?.[0];
-      if (!asset) return null;
-      const content = await FileSystemLegacy.readAsStringAsync(asset.uri, {
-        encoding: FileSystemLegacy.EncodingType.UTF8,
-      });
-      return CoupleSyncService.importFromPartner(db, content);
+      const picked = await pickTextFile();
+      return picked ? CoupleSyncService.importFromPartner(db, picked.content) : null;
     });
 
   return { busy, syncByDrive, sendFile, receiveFile };

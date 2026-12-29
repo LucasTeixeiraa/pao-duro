@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
+import { isWeb } from '../constants/platform';
 import { useFinancial } from '../context/FinancialContext';
 import type { BackupKind } from '../domain/home/backupState';
 import { useBackupState } from '../hooks/useBackupState';
@@ -14,9 +15,10 @@ interface TopHudHeaderProps {
 }
 
 const BACKUP: Record<BackupKind, { icon: React.ComponentProps<typeof IconButton>['icon']; color: string }> = {
-  ok: { icon: 'cloud-done-outline', color: colors.primary },
-  old: { icon: 'cloud-upload-outline', color: colors.warning },
-  none: { icon: 'cloud-outline', color: colors.textMuted },
+  // Na web o backup é um arquivo baixado, nunca a nuvem
+  ok: { icon: isWeb ? 'save-outline' : 'cloud-done-outline', color: colors.primary },
+  old: { icon: isWeb ? 'save-outline' : 'cloud-upload-outline', color: colors.warning },
+  none: { icon: isWeb ? 'save-outline' : 'cloud-outline', color: colors.textMuted },
 };
 
 function backupLabel(kind: BackupKind, days: number | null): string {

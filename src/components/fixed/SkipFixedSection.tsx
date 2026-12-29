@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
+import { isWeb } from '../../constants/platform';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
@@ -76,7 +77,9 @@ export const SkipFixedSection: React.FC<SkipFixedSectionProps> = ({ fixedExpense
   return (
     <View style={styles.content}>
       <Text style={styles.hint}>
-        Sai das próximas contas, da previsão, dos avisos e do widget. Nada é lançado.
+        {isWeb
+          ? 'Sai das próximas contas e da previsão. Nada é lançado.'
+          : 'Sai das próximas contas, da previsão, dos avisos e do widget. Nada é lançado.'}
       </Text>
       <Card variant="default" padding="none">
         <SettingsRow

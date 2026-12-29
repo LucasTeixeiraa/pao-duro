@@ -13,13 +13,14 @@ import {
   PaymentsStep,
   StartStep,
 } from '../components/welcome/WelcomeSteps';
+import { isWeb } from '../constants/platform';
 import { useFirstRunForm } from '../hooks/useFirstRun';
 import { useKeyboardAwareForm } from '../hooks/useKeyboardAwareForm';
 import { colors } from '../theme/colors';
 import { layout, radius, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-const STEPS = [
+const ALL_STEPS = [
   { key: 'start', title: 'Boas-vindas', text: '' },
   { key: 'house', title: 'Quem usa?', text: 'Dá para mudar depois em Ajustes.' },
   { key: 'accounts', title: 'Suas contas', text: 'Ligue as que você usa e diga quanto tem em cada uma hoje.' },
@@ -30,6 +31,8 @@ const STEPS = [
   },
   { key: 'notices', title: 'Avisos', text: 'Ligue só o que quiser.' },
 ] as const;
+// O navegador não tem lembretes nem lê os avisos do banco
+const STEPS = ALL_STEPS.filter((s) => !isWeb || s.key !== 'notices');
 
 /** Primeiro uso guiado: cinco passos curtos, gravados de uma vez no fim. */
 export default function WelcomeScreen() {

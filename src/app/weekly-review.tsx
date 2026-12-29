@@ -8,6 +8,7 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { SettingsRow } from '../components/settings/SettingsRow';
 import { TransactionActionModals } from '../components/TransactionActionModals';
 import { Button, Card, ScreenHeader, SectionHeader } from '../components/ui';
+import { isWeb } from '../constants/platform';
 import { useFinancial } from '../context/FinancialContext';
 import { SETTING_KEYS } from '../db/repositories';
 import { useBooleanSetting } from '../hooks/useBooleanSetting';
@@ -45,18 +46,20 @@ export default function WeeklyReviewScreen() {
 
       <WeekSpendingCard key={review.end} review={review} isPrivacyMode={isPrivacyMode} />
 
-      <ReviewStep
-        done={inboxCount === 0}
-        title={
-          inboxCount === 0
-            ? 'Nenhum aviso do banco parado'
-            : inboxCount === 1
-              ? '1 aviso do banco para lançar'
-              : `${inboxCount} avisos do banco para lançar`
-        }
-        text={inboxCount === 0 ? 'A fila está vazia.' : 'Confira e lance com um toque.'}
-        onPress={inboxCount > 0 ? () => router.push('/notification-inbox') : undefined}
-      />
+      {isWeb ? null : (
+        <ReviewStep
+          done={inboxCount === 0}
+          title={
+            inboxCount === 0
+              ? 'Nenhum aviso do banco parado'
+              : inboxCount === 1
+                ? '1 aviso do banco para lançar'
+                : `${inboxCount} avisos do banco para lançar`
+          }
+          text={inboxCount === 0 ? 'A fila está vazia.' : 'Confira e lance com um toque.'}
+          onPress={inboxCount > 0 ? () => router.push('/notification-inbox') : undefined}
+        />
+      )}
       <EmptyDaysStep
         emptyDays={review.emptyDays}
         onLaunch={(date) => router.push({ pathname: '/(tabs)', params: { date, t: String(Date.now()) } })}

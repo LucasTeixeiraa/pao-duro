@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DatabaseGate } from '../components/DatabaseGate';
 import { WidgetSync } from '../hooks/useWidgetSync';
 import { AppLockGate } from '../components/security/AppLockGate';
+import { AlertHost } from '../components/ui/AlertHost';
 import { NotificationCaptureBridge } from '../components/notifications/NotificationCaptureBridge';
 import { FinancialProvider } from '../context/FinancialContext';
 import { DatabaseProvider } from '../db/DatabaseContext';
@@ -124,6 +125,7 @@ export default function RootLayout() {
         </FinancialProvider>
         </DatabaseGate>
       </DatabaseProvider>
+      <AlertHost />
     </GestureHandlerRootView>
   );
 }

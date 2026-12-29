@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { File } from 'expo-file-system';
 import { SQLiteDatabase } from 'expo-sqlite';
 import { CategoryRulesRepository } from '../../db/repositories/CategoryRulesRepository';
 import {
@@ -19,18 +18,7 @@ import {
 import { ParsedBankTransaction } from '../../utils/bankStatementParser';
 import { addMonthsToDateString } from '../../utils/formatters';
 import { fromCents, splitInstallmentCents, toCents } from '../../utils/currencyMath';
-
-const deleteLocalReceipt = (uri?: string) => {
-  if (!uri) return;
-  try {
-    const file = new File(uri);
-    if (file.exists) {
-      file.delete();
-    }
-  } catch (e) {
-    console.warn('Erro ao deletar comprovante local:', e);
-  }
-};
+import { deleteLocalReceipt } from '../../services/receipts';
 
 export function useTransactionsDomain(
   db: SQLiteDatabase | null,

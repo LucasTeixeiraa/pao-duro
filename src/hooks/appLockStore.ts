@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { isWeb } from '../constants/platform';
 
 /** `checking`: ainda lendo se o bloqueio está ligado; nada aparece antes disso. */
 export type AppLockStatus = 'checking' | 'locked' | 'open';
 
-let status: AppLockStatus = 'checking';
+// Na web não há bloqueio, então nada precisa esperar por ele
+let status: AppLockStatus = isWeb ? 'open' : 'checking';
 let unlock: () => void = () => {};
 const listeners = new Set<() => void>();
 

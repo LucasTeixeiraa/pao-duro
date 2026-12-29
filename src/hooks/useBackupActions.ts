@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import * as FileSystemLegacy from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
 import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
 import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories';
 import { CloudBackupMetadata, formatBytes, GDRIVE_CONFIG, GoogleDriveService } from '../services/googleDriveService';
 import { DriveBackupFile } from '../services/driveBackups';
+import { pickTextFile, SaveResult, saveTextFile, shareTextFile, TextFile } from '../services/fileTransfer';
 import { describeGoogleAuthError, GoogleAuth } from '../services/googleAuth';
 import { getTodayDateString } from '../utils/formatters';
-import { isSaveAsAvailable, saveAs } from '../../modules/save-file';
 
 export interface PickedBackupFile {
   name: string;
@@ -67,56 +63,41 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
     }
   };
 
-  /** Gera o backup na hora, num arquivo temporário do app */
-  const writeBackup = async () => {
-    const file = new File(Paths.cache, `backup-budgetcontrol-${getTodayDateString()}.json`);
-    file.create({ overwrite: true });
-    file.write(await exportBackupJSON());
-    return file;
-  };
-  const markFileBackup = async () => {
-    if (db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
-  };
-
-  const share = async (file: File) => {
-    if (!(await Sharing.isAvailableAsync())) throw new Error('Este celular não permite compartilhar arquivos.');
-    await Sharing.shareAsync(file.uri, {
+  /** Gera o backup na hora e entrega o arquivo. `null` = a pessoa desistiu, e a data do último não muda. */
+  const deliver = async (
+    send: (file: TextFile, dialogTitle: string) => Promise<SaveResult | null>
+  ): Promise<SaveResult | null> => {
+    const file = {
+      name: `backup-budgetcontrol-${getTodayDateString()}.json`,
+      content: await exportBackupJSON(),
       mimeType: 'application/json',
-      dialogTitle: 'Compartilhar backup (.json)',
-      UTI: 'public.json',
-    });
-    // O compartilhar não diz se a pessoa concluiu: vale a data em que o arquivo saiu do app
-    await markFileBackup();
+    };
+    const result = await send(file, 'Compartilhar backup (.json)');
+    // O compartilhar do celular não diz se a pessoa concluiu: vale a data em que o arquivo saiu do app
+    if (result && db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
+    return result;
   };
 
-  /** Tela "Salvar em" do Android; sem ela, o compartilhar */
   const saveFile = () =>
     run('export', 'Não foi possível salvar o arquivo', 'Tente novamente.', async () => {
-      const file = await writeBackup();
-      if (!isSaveAsAvailable()) {
-        await share(file);
-        return;
+      const result = await deliver(saveTextFile);
+      if (result?.how === 'folder') {
+        Alert.alert('Backup salvo', `O arquivo "${result.name}" está na pasta que você escolheu.`);
+      } else if (result?.how === 'download') {
+        Alert.alert('Backup baixado', `O arquivo "${result.name}" está nos downloads do navegador.`);
       }
-      const savedName = await saveAs(file.uri, file.name, 'application/json');
-      if (savedName === null) return;
-      await markFileBackup();
-      Alert.alert('Backup salvo', `O arquivo "${savedName}" está na pasta que você escolheu.`);
     });
 
   const shareFile = () =>
-    run('share', 'Não foi possível compartilhar o arquivo', 'Tente novamente.', async () => share(await writeBackup()));
+    run('share', 'Não foi possível compartilhar o arquivo', 'Tente novamente.', async () => {
+      await deliver(shareTextFile);
+    });
 
   const pickFile = () =>
     run('pick', 'Não foi possível ler o arquivo', 'Escolha um backup .json do Pão Duro.', async () => {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['application/json', 'text/plain', '*/*'],
-        copyToCacheDirectory: true,
-      });
-      const asset = result.canceled ? undefined : result.assets?.[0];
-      if (!asset) return;
-      const content = (
-        await FileSystemLegacy.readAsStringAsync(asset.uri, { encoding: FileSystemLegacy.EncodingType.UTF8 })
-      ).trim();
+      const picked = await pickTextFile(['application/json', 'text/plain', '*/*']);
+      if (!picked) return;
+      const content = picked.content.trim();
       let parsed: { categories?: unknown; transactions?: unknown } | null = null;
       try {
         parsed = JSON.parse(content);
@@ -129,7 +110,7 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
       setPending({
         from: 'file',
         file: {
-          name: asset.name || 'backup.json',
+          name: picked.name || 'backup.json',
           content,
           categoriesCount: parsed.categories.length,
           transactionsCount: parsed.transactions.length,

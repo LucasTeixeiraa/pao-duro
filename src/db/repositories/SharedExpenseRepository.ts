@@ -304,13 +304,15 @@ export const SharedExpenseRepository = {
     const id = `settlement-${monthKey}`;
     const now = Date.now();
 
+    // Duas telas podem abrir o mesmo mês novo ao mesmo tempo: a segunda aproveita a linha da primeira
     await db.runAsync(
       `INSERT INTO couple_settlements (
         id, month_key, my_calculated_income, my_override_income, partner_income,
         my_weight_pct, partner_weight_pct, is_manual_weight, my_paid_total,
         partner_paid_total, net_receiver, net_settlement_amount, status,
         settlement_transaction_id, settled_at, updated_at
-      ) VALUES (?, ?, ?, NULL, ?, ?, ?, 0, ?, ?, ?, ?, 'open', NULL, NULL, ?)`,
+      ) VALUES (?, ?, ?, NULL, ?, ?, ?, 0, ?, ?, ?, ?, 'open', NULL, NULL, ?)
+      ON CONFLICT DO NOTHING`,
       [
         id,
         monthKey,

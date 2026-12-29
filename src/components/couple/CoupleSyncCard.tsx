@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { isWeb } from '../../constants/platform';
 import { useFinancial } from '../../context/FinancialContext';
 import { useCoupleSync } from '../../hooks/useCoupleSync';
 import { colors } from '../../theme/colors';
@@ -24,18 +25,21 @@ export const CoupleSyncCard: React.FC<CoupleSyncCardProps> = ({ partnerName, onS
       <View>
         <Text style={styles.title}>Sincronizar com {partnerName}</Text>
         <Text style={styles.caption}>
-          Pelo Google Drive, com a mesma conta nos dois celulares. Com contas diferentes, um envia o arquivo e o outro
-          recebe.
+          {isWeb
+            ? 'Um envia o arquivo e o outro recebe. Ele vai cifrado: só vocês dois conseguem ler.'
+            : 'Pelo Google Drive, com a mesma conta nos dois celulares. Com contas diferentes, um envia o arquivo e o outro recebe.'}
         </Text>
       </View>
-      <Button
-        label="Sincronizar pelo Drive"
-        icon="sync-outline"
-        fullWidth
-        loading={busy === 'drive'}
-        disabled={busy !== null}
-        onPress={() => void syncByDrive()}
-      />
+      {isWeb ? null : (
+        <Button
+          label="Sincronizar pelo Drive"
+          icon="sync-outline"
+          fullWidth
+          loading={busy === 'drive'}
+          disabled={busy !== null}
+          onPress={() => void syncByDrive()}
+        />
+      )}
       <View style={styles.row}>
         <View style={styles.flex}>
           <Button
@@ -63,7 +67,7 @@ export const CoupleSyncCard: React.FC<CoupleSyncCardProps> = ({ partnerName, onS
         </View>
       </View>
       <Button
-        label="Conexão entre os celulares"
+        label="Conexão entre vocês"
         variant="ghost"
         size="sm"
         icon="qr-code-outline"
