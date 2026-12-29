@@ -62,6 +62,10 @@ const DEVICE_ONLY_SETTING_KEYS = [
   // Cópias feitas antes de atualizar: são arquivos deste aparelho
   SETTING_KEYS.preUpdateCopies,
   SETTING_KEYS.lastFileBackupDate,
+  // Lembrete do backup em arquivo: compara com o arquivo que saiu deste aparelho
+  SETTING_KEYS.fileBackupMark,
+  SETTING_KEYS.backupReminderFrequency,
+  SETTING_KEYS.backupReminderSnoozedDay,
   // Arquivo do Drive que este aparelho grava: restaurar o backup de outro celular não pode
   // fazer os dois escreverem no mesmo arquivo
   'last_cloud_backup_file_id',

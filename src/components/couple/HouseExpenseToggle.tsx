@@ -1,12 +1,12 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { HouseFunding } from '../../domain/household';
 import { usePartnerName } from '../../hooks/usePartnerName';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { Card, SegmentedControl } from '../ui';
+import { Card, SegmentedControl, Switch } from '../ui';
 
 const FUNDING = [
   { key: 'house', label: 'Conta da casa', color: colors.coupleLight },

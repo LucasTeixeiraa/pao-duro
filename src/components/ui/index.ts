@@ -32,6 +32,8 @@ export type { EmptyStateProps } from './EmptyState';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlProps, SegmentOption } from './SegmentedControl';
 
+export { Switch } from './Switch';
+
 export { Chip } from './Chip';
 export type { ChipProps } from './Chip';
 

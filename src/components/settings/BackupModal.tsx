@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { isWeb } from '../../constants/platform';
 import { useFinancial } from '../../context/FinancialContext';
 import { useBackupActions } from '../../hooks/useBackupActions';

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { useDatabase } from '../../db/DatabaseContext';
@@ -9,7 +9,7 @@ import { usePartnerName } from '../../hooks/usePartnerName';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { Button, Chip, ModalSheet, MoneyText } from '../ui';
+import { Button, Chip, ModalSheet, MoneyText, Switch } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { EarnerChoice, HouseholdChoice, HouseholdOptions } from './HouseholdOptions';
 

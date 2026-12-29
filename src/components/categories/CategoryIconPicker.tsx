@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { getCategoryIcons } from '../../constants/icons';
 import { colors } from '../../theme/colors';
 import { CategoryClassification } from '../../types';

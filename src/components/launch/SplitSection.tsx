@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { usePartnerName } from '../../hooks/usePartnerName';
 import { colors } from '../../theme/colors';
@@ -8,7 +8,7 @@ import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { fromCents } from '../../utils/currencyMath';
 import { capitalizeFirst, formatPercentage } from '../../utils/formatters';
-import { Badge, Card, CardDivider, Chip, MoneyText } from '../ui';
+import { Badge, Card, CardDivider, Chip, MoneyText, Switch } from '../ui';
 
 const pctText = (value: number) => String(value).replace('.', ',');
 

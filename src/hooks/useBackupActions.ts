@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
+import { markFileBackup } from '../db/fileBackupMark';
 import { AppSettingsRepository, SETTING_KEYS } from '../db/repositories';
 import { CloudBackupMetadata, formatBytes, GDRIVE_CONFIG, GoogleDriveService } from '../services/googleDriveService';
 import { DriveBackupFile } from '../services/driveBackups';
@@ -74,7 +75,10 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
     };
     const result = await send(file, 'Compartilhar backup (.json)');
     // O compartilhar do celular não diz se a pessoa concluiu: vale a data em que o arquivo saiu do app
-    if (result && db) await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
+    if (result && db) {
+      await AppSettingsRepository.set(db, SETTING_KEYS.lastFileBackupDate, new Date().toISOString());
+      await markFileBackup(db);
+    }
     return result;
   };
 
@@ -168,6 +172,8 @@ export function useBackupActions(visible: boolean, onRestored: () => void) {
             : await GoogleDriveService.downloadBackup(pending.token, pending.file);
         const res = await importBackupJSON(json);
         if (!res.success) throw new Error(res.error || 'O arquivo não é um backup válido.');
+        // O arquivo restaurado já guarda tudo: só lembrar de baixar outro quando algo mudar
+        if (pending.from === 'file') await markFileBackup(db);
       } finally {
         setPending(null);
       }

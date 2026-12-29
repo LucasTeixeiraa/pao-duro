@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFinancial } from '../../context/FinancialContext';
 import { canProvision, getProvisionPlan } from '../../domain/savings/annualProvision';
 import { getContributionStatus } from '../../domain/savings/scheduledContribution';
@@ -10,7 +10,7 @@ import { typography } from '../../theme/typography';
 import { FixedExpense } from '../../types';
 import { getTodayDateString } from '../../utils/formatters';
 import { runWithPressLock } from '../../utils/pressLock';
-import { MoneyText } from '../ui';
+import { MoneyText, Switch } from '../ui';
 
 /** Dia padrão do lembrete da parcela (o usuário muda na edição da caixinha). */
 const DEFAULT_PROVISION_DAY = 5;

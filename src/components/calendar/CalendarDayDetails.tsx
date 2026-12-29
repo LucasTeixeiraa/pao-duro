@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { MoneyText } from '../ui';
 import { FixedPill, LaunchFixedButton } from '../launch/FixedLaunchSheet';
 import { colors } from '../../theme/colors';

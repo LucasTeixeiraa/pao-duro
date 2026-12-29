@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatDateOnlyBR, getTodayDateString } from '../../utils/formatters';
-import { Button, Card, Chip } from '../ui';
+import { Button, Card, Chip, Switch } from '../ui';
 import { RecurrencePicker } from './RecurrencePicker';
 const DURATIONS = [3, 6, 12, 24, 36];
 

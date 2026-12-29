@@ -2,7 +2,7 @@ import { useSharedReceipt } from '../../hooks/useSharedReceipt';
 import React, { useState } from 'react';
 import { ColorValue, GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuickLaunchSheet } from '../../components/QuickLaunchSheet';

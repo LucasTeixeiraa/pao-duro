@@ -7,7 +7,8 @@ import {
 } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { colors, swatches } from '../theme/colors';
 import { CategoryExpense, Transaction } from '../types';
 import { formatPercentage } from '../utils/formatters';
