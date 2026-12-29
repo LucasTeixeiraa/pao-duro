@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFinancial } from '../../context/FinancialContext';
 import { useOpenSnapshot } from '../../hooks/useOpenSnapshot';
 import { usePartnerName } from '../../hooks/usePartnerName';
@@ -17,7 +17,7 @@ import { OptionPickerContent, PickerOption } from '../OptionPickerModal';
 import { describePaymentAccount } from '../payment/paymentLabels';
 import { ReceiptAttachmentBox } from '../ReceiptAttachmentBox';
 import { TagSelector } from '../TagSelector';
-import { Button, Card, FieldRow, ModalSheet, MoneyField, SegmentedControl, TextField } from '../ui';
+import { Button, Card, FieldRow, ModalSheet, MoneyField, SegmentedControl, Switch, TextField } from '../ui';
 import { LockedFields, TransactionLockBanner } from './TransactionLock';
 
 interface EditTransactionModalProps {

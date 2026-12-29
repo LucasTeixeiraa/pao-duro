@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, withAlpha } from '../theme/colors';
 import { layout } from '../theme/spacing';
 

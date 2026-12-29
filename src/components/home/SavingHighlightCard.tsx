@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { findSavingOpportunities } from '../../domain/analysis/savingOpportunities';
 import { useAnalysis } from '../../hooks/useAnalysis';
 import { colors, withAlpha } from '../../theme/colors';

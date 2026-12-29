@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { useTabBarClearance } from '../hooks/useTabBarClearance';
 import { TransactionActions } from '../hooks/useTransactionActions';

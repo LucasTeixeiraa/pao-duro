@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { fromCents, toCents } from '../../utils/currencyMath';
-import { Button, ModalSheet, MoneyField, MoneyText } from '../ui';
+import { Button, ModalSheet, MoneyField, MoneyText, Switch } from '../ui';
 import { errorMessage, sheetStyles } from '../wallet/sheetStyles';
 
 interface IncomeSheetProps {

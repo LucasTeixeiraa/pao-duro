@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SpendingEvent } from '../../domain/events/events';
 import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { Card } from '../ui';
+import { Card, Switch } from '../ui';
 
 interface EventToggleProps {
   event: SpendingEvent;

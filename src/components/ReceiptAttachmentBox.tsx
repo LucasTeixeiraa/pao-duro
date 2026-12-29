@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { saveReceiptLocally } from '../services/receipts';
 import { ConfirmActionModal } from './ui';
 import { colors, withAlpha } from '../theme/colors';

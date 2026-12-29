@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFinancial } from '../../context/FinancialContext';
 import { useHouseBudget } from '../../hooks/useHouseBudget';
 import { colors, withAlpha } from '../../theme/colors';

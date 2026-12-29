@@ -13,14 +13,16 @@ import {
   PaymentsStep,
   StartStep,
 } from '../components/welcome/WelcomeSteps';
+import { InstallStep, YourDataStep } from '../components/web/WebWelcomeSteps';
 import { isWeb } from '../constants/platform';
 import { useFirstRunForm } from '../hooks/useFirstRun';
 import { useKeyboardAwareForm } from '../hooks/useKeyboardAwareForm';
+import { InstallWay, useWebApp } from '../services/webApp';
 import { colors } from '../theme/colors';
 import { layout, radius, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-const ALL_STEPS = [
+const STEPS = [
   { key: 'start', title: 'Boas-vindas', text: '' },
   { key: 'house', title: 'Quem usa?', text: 'Dá para mudar depois em Ajustes.' },
   { key: 'accounts', title: 'Suas contas', text: 'Ligue as que você usa e diga quanto tem em cada uma hoje.' },
@@ -31,8 +33,26 @@ const ALL_STEPS = [
   },
   { key: 'notices', title: 'Avisos', text: 'Ligue só o que quiser.' },
 ] as const;
-// O navegador não tem lembretes nem lê os avisos do banco
-const STEPS = ALL_STEPS.filter((s) => !isWeb || s.key !== 'notices');
+const INSTALL_STEP = {
+  key: 'install',
+  title: 'Instale antes de começar',
+  text: 'No iPhone, o app instalado guarda os dados separado do navegador. Começando por ele, você não precisa levar nada depois.',
+} as const;
+const YOUR_DATA_STEP = {
+  key: 'your-data',
+  title: 'Seus dados',
+  text: 'Ficam só neste navegador. Ninguém mais vê, e só você pode guardar uma cópia.',
+} as const;
+
+function stepsFor(install: InstallWay) {
+  if (!isWeb) return STEPS;
+  return [
+    ...(install === 'apple' || install === 'inside-app' ? [INSTALL_STEP] : []),
+    // O navegador não tem lembretes nem lê os avisos do banco
+    ...STEPS.filter((s) => s.key !== 'notices'),
+    YOUR_DATA_STEP,
+  ];
+}
 
 /** Primeiro uso guiado: cinco passos curtos, gravados de uma vez no fim. */
 export default function WelcomeScreen() {
@@ -41,8 +61,12 @@ export default function WelcomeScreen() {
   const form = useFirstRunForm();
   const [index, setIndex] = useState(0);
   const { containerRef, scrollRef, onScroll, keyboardInsetAnim, scrollToFocused } = useKeyboardAwareForm();
-  const step = STEPS[index];
-  const last = index === STEPS.length - 1;
+  const { install } = useWebApp();
+  // Os passos não mudam no meio do caminho, nem se a pessoa instalar
+  const [steps] = useState(() => stepsFor(install));
+  const step = steps[index];
+  const last = index === steps.length - 1;
+  const installing = step.key === 'install';
 
   const go = (next: number) => {
     setIndex(next);
@@ -92,14 +116,14 @@ export default function WelcomeScreen() {
         <ScreenHeader
           title={step.title}
           onBack={index > 0 ? () => go(index - 1) : undefined}
-          right={last ? undefined : <Button label="Pular" variant="ghost" size="sm" onPress={skip} />}
+          right={last || installing ? undefined : <Button label="Pular" variant="ghost" size="sm" onPress={skip} />}
         />
         <View
           style={styles.progress}
           accessibilityRole="progressbar"
-          accessibilityLabel={`Passo ${index + 1} de ${STEPS.length}`}
+          accessibilityLabel={`Passo ${index + 1} de ${steps.length}`}
         >
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <View key={s.key} style={[styles.dot, i <= index && styles.dotDone]} />
           ))}
         </View>
@@ -115,7 +139,11 @@ export default function WelcomeScreen() {
           showsVerticalScrollIndicator={false}
         >
           {step.text ? <Text style={styles.text}>{step.text}</Text> : null}
-          {step.key === 'start' ? (
+          {step.key === 'install' ? (
+            <InstallStep way={install} />
+          ) : step.key === 'your-data' ? (
+            <YourDataStep />
+          ) : step.key === 'start' ? (
             <StartStep
               form={form}
               onFocus={scrollToFocused}
@@ -133,8 +161,9 @@ export default function WelcomeScreen() {
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing[6]) }]}>
           <Button
-            label={index === 0 ? 'Começar' : last ? 'Concluir' : 'Continuar'}
+            label={installing ? 'Continuar sem instalar' : step.key === 'start' ? 'Começar' : last ? 'Concluir' : 'Continuar'}
             icon={last ? 'checkmark' : 'arrow-forward'}
+            variant={installing ? 'secondary' : 'primary'}
             size="lg"
             fullWidth
             loading={form.saving}

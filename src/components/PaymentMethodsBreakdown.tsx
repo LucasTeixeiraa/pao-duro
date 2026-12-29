@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, withAlpha } from '../theme/colors';
 import { PaymentMethodExpense } from '../types';
 import { formatPercentage } from '../utils/formatters';

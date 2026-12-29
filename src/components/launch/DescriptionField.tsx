@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { hasPhysicalKeyboard } from '../../constants/platform';
 import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';

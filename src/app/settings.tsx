@@ -14,6 +14,7 @@ import { ReminderSettings } from '../components/settings/ReminderSettings';
 import { WidgetsSheet } from '../components/settings/WidgetsSheet';
 import { SettingsGroup, SettingsRow } from '../components/settings/SettingsRow';
 import { toggleAppLock } from '../components/security/AppLockGate';
+import { WebAppSettings } from '../components/web/WebAppSettings';
 import {
   AppLogo,
   Card,
@@ -199,7 +200,7 @@ export default function SettingsScreen() {
 
       <MonthCloseSettings />
 
-      <ReminderSettings />
+      {isWeb ? <WebAppSettings /> : <ReminderSettings />}
 
       <SettingsGroup title="Tela e privacidade">
         <SettingsRow

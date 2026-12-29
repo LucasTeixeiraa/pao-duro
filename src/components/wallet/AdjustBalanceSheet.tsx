@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
@@ -8,7 +8,7 @@ import { typography } from '../../theme/typography';
 import { Account } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { formatCentsToBRL } from '../../utils/formatters';
-import { Button, ModalSheet, MoneyField, TextField } from '../ui';
+import { Button, ModalSheet, MoneyField, Switch, TextField } from '../ui';
 import { errorMessage, sheetStyles } from './sheetStyles';
 
 interface AdjustBalanceSheetProps {

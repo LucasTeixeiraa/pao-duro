@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { withAlpha } from '../../theme/colors';
 import { layout } from '../../theme/spacing';
 import { analysisStyles as styles } from './analysisStyles';

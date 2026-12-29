@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { GestureResponderEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getMonthPace } from '../../domain/analysis/monthPace';
 import { AnalysisSource } from '../../hooks/useAnalysis';
 import { colors } from '../../theme/colors';

@@ -14,7 +14,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import type { KeyboardAwareForm } from '../../hooks/useKeyboardAwareForm';

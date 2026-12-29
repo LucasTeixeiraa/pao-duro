@@ -31,6 +31,11 @@
         flex: 1;
         height: 100%;
       }
+      /* O campo do navegador tem largura mínima própria e estouraria o cartão */
+      input,
+      textarea {
+        min-width: 0;
+      }
       /* Foco de quem navega pelo teclado */
       :focus-visible {
         outline: 2px solid #34d399;

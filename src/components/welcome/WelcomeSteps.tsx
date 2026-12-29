@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FirstRunForm } from '../../hooks/useFirstRun';
 import { requestReminderResync } from '../../hooks/useReminderSync';
 import { requestNotificationPermissions } from '../../services/notifications';
@@ -8,7 +8,7 @@ import { colors, withAlpha } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { EarnerChoice, HouseholdOptions } from '../couple/HouseholdOptions';
-import { AppLogo, Button, Card, Chip, FieldRow, MoneyField, TextField } from '../ui';
+import { AppLogo, Button, Card, Chip, FieldRow, MoneyField, Switch, TextField } from '../ui';
 
 interface StepProps {
   form: FirstRunForm;
@@ -171,7 +171,7 @@ export const NoticesStep: React.FC<{ onSetupBank: () => void }> = ({ onSetupBank
   );
 };
 
-const NoticeCard: React.FC<{
+export const NoticeCard: React.FC<{
   icon: React.ComponentProps<typeof Ionicons>['name'];
   color: string;
   title: string;

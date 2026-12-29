@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { findSavingOpportunities, monthlyAverages, SavingOpportunity } from '../../domain/analysis/savingOpportunities';
 import { AnalysisSource } from '../../hooks/useAnalysis';
 import { colors } from '../../theme/colors';

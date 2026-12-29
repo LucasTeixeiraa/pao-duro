@@ -1,11 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { isAppleTouch } from '../utils/appleTouch';
 import type { SaveResult, TextFile } from './fileTransfer';
 
 export type { SaveResult, TextFile } from './fileTransfer';
-
-/** iPhone e iPad (o iPad se apresenta como Mac, mas tem toque). */
-const isAppleTouch = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 const toFile = ({ name, content, mimeType }: TextFile) => new File([content], name, { type: mimeType });
 

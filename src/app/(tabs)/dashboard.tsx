@@ -16,6 +16,7 @@ import { RepeatUndoToast } from '../../components/RepeatUndoToast';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import { TransactionActionModals } from '../../components/TransactionActionModals';
+import { BackupReminderCard } from '../../components/web/BackupReminderCard';
 import { rowPosition, TransactionItem } from '../../components/TransactionItem';
 import { Card, EmptyState, SectionHeader } from '../../components/ui';
 import { useFinancial } from '../../context/FinancialContext';
@@ -145,6 +146,7 @@ export default function HomeScreen() {
         <Columns
           left={
             <>
+              <BackupReminderCard />
               <HomeTasksCard />
 
               {withoutIncome ? (

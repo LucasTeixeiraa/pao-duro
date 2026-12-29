@@ -32,6 +32,12 @@ export const SETTING_KEYS = {
   lastCloudBackupDate: 'last_cloud_backup_date',
   /** Último backup salvo em arquivo (ISO; só do aparelho) */
   lastFileBackupDate: 'last_file_backup_date',
+  /** Conteúdo e dia do último arquivo de backup, para saber se algo mudou (JSON; só do aparelho) */
+  fileBackupMark: 'file_backup_mark',
+  /** Lembrar do backup em arquivo, na web: 'daily' (padrão), 'weekly' ou 'off' (só do aparelho) */
+  backupReminderFrequency: 'backup_reminder_frequency',
+  /** Dia (AAAA-MM-DD) em que a pessoa adiou esse lembrete (só do aparelho) */
+  backupReminderSnoozedDay: 'backup_reminder_snoozed_day',
   /** Como a casa funciona: 'split' (cada um com a sua renda) ou 'single_income' (uma renda só) */
   householdMode: 'household_mode',
   /** Quem tem a renda no modo de uma renda só: 'me' ou 'partner' */

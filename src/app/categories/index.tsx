@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CategoryEditModal } from '../../components/categories/CategoryEditModal';
 import { CategoryRow } from '../../components/categories/CategoryRow';
 import { CategoryMergeSheet } from '../../components/CategoryMergeSheet';

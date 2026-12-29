@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SplitRuleSheet } from '../components/couple/SplitRuleSheet';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { Button, Card, ConfirmActionModal, EmptyState, IconButton, ScreenHeader } from '../components/ui';

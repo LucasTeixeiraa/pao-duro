@@ -4,14 +4,15 @@ import {
   Animated,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Switch } from '../../components/ui';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CategoryClassificationSelector, CategoryColorGrid } from '../../components/categories/CategoryFormPickers';
 import { CategoryIconPicker } from '../../components/categories/CategoryIconPicker';
