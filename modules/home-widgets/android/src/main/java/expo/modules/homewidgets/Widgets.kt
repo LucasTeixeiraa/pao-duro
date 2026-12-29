@@ -64,7 +64,7 @@ class AccountsWidget : PaoDuroWidget() {
 
   override fun content(scope: WidgetScope): RemoteViews =
     // Com algumas contas escolhidas, o título avisa que o total é de todas
-    scope.sectionList("accounts", if (scope.config.items.isEmpty()) R.string.pd_widget_accounts else R.string.pd_widget_accounts_total)
+    scope.sectionList("accounts", if (scope.config.items.isEmpty()) R.string.pd_widget_accounts_title else R.string.pd_widget_accounts_total)
 }
 
 /** Faturas dos cartões, da que vence antes para a que vence depois. */
@@ -154,8 +154,9 @@ class PanelWidget : PaoDuroWidget() {
     views.show(R.id.pd_stats, withMonth)
     if (withMonth) {
       val color = palette.accent(month!!.text("balanceColor"), palette.text)
-      val stats = scope.monthRows(month) + WidgetRow(scope.label(R.string.pd_widget_month_balance), month.optString("balance"), valueColor = color)
-      scope.addStats(views, stats)
+      val left = WidgetRow(scope.label(R.string.pd_widget_month_balance), month.optString("balance"), valueColor = color)
+      // Três números só quando cabem legíveis
+      scope.addStats(views, if (scope.width >= 250f) scope.monthRows(month) + left else scope.monthRows(month))
       room -= 40f * growth
     }
 

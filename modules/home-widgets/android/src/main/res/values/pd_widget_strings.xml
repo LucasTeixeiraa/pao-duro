@@ -9,7 +9,8 @@
   <string name="pd_widget_house">Orçamento da casa</string>
   <string name="pd_widget_house_description">Quanto resta do que o casal combinou no mês</string>
   <string name="pd_widget_accounts">Saldo das contas</string>
-  <string name="pd_widget_accounts_total">Total das contas</string>
+  <string name="pd_widget_accounts_title">Contas</string>
+  <string name="pd_widget_accounts_total">Total de todas</string>
   <string name="pd_widget_accounts_description">Uma ou várias contas, conforme o tamanho</string>
   <string name="pd_widget_month">Resumo do mês</string>
   <string name="pd_widget_month_of">Saldo de %1$s</string>

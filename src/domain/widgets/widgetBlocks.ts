@@ -8,7 +8,7 @@ import type { Account, Category, CreditCard, InvoicePayment, SavingsGoal, Transa
 import { getCardInvoiceState } from '../../utils/billing';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { daysBetween, dueLabel } from '../../utils/dueLabel';
-import { capitalizeFirst, formatMonthLongBR } from '../../utils/formatters';
+import { formatMonthLongBR } from '../../utils/formatters';
 import { spentCentsByCategory } from '../reminders/budgetAlerts';
 
 type Money = (value: number) => string;
@@ -36,23 +36,26 @@ export interface WidgetList {
 }
 
 const sum = (values: number[]): number => fromCents(values.reduce((total, v) => total + toCents(v), 0));
-const signed = (value: number): string | undefined => (value < 0 ? colors.expense : undefined);
+const isInvestment = (account: Account): boolean => account.type === 'investment';
 /** Verde até 80% do limite, amarelo até 100%, vermelho depois */
 const usageColor = (pct: number, danger = 100): string =>
   pct >= danger ? colors.expense : pct >= 80 ? colors.warning : colors.primary;
 
-/** Saldo das contas ativas. O total é o do Início: não conta investimentos. */
+/** Saldo das contas ativas. O total é o do Início, sem investimentos: por isso eles vêm no fim e apagados. */
 export function accountsBlock(accounts: Account[], money: Money): WidgetList {
   const active = accounts
     .filter((a) => a.isActive)
-    .sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || a.order - b.order);
+    .sort(
+      (a, b) =>
+        Number(isInvestment(a)) - Number(isInvestment(b)) || Number(b.isFavorite) - Number(a.isFavorite) || a.order - b.order
+    );
   return {
-    headline: money(sum(active.filter((a) => a.type !== 'investment').map((a) => a.balance))),
+    headline: money(sum(active.filter((a) => !isInvestment(a)).map((a) => a.balance))),
     items: active.map((a) => ({
       id: a.id,
       title: a.name,
       value: money(a.balance),
-      valueColor: signed(a.balance),
+      valueColor: a.balance < 0 ? colors.expense : isInvestment(a) ? colors.textSecondary : undefined,
       dot: a.color,
     })),
     empty: active.length === 0 ? 'Crie uma conta na Carteira' : null,
@@ -78,7 +81,7 @@ export interface WidgetMonth {
 
 /** Quanto ganhou, quanto gastou e o que sobrou no mês. */
 export function monthBlock(month: WidgetMonthInput, day: string, money: Money, privacy: boolean): WidgetMonth {
-  const title = capitalizeFirst(formatMonthLongBR(day.slice(0, 7)));
+  const title = formatMonthLongBR(day.slice(0, 7)).toLowerCase();
   if (day.slice(0, 7) !== month.monthKey) {
     return {
       title, income: null, expense: null, balance: null, balanceColor: colors.textSecondary, progress: null,

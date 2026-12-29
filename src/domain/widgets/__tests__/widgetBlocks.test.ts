@@ -19,11 +19,12 @@ describe('accountsBlock', () => {
     account({ id: 'old', name: 'Antiga', balance: 99, isActive: false }),
   ];
 
-  it('lista as contas ativas na ordem da Carteira, com a favorita primeiro', () => {
+  it('lista as contas ativas na ordem da Carteira: favorita primeiro, investimento por último e apagado', () => {
     const block = accountsBlock(accounts, show);
     expect(block.items.map((i) => [i.id, i.value])).toEqual([
-      ['inv', 'R$ 5000,00'], ['cc', 'R$ 1200,10'], ['vale', 'R$ 300,20'],
+      ['cc', 'R$ 1200,10'], ['vale', 'R$ 300,20'], ['inv', 'R$ 5000,00'],
     ]);
+    expect(block.items.map((i) => i.valueColor)).toEqual([undefined, undefined, colors.textSecondary]);
     const favorite = accountsBlock(accounts.map((a) => (a.id === 'vale' ? { ...a, isFavorite: true } : a)), show);
     expect(favorite.items[0].id).toBe('vale');
   });
@@ -42,7 +43,7 @@ describe('monthBlock', () => {
   it('gastou, ganhou e saldo, com a parte da renda que já foi', () => {
     const block = monthBlock({ monthKey: '2026-12', income: 4000, expense: 3000 }, '2026-12-28', show, false);
     expect(block).toMatchObject({
-      title: 'Dezembro', income: 'R$ 4000,00', expense: 'R$ 3000,00', balance: 'R$ 1000,00', progress: 75, empty: null,
+      title: 'dezembro', income: 'R$ 4000,00', expense: 'R$ 3000,00', balance: 'R$ 1000,00', progress: 75, empty: null,
     });
     expect(block.balanceColor).toBe(colors.income);
   });
@@ -55,7 +56,7 @@ describe('monthBlock', () => {
   it('sem receita não há porcentagem; mês novo pede para abrir o app; privacidade tira a barra', () => {
     expect(monthBlock({ monthKey: '2026-12', income: 0, expense: 50 }, '2026-12-28', show, false).progress).toBeNull();
     expect(monthBlock({ monthKey: '2026-12', income: 10, expense: 5 }, '2027-01-02', show, false)).toMatchObject({
-      title: 'Janeiro', empty: 'Mês novo: abra o app', progress: null, income: null, balance: null,
+      title: 'janeiro', empty: 'Mês novo: abra o app', progress: null, income: null, balance: null,
     });
     expect(monthBlock({ monthKey: '2026-12', income: 10, expense: 5 }, '2026-12-28', show, true).progress).toBeNull();
   });

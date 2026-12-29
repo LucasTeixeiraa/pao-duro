@@ -44,7 +44,7 @@ private fun WidgetScope.leaveRoomForEye(views: RemoteViews, id: Int, bottomDp: F
 /** Números lado a lado (Ganhou, Gastou, Saldo), cada um com o seu rótulo. */
 fun WidgetScope.addStats(views: RemoteViews, stats: List<WidgetRow>) {
   views.removeAllViews(R.id.pd_stats)
-  val each = (width - 2 * PAD_H) / stats.size - 6f
+  val each = (width - 2 * PAD_H) / stats.size - 10f
   // Todos do mesmo tamanho: o do valor mais comprido
   val size = stats.minOf { fit(money(it.value), if (height >= 130f) 15f else 13f, 9f, each) }
   for (stat in stats) {
