@@ -50,7 +50,7 @@ export const WebAppSettings: React.FC = () => {
           label="Proteção dos dados"
           description={
             safe === false
-              ? 'O navegador pode apagar tudo. Toque para pedir que não'
+              ? 'O navegador pode apagar tudo. Toque para proteger'
               : 'O navegador não apaga seus dados sozinho'
           }
           badge={safe === null ? undefined : safe ? 'Ligada' : 'Desligada'}
