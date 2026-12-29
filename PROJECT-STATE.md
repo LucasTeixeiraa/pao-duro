@@ -1,5 +1,5 @@
 # PROJECT-STATE.md
-> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-29 — **release v3.1.0** (`app.json` 3.1.0, versionCode 6), PRs #36 a #39: widgets configuráveis e contas fixas com ignorar. Banco na **v25**. O histórico das versões anteriores está nas seções “Ponto de parada” no fim do arquivo e no Git.
+> Mantido pela skill `map-project-memory`. Última atualização: 2026-12-29 — **Android v3.1.0** (`app.json` 3.1.0, versionCode 6), PRs #36 a #39: widgets configuráveis e contas fixas com ignorar; e **web v1.0.0** (`src/constants/webVersion.ts`), PRs #40 a #43: o mesmo app no navegador, em <https://lucasteixeiraa.github.io/pao-duro/>. Banco na **v25**. O histórico das versões anteriores está nas seções “Ponto de parada” no fim do arquivo e no Git.
 
 ## Tech Stack
 App de finanças pessoais e a dois, **local-first**: **Expo SDK 58**, React 19.3, React Native 0.88, **Expo Router**, `expo-sqlite`. Nome: **Pão Duro** (pacote npm `equilibra`, slug `budgetControl`, package Android inalterado).
@@ -62,6 +62,8 @@ src/
 │   ├── couple/               # CoupleSection (Resumo/Acerto), HouseholdModeSheet, CouplePairingSheet, CoupleSyncCard,
 │   │                         # HouseBudgetCard/Sheet, HouseExpenseToggle, PixSheet, SettlementCalculator, SplitRuleSheet
 │   ├── settings/             # SettingsRow/Group, CoupleSettingsGroup, ReminderSettings, BackupModal, WidgetsSheet
+│   ├── navigation/           # SideNav (≥1024), HeaderLogo
+│   ├── web/                  # Só na web: BackupReminderCard, InstallGuide, WebAppSettings, WebWelcomeSteps, UpdateToast
 │   ├── payment/, categories/, review/, welcome/, security/, monthClose/, calendar/, import/, fixed/
 │   ├── notifications/        # NotificationCaptureBridge (liga a captura ao banco; não desenha nada),
 │   │                         # CapturePermissionGuide, InboxItemRow/Sheet, UndoBanner, DiagnosticsSection
@@ -93,6 +95,7 @@ modules/
 ├── voice-input/              # reconhecedor de voz do Android (pt-BR, preferência offline)
 ├── save-file/                # tela "Salvar em" do Android para o backup em arquivo
 └── home-widgets/             # 10 widgets (AppWidgetProvider + RemoteViews) e a tela "Personalizar"; desenham o retrato que o app manda
+public/                       # Página, manifesto e ícones da versão web; scripts/finish-web.mjs e scripts/web/sw.js terminam o build
 plugins/                      # withAndroidShortcuts.js (4 atalhos do ícone), withReceiptShare.js (Compartilhar), withLatestIntent.js (toque com o app encerrado)
 ```
 
@@ -159,6 +162,14 @@ Pontos de domínio:
 | `CoupleSyncService` | Pareamento por QR Code e sincronização AES-256-GCM (um arquivo cifrado por pessoa). `db/coupleLink.ts` responde se há pareamento e o nome da outra pessoa. |
 | `notifications` | Lembretes de fatura, contas fixas e lembrete diário. `syncScheduledReminders` reconcilia o agendado com o plano de `src/domain/reminders/` (id estável, sem duplicar). |
 | `receipts` | Fotos de comprovante em disco local. |
+
+## Versão web (v1.0.0)
+Detalhes de arquitetura no AGENTS.md, seção “Versão web”. Em resumo:
+- pares `.web.ts(x)`: `fileTransfer`, `printReport`, `shareText`, `googleAuth`, `notifications`, `receipts`, `webApp`, `openDatabase`, `tabLock`, `AlertHost`, `AppLockGate`, `ReceiptAttachmentBox`, `InviteScanner`, `useReminderResponses`;
+- não existem lá: Drive, avisos do banco, voz, câmera, foto de comprovante, digital, lembretes e widgets;
+- aviso de backup: `app_settings.file_backup_mark` (resumo do conteúdo e dia do último arquivo), `backup_reminder_frequency` e `backup_reminder_snoozed_day`, só do aparelho;
+- publicação por tag `web-v*` (`.github/workflows/deploy-web.yml`).
+- **Falta validar num iPhone de verdade** (Safari, instalação, Compartilhar e “Salvar em Arquivos”).
 
 ## Pendências conhecidas
 - `credit_cards.payment_category_id` não é mais editável nem usado pela interface.

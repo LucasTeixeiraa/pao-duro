@@ -253,4 +253,6 @@ Ordem em que os PRs entraram:
 
 - **Bloco nas Configurações rápidas do Android** (Quick Settings tile): abrir "Nova despesa" ao puxar a barra de notificações, sem voltar à tela inicial. Impacto Médio · complexidade Baixa (`TileService` no módulo `home-widgets`).
 - **Prévia dinâmica dos widgets** (Android 15+, `setWidgetPreview`): a lista de widgets do launcher mostra o widget com o tema da pessoa em vez de valores de exemplo. Impacto Baixo · complexidade Baixa.
+- **Backup automático na web:** hoje é um arquivo baixado à mão. O Google Drive pelo navegador exige um cliente OAuth próprio para a web e renovar o acesso a cada hora. No Chrome e no Edge, gravar sempre no mesmo arquivo (File System Access) é mais simples; no Safari não existe. Impacto Alto · complexidade Média.
+- **Domínio próprio para a web:** hoje o endereço `lucasteixeiraa.github.io` é dividido com o `rachai`, e "limpar dados do site" num apaga o outro. Mudar depois obriga cada pessoa a levar o backup, então quanto antes, melhor. Impacto Médio · complexidade Baixa.
 - **Botão "Lançar" na linha da conta**, no widget Próximas contas grande: lançar com um toque e desfazer no app. Exige gravar no banco com o app fechado, em Kotlin; hoje o toque abre a folha pronta.

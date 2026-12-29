@@ -1,0 +1,51 @@
+# Publica a versão web no GitHub Pages quando sai uma tag `web-vX.Y.Z`.
+# O número tem de ser o de src/constants/webVersion.ts. O APK tem versões próprias (`vX.Y.Z`).
+name: Publicar versão web
+
+on:
+  push:
+    tags: ['web-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: A tag é a versão do app
+        run: grep -qF "WEB_VERSION = '${GITHUB_REF_NAME#web-v}'" src/constants/webVersion.ts
+      - run: npm ci
+      - name: Testes
+        run: npx jest --ci
+      - name: Build da versão web
+        run: npm run build:web
+        env:
+          PAODURO_WEB_BASE: /${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

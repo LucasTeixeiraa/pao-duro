@@ -1,8 +1,8 @@
 # Pão Duro
 
-Pão Duro é um app Android de finanças pessoais, para uso individual ou a dois. Ele é **local-first**:
+Pão Duro é um app de finanças pessoais, para uso individual ou a dois. Roda no **Android** e, para quem usa iPhone, tablet ou computador, no **navegador**. Ele é **local-first**:
 
-- todos os dados ficam num banco SQLite dentro do celular;
+- todos os dados ficam num banco SQLite dentro do aparelho;
 - não há servidor, conta nem login obrigatório;
 - a nuvem só entra quando você quer, como backup no seu Google Drive ou como sincronização criptografada com a outra pessoa da casa.
 
@@ -14,6 +14,13 @@ Instalado do zero, o app já traz categorias, contas e formas de pagamento gené
 
 ## Baixar e instalar
 
+| Aparelho | Como usar |
+|---|---|
+| Android | o APK, abaixo |
+| iPhone, iPad, computador | a [versão web](https://lucasteixeiraa.github.io/pao-duro/), que instala e funciona sem internet |
+
+### Android
+
 O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeixeiraa/pao-duro/releases/latest). A versão atual é a **v3.1.0**; as anteriores continuam na [lista de versões](https://github.com/LucasTeixeiraa/pao-duro/releases).
 
 1. No celular Android, baixe o `paoduro-v3.1.0.apk`.
@@ -21,6 +28,26 @@ O APK pronto de cada versão fica em [**Releases**](https://github.com/LucasTeix
 3. Abra o APK e toque em **Instalar**. Uma versão nova instala por cima e mantém os dados. Antes de mudar o banco, o app guarda uma cópia dele no próprio aparelho (Ajustes › Backup e restauração › Restaurar).
 
 Quer conferir o arquivo antes? O SHA-256 está nas notas da release: `sha256sum paoduro-v3.1.0.apk`.
+
+### iPhone e iPad
+
+1. Abra <https://lucasteixeiraa.github.io/pao-duro/> no **Safari**.
+2. Toque em **Compartilhar** (o quadrado com a seta para cima; se ele não aparecer, toque antes nos três pontinhos) e escolha **Adicionar à Tela de Início**.
+3. Abra o Pão Duro pelo ícone novo e **comece a usar por lá**. O app instalado guarda os dados separado do Safari, e o Safari pode apagar os dados de um site que fica dias sem uso.
+
+### Computador e outros aparelhos
+
+Abra <https://lucasteixeiraa.github.io/pao-duro/>. No Chrome e no Edge, **Ajustes › Versão web › Instalar o app** põe o Pão Duro numa janela própria. No Safari do Mac, use **Arquivo › Adicionar ao Dock**.
+
+### O que muda na versão web
+
+- **Os dados ficam só naquele navegador.** Não há servidor nem sincronização automática com o celular. Para levar tudo de um aparelho para o outro, use o arquivo de **Ajustes › Backup e restauração**, que vale nos dois.
+- **Baixe o backup.** Limpar os dados do navegador apaga o app. O Início avisa quando algo mudou desde o último arquivo: todo dia, toda semana ou nunca, como você escolher.
+- **Não existem lá:** Google Drive, avisos do banco, voz, câmera e foto de comprovante, bloqueio com digital, lembretes com o app fechado e widgets.
+- **Uma aba por vez,** para proteger os dados.
+- **A Dois funciona** entre Android e web: cole o convite e troque os arquivos cifrados por mensagem.
+
+A versão web tem números próprios: veja o [`CHANGELOG-WEB.md`](CHANGELOG-WEB.md).
 
 ---
 
@@ -127,6 +154,7 @@ O app usa módulos nativos (SQLite, login do Google, câmera), então **não rod
 ```bash
 npx expo run:android        # compila e instala o development build no emulador/celular
 npx expo start              # depois, só o servidor JS (recarrega ao salvar)
+npx expo start --web        # a versão do navegador
 ```
 
 ### Verificações
@@ -136,7 +164,7 @@ npx tsc --noEmit            # typecheck
 npx expo lint               # lint
 ```
 
-O GitHub roda essas três em todo PR (`.github/workflows/ci.yml`).
+O GitHub roda essas três em todo PR, mais o build da versão web (`.github/workflows/ci.yml`).
 
 **Testes no aparelho (E2E):** os fluxos do [Maestro](https://maestro.dev) ficam em `.maestro/` e rodam contra o app instalado num emulador ou celular:
 
@@ -194,11 +222,12 @@ src/
   theme/          tokens de cor, tipografia e espaçamento
   utils/          dinheiro em centavos, formatação, ciclo de fatura, datas locais
 modules/          Expo Modules locais (Kotlin): captura de notificações, comprovante com OCR, voz, widgets
+public/           página, manifesto e ícones da versão web (o service worker vem de scripts/)
 plugins/          config plugins do Expo (atalhos do ícone, entrada no Compartilhar)
 docs/             auditorias de UX e de performance
 .maestro/         fluxos E2E do Maestro (subflows/ = trechos reaproveitados)
 .claude/skills/   playbooks em Markdown para assistentes de IA
-.github/          CI: typecheck, lint e testes em todo PR
+.github/          CI (typecheck, lint, testes e build web em todo PR) e publicação da versão web
 ```
 
 Mais detalhes: [`AGENTS.md`](AGENTS.md) (para quem vai programar), [`PROJECT-STATE.md`](PROJECT-STATE.md) (retrato completo das telas e do schema) e [`BACKLOG.md`](BACKLOG.md) (próximas features já especificadas).
