@@ -35,10 +35,10 @@ private fun WidgetScope.bar(views: RemoteViews, id: Int, progress: Int?, color: 
   }
 }
 
-/** Com o olho no canto, o texto do topo para antes dele. */
-private fun WidgetScope.leaveRoomForEye(views: RemoteViews, id: Int, bottomDp: Float = 0f) {
+/** Com o olho no canto, o que está no topo para antes dele (um botão precisa de mais folga que um texto). */
+internal fun WidgetScope.leaveRoomForEye(views: RemoteViews, id: Int, bottomDp: Float = 0f, eyeDp: Float = 24f) {
   val density = context.resources.displayMetrics.density
-  views.setViewPadding(id, 0, 0, if (showsEye) (24 * density).toInt() else 0, (bottomDp * density).toInt())
+  views.setViewPadding(id, 0, 0, if (showsEye) (eyeDp * density).toInt() else 0, (bottomDp * density).toInt())
 }
 
 /** Números lado a lado (Ganhou, Gastou, Saldo), cada um com o seu rótulo. */
@@ -152,7 +152,7 @@ internal fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolea
     views.show(R.id.pd_row_dot, row.dot != null)
     row.dot?.let { views.tint(R.id.pd_row_dot, it) }
   }
-  bar(views, R.id.pd_row_bar, if (hasBar) row.progress ?: 0 else null, row.progressColor ?: palette.text)
+  bar(views, R.id.pd_row_bar, if (hasBar) row.progress else null, row.progressColor ?: palette.text)
   row.route?.let { views.setOnClickPendingIntent(R.id.pd_row, open(it)) }
   return views
 }

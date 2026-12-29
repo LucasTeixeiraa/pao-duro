@@ -142,7 +142,8 @@ class PanelWidget : PaoDuroWidget() {
     val balance = scope.section("accounts")?.text("headline")
     val value = scope.money(balance ?: "—")
     views.text(R.id.pd_title, scope.label(R.string.pd_widget_accounts), palette.muted, scope.sp(12f))
-    views.text(R.id.pd_value, value, if (balance == null) palette.muted else palette.text, scope.fit(value, 24f, 12f, scope.width - 28f - 60f))
+    views.text(R.id.pd_value, value, if (balance == null) palette.muted else palette.text, scope.fit(value, 24f, 12f, scope.width - 28f - 60f - (if (scope.showsEye) EYE_BESIDE_BUTTON else 0f)))
+    scope.leaveRoomForEye(views, R.id.pd_header, eyeDp = EYE_BESIDE_BUTTON)
     views.tint(R.id.pd_launch_bg, scope.context.getColor(R.color.pd_widget_primary))
     views.tint(R.id.pd_launch_icon, scope.context.getColor(R.color.pd_widget_on_primary))
     views.setOnClickPendingIntent(R.id.pd_launch, scope.open("?initialClassification=despesa_variavel&focus=1"))
@@ -177,6 +178,9 @@ class PanelWidget : PaoDuroWidget() {
     return views
   }
 }
+
+/** O toque do olho tem 48dp: o botão de lançar fica ao lado, não embaixo dele */
+private const val EYE_BESIDE_BUTTON = 36f
 
 private fun WidgetScope.monthRows(month: JSONObject) = listOf(
   WidgetRow(label(R.string.pd_widget_earned), month.optString("income"), valueColor = palette.accent("#10B981", palette.text)),
