@@ -32,13 +32,19 @@ const alertKey = (categoryId: string, level: BudgetAlertLevel) => `${categoryId}
 
 export const currentMonthKey = (now: Date): string => getLocalDateISO(now).slice(0, 7);
 
-export function planBudgetAlerts({ categories, transactions, now, sent }: PlanInput): BudgetAlert[] {
-  const monthKey = currentMonthKey(now);
-  const spentCents = new Map<string, number>();
+/** Despesas do mês ("AAAA-MM") por categoria, em centavos. */
+export function spentCentsByCategory(transactions: Transaction[], monthKey: string): Map<string, number> {
+  const spent = new Map<string, number>();
   for (const tx of transactions) {
     if (!tx.date.startsWith(monthKey) || !isExpenseClassification(tx.classification) || isPaidWithReceivedMoney(tx)) continue;
-    spentCents.set(tx.categoryId, (spentCents.get(tx.categoryId) ?? 0) + toCents(tx.amount));
+    spent.set(tx.categoryId, (spent.get(tx.categoryId) ?? 0) + toCents(tx.amount));
   }
+  return spent;
+}
+
+export function planBudgetAlerts({ categories, transactions, now, sent }: PlanInput): BudgetAlert[] {
+  const monthKey = currentMonthKey(now);
+  const spentCents = spentCentsByCategory(transactions, monthKey);
 
   const alerts: BudgetAlert[] = [];
   for (const cat of categories) {

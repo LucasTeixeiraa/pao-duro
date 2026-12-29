@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a prévia na lista de widgets: valores de exemplo -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+      style="@style/PdWidget.Muted"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:text="@string/pd_widget_vaults"
+      android:layout_weight="1"
+      android:textSize="12sp" />
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 3.700,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        style="@style/PdWidget.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Viagem"
+        android:textSize="13sp" />
+
+      <TextView
+        style="@style/PdWidget.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="50% de R$ 5.000,00"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 2.500,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <ProgressBar
+    style="@style/PdWidget.Bar"
+    android:layout_height="4dp"
+    android:layout_marginBottom="4dp"
+    android:progress="50" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        style="@style/PdWidget.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Emergência"
+        android:textSize="13sp" />
+
+      <TextView
+        style="@style/PdWidget.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="12% de R$ 10.000,00"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 1.200,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <ProgressBar
+    style="@style/PdWidget.Bar"
+    android:layout_height="4dp"
+    android:layout_marginBottom="4dp"
+    android:progress="12" />
+</LinearLayout>

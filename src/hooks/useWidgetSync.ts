@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { areWidgetsAvailable, updateWidgets } from '../../modules/home-widgets';
 import { useFinancial } from '../context/FinancialContext';
+import { spentByBudget, widgetCards } from '../domain/widgets/widgetBlocks';
 import { buildWidgetSnapshot } from '../domain/widgets/widgetSnapshot';
 import { getCurrentMonthKey, getTodayDateString } from '../utils/formatters';
 import { useHouseBudget } from './useHouseBudget';
@@ -19,12 +20,22 @@ const BILLS_HORIZON_DAYS = 45;
 export function useWidgetSync(): void {
   const {
     isLoading, dailySafeBudget, isPrivacyMode, transactions, isSharedAccountActive, isSingleIncome, household,
+    accounts, savingsGoals, creditCards, invoicePayments, categories, currentMonthSummary,
   } = useFinancial();
   const { budgets } = useHouseBudget(getCurrentMonthKey());
   const bills = useUpcomingBills(BILLS_HORIZON_DAYS);
   const { remainingBudget } = dailySafeBudget;
   const withoutIncome = isSingleIncome && household.earner === 'partner';
   const [tick, setTick] = useState(0);
+  // O teto do contexto segue o período do Início; o widget é sempre do mês de hoje
+  const month = useMemo(() => {
+    const { monthKey, totalIncome, totalExpense } = currentMonthSummary;
+    return { monthKey, income: totalIncome, expense: totalExpense, budgets: spentByBudget(categories, transactions, monthKey) };
+  }, [currentMonthSummary, categories, transactions]);
+  const cards = useMemo(
+    () => widgetCards(creditCards, transactions, invoicePayments),
+    [creditCards, transactions, invoicePayments]
+  );
   /** Atualização esperando o tempo assentar */
   const pending = useRef<(() => void) | null>(null);
 
@@ -52,6 +63,10 @@ export function useWidgetSync(): void {
             withoutIncome,
             bills,
             house: isSharedAccountActive ? { budgets, transactions } : null,
+            accounts,
+            vaults: savingsGoals,
+            cards,
+            month,
           })
         );
       } catch (err) {
@@ -61,7 +76,10 @@ export function useWidgetSync(): void {
     const timer = setTimeout(send, DEBOUNCE_MS);
     pending.current = send;
     return () => clearTimeout(timer);
-  }, [isLoading, isPrivacyMode, remainingBudget, withoutIncome, bills, isSharedAccountActive, budgets, transactions, tick]);
+  }, [
+    isLoading, isPrivacyMode, remainingBudget, withoutIncome, bills, isSharedAccountActive, budgets, transactions,
+    accounts, savingsGoals, cards, month, tick,
+  ]);
 }
 
 export const WidgetSync = (): null => {

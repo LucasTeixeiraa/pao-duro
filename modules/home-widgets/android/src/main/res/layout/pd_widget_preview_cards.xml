@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a prévia na lista de widgets: valores de exemplo -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+      style="@style/PdWidget.Muted"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:text="@string/pd_widget_cards"
+      android:layout_weight="1"
+      android:textSize="12sp" />
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 1.020,50"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        style="@style/PdWidget.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Cartão azul"
+        android:textSize="13sp" />
+
+      <TextView
+        style="@style/PdWidget.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Vence amanhã · 91% do limite"
+        android:textColor="#FBBF24"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 120,50"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <ProgressBar
+    style="@style/PdWidget.Bar"
+    android:layout_height="4dp"
+    android:layout_marginBottom="4dp"
+    android:progress="91"
+    android:progressTint="#F43F5E" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        style="@style/PdWidget.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Cartão roxo"
+        android:textSize="13sp" />
+
+      <TextView
+        style="@style/PdWidget.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Aberta · dia 10/01 · 42% do limite"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 900,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <ProgressBar
+    style="@style/PdWidget.Bar"
+    android:layout_height="4dp"
+    android:layout_marginBottom="4dp"
+    android:progress="42" />
+</LinearLayout>

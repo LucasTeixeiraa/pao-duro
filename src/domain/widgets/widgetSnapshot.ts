@@ -3,11 +3,14 @@
  * por isso vai pronto, já formatado, um retrato para cada um dos próximos dias. Puro.
  */
 import { colors } from '../../theme/colors';
-import type { Transaction } from '../../types';
+import type { Account, SavingsGoal, Transaction } from '../../types';
 import { fromCents, toCents } from '../../utils/currencyMath';
 import { daysBetween, dueLabel } from '../../utils/dueLabel';
 import { addDaysToDateString, formatCurrency, maskValue } from '../../utils/formatters';
 import { computeHouseBudget, HouseBudget, HouseBudgetStatus } from '../household';
+import {
+  accountsBlock, budgetsBlock, cardsBlock, monthBlock, vaultsBlock, WidgetBudget, WidgetCard, WidgetList, WidgetMonth, WidgetMonthInput,
+} from './widgetBlocks';
 
 /** Sem abrir o app por mais que isso, o widget pede para abrir. */
 export const WIDGET_DAYS = 14;
@@ -35,6 +38,11 @@ export interface WidgetInput {
   bills: WidgetBill[];
   /** null = sem casal conectado */
   house: { budgets: HouseBudget[]; transactions: Transaction[] } | null;
+  accounts: Account[];
+  vaults: SavingsGoal[];
+  cards: WidgetCard[];
+  /** O mês de hoje, não o período escolhido no Início */
+  month: WidgetMonthInput & { budgets: WidgetBudget[] };
 }
 
 interface WidgetText {
@@ -44,19 +52,13 @@ interface WidgetText {
   color: string;
 }
 
-/** Linha de um widget de lista. Os nomes dos campos são os que `rowOf` lê no Kotlin. */
-export interface WidgetItem {
-  id: string;
-  title: string;
-  value: string;
-  caption?: string;
-  captionColor?: string;
-}
-
 export interface WidgetDay {
   today: WidgetText;
-  bills: { items: WidgetItem[]; empty: string | null };
+  bills: WidgetList;
   house: WidgetText & { progress: number | null; url: string };
+  month: WidgetMonth;
+  cards: WidgetList;
+  budgets: WidgetList;
 }
 
 export interface WidgetSnapshot {
@@ -64,6 +66,8 @@ export interface WidgetSnapshot {
   /** "Ocultar valores" ligado no app: os textos já vão mascarados */
   privacy: boolean;
   days: Record<string, WidgetDay>;
+  /** O que não muda com o dia */
+  always: { accounts: WidgetList; vaults: WidgetList };
 }
 
 const daysLeftInMonth = (date: string): number => {
@@ -148,7 +152,19 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
     const status = house
       ? computeHouseBudget({ budgets: house.budgets, transactions: shared, monthKey: day.slice(0, 7), today: day })
       : null;
-    days[day] = { today: todayCard(day, status), bills: billsCard(day), house: houseCard(day, status) };
+    days[day] = {
+      today: todayCard(day, status),
+      bills: billsCard(day),
+      house: houseCard(day, status),
+      month: monthBlock(input.month, day, money, privacy),
+      cards: cardsBlock(input.cards, day, money, privacy),
+      budgets: budgetsBlock(input.month, day, money, privacy),
+    };
   }
-  return { version: 2, privacy, days };
+  return {
+    version: 2,
+    privacy,
+    days,
+    always: { accounts: accountsBlock(input.accounts, money), vaults: vaultsBlock(input.vaults, money, privacy) },
+  };
 }

@@ -58,7 +58,10 @@ O Lançar é a tela principal. Além de digitar, dá para:
 - **falar:** "gastei 45 no supermercado no débito" vira um lançamento preenchido. O reconhecimento é o do próprio Android, de preferência sem internet;
 - **fotografar um cupom** ou **compartilhar um comprovante** (imagem, PDF ou texto do banco) com o Pão Duro. A leitura (OCR) acontece no celular;
 - **segurar o ícone do app** para abrir direto em Nova despesa, Nova receita, Transferir ou Lançar por voz;
-- **usar os widgets** da tela inicial (Ajustes › Widgets na tela inicial): Para gastar hoje, Lançar rápido, Próximas contas e Orçamento da casa. Com “Ocultar valores” ligado, eles também escondem os números.
+- **usar os widgets** da tela inicial (Ajustes › Widgets na tela inicial): Para gastar hoje, Lançar rápido, Saldo das contas, Resumo do mês, Próximas contas, Faturas dos cartões, Tetos do mês, Caixinhas, Orçamento da casa e Painel.
+  - Cada um mostra mais conforme cresce. O Lançar rápido em 1x1 é um botão só, de despesa.
+  - Segure o widget (ou use Ajustes) para personalizar: fundo preto para tela AMOLED, transparente ou nas cores do sistema, opacidade, tamanho do texto, o que mostrar e valores escondidos.
+  - Com “Ocultar valores” ligado no app, nenhum número vai para os widgets.
 
 Nenhum desses caminhos salva sozinho: o Lançar abre preenchido para você conferir. Se parecer que o lançamento já existe, o app avisa antes.
 

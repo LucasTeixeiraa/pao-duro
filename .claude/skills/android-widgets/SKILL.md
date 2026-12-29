@@ -24,14 +24,14 @@ useWidgetSync ──► buildWidgetSnapshot ──► updateWidgets ──► Wi
 | `WidgetTheme.kt` | fundo, opacidade, contorno e cores de texto |
 | `WidgetConfig.kt` | ajuste de cada widget (por `appWidgetId`) e o padrão |
 | `WidgetConfigActivity.kt` | tela "Personalizar", com prévia |
-| `WidgetContent.kt` | peças prontas: `numberContent` (um número) e `listContent` (lista que cresce) |
+| `WidgetContent.kt` | peças prontas: `numberContent` (um número, com `stats` ao lado), `listContent` (lista que cresce) e `sectionList` (lista de um bloco do retrato, com total e itens escolhidos) |
 | `Widgets.kt`, `LaunchWidget.kt` | os widgets |
 
 ## Criar um widget
 
 1. **Teste primeiro**, em `widgetSnapshot.test.ts`: o texto de cada estado (normal, vazio, mês novo) e "com valores ocultos, nenhum número sai do app".
-2. Monte o bloco em `widgetSnapshot.ts` e passe o dado em `useWidgetSync.ts`. Linha de lista: `id`, `title`, `value`, `caption`, `captionColor`, `dot`, `progress`, `progressColor`, `url`.
-3. Classe em `Widgets.kt`: `kind`, `route` e `content`. Comece por `numberContent` ou `listContent`. Ligue o que se aplica: `hasTotal`, `choices`, `mainActions`.
+2. Monte o bloco em `widgetBlocks.ts`, inclua em `days` (muda com o dia) ou `always` e passe o dado em `useWidgetSync.ts`. Linha de lista: `id`, `title`, `value`, `caption`, `captionColor`, `dot`, `progress`, `progressColor`, `url`.
+3. Classe em `Widgets.kt`: `kind`, `route` e `content`. Comece por `sectionList` (três linhas de código) ou `numberContent`. Ligue o que se aplica: `hasTotal`, `choices`, `mainActions`.
 4. Registre em `KINDS`, em `WidgetKind` (`modules/home-widgets/index.ts`) e em `WIDGETS` (`WidgetsSheet.tsx`).
 5. Recursos: `xml/pd_widget_<kind>.xml`, `layout/pd_widget_preview_<kind>.xml` e nome e descrição em `pd_widget_strings.xml`.
 6. `<receiver>` no `AndroidManifest.xml` do módulo.
@@ -72,6 +72,9 @@ Fórmulas do Google: em pé `(73n − 16) × (118m − 16)`; deitado `(142n − 
 
 - `RemoteViews` só aceita as views da lista do Android (`TextView`, `ImageView`, `LinearLayout`, `FrameLayout`, `ProgressBar`, `ListView`…). Nada de `View` pura, `ConstraintLayout` ou view própria: aparece "Não foi possível carregar o widget".
 - Só métodos marcados como remotos funcionam em `setInt` e afins. `setColorStateList` exige Android 12.
+- `setColorFilter` pinta a forma inteira, inclusive o miolo transparente de um contorno. Contorno usa a cor no próprio drawable e troca de drawable, não de cor.
+- `minOf` numa linha de botões: ou todos mostram o texto, ou nenhum. Um com texto e o vizinho só com ícone parece defeito.
+- O texto encolhe antes de sumir, e some antes de cortar. Corte com reticências só em nome de conta.
 - Linhas dinâmicas: `removeAllViews` + `addView`. Cada linha aceita o próprio `setOnClickPendingIntent`, o que não vale dentro de `ListView`.
 - `PendingIntent` sempre `FLAG_IMMUTABLE`; dois botões com a mesma rota e o mesmo `requestCode` viram um só.
 - O Android só redesenha sozinho de 30 em 30 minutos, no mínimo (usamos 1 hora). O resto vem do app, que também manda o retrato pendente ao sair (`AppState`).

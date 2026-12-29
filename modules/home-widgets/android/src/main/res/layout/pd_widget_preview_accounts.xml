@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a prévia na lista de widgets: valores de exemplo -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pd_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+      style="@style/PdWidget.Muted"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:text="Contas"
+      android:layout_weight="1"
+      android:textSize="12sp" />
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 1.550,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:text="Conta Corrente"
+      android:layout_weight="1"
+      android:textSize="13sp" />
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 1.250,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:text="Vale"
+      android:layout_weight="1"
+      android:textSize="13sp" />
+
+    <TextView
+      style="@style/PdWidget.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="R$ 300,00"
+      android:textStyle="bold"
+      android:textSize="13sp" />
+  </LinearLayout>
+</LinearLayout>

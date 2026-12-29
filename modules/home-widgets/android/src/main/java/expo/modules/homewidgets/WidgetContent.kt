@@ -19,6 +19,8 @@ class WidgetRow(
 )
 
 private const val PAD_H = 14f
+/** Abaixo disso não cabem nome e valor lado a lado */
+private const val NARROW = 150f
 private const val ONE_LINE = 15.5f
 private const val CAPTION_LINE = 13f
 
@@ -33,20 +35,38 @@ private fun WidgetScope.bar(views: RemoteViews, id: Int, progress: Int?, color: 
   }
 }
 
-/** Com o olho no canto, o texto do topo para antes dele. */
-private fun WidgetScope.leaveRoomForEye(views: RemoteViews, id: Int, bottomDp: Float = 0f) {
+/** Com o olho no canto, o que está no topo para antes dele (um botão precisa de mais folga que um texto). */
+internal fun WidgetScope.leaveRoomForEye(views: RemoteViews, id: Int, bottomDp: Float = 0f, eyeDp: Float = 24f) {
   val density = context.resources.displayMetrics.density
-  views.setViewPadding(id, 0, 0, if (showsEye) (24 * density).toInt() else 0, (bottomDp * density).toInt())
+  views.setViewPadding(id, 0, 0, if (showsEye) (eyeDp * density).toInt() else 0, (bottomDp * density).toInt())
 }
 
-/** Um número em destaque: título, valor, barra e legenda. O que não couber na altura sai. */
+/** Números lado a lado (Ganhou, Gastou, Saldo), cada um com o seu rótulo. */
+fun WidgetScope.addStats(views: RemoteViews, stats: List<WidgetRow>) {
+  views.removeAllViews(R.id.pd_stats)
+  val each = (width - 2 * PAD_H) / stats.size - 10f
+  // Todos do mesmo tamanho: o do valor mais comprido
+  val size = stats.minOf { fit(money(it.value), if (height >= 130f) 15f else 13f, 9f, each) }
+  for (stat in stats) {
+    val cell = RemoteViews(context.packageName, R.layout.pd_widget_stat)
+    cell.text(R.id.pd_stat_label, stat.title, palette.muted, sp(11f))
+    cell.text(R.id.pd_stat_value, money(stat.value), stat.valueColor ?: palette.text, size)
+    views.addView(R.id.pd_stats, cell)
+  }
+}
+
+/**
+ * Um número em destaque: título, valor, barra e legenda. O que não couber na altura sai.
+ * `stats` toma o lugar da legenda quando há largura e altura para eles.
+ */
 fun WidgetScope.numberContent(
   title: String,
   value: String,
   valueColor: Int,
   caption: String,
   progress: Int? = null,
-  progressColor: Int = valueColor
+  progressColor: Int = valueColor,
+  stats: List<WidgetRow> = emptyList()
 ): RemoteViews {
   val views = RemoteViews(context.packageName, R.layout.pd_widget_number)
   val shown = money(value)
@@ -57,8 +77,11 @@ fun WidgetScope.numberContent(
   views.text(R.id.pd_value, shown, valueColor, valueSize)
   views.text(R.id.pd_caption, money(caption), palette.muted, fit(money(caption), if (tall) 13f else 11f, 9.5f, width - 2 * PAD_H))
   views.show(R.id.pd_title, height >= 44f * textGrowth)
-  views.show(R.id.pd_caption, height >= 66f * textGrowth && !narrow)
-  bar(views, R.id.pd_bar, if (height >= 80f * textGrowth) progress else null, progressColor)
+  val withStats = stats.isNotEmpty() && width >= 180f && height >= 90f * textGrowth
+  views.show(R.id.pd_stats, withStats)
+  if (withStats) addStats(views, stats)
+  views.show(R.id.pd_caption, !withStats && height >= 66f * textGrowth && !narrow)
+  bar(views, R.id.pd_bar, if (height >= (if (withStats) 110f else 80f) * textGrowth) progress else null, progressColor)
   leaveRoomForEye(views, R.id.pd_title)
   return views
 }
@@ -72,7 +95,7 @@ fun WidgetScope.listContent(title: String, headline: String?, rows: List<WidgetR
   views.removeAllViews(R.id.pd_rows)
   views.removeAllViews(R.id.pd_rows2)
 
-  val narrow = width < 150f
+  val narrow = width < NARROW
   val hasCaption = !narrow && rows.any { it.caption != null }
   val hasBar = !hidesBars && rows.any { it.progress != null }
   val lines = if (narrow) ONE_LINE + CAPTION_LINE + 2f else ONE_LINE + (if (hasCaption) CAPTION_LINE else 0f)
@@ -112,7 +135,7 @@ fun WidgetScope.listContent(title: String, headline: String?, rows: List<WidgetR
   return views
 }
 
-private fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolean, hasBar: Boolean): RemoteViews {
+internal fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolean, hasBar: Boolean): RemoteViews {
   val views = RemoteViews(context.packageName, if (narrow) R.layout.pd_widget_row_narrow else R.layout.pd_widget_row)
   val value = money(row.value)
   if (narrow) {
@@ -129,18 +152,38 @@ private fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolean
     views.show(R.id.pd_row_dot, row.dot != null)
     row.dot?.let { views.tint(R.id.pd_row_dot, it) }
   }
-  bar(views, R.id.pd_row_bar, if (hasBar) row.progress ?: 0 else null, row.progressColor ?: palette.text)
+  bar(views, R.id.pd_row_bar, if (hasBar) row.progress else null, row.progressColor ?: palette.text)
   row.route?.let { views.setOnClickPendingIntent(R.id.pd_row, open(it)) }
   return views
 }
 
-/** Itens do bloco (`items`), só os escolhidos na configuração e na ordem dela. */
-fun WidgetScope.chosenItems(section: JSONObject?): List<JSONObject> {
+/** Os itens (`items`) de um bloco do retrato. */
+internal fun itemsOf(section: JSONObject?): List<JSONObject> {
   val array = section?.optJSONArray("items") ?: return emptyList()
-  val all = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+  return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+}
+
+/** Só os itens escolhidos na configuração, na ordem dela. */
+fun WidgetScope.chosenItems(section: JSONObject?): List<JSONObject> {
+  val all = itemsOf(section)
   if (config.items.isEmpty()) return all
   // Se tudo o que foi escolhido deixou de existir, volta a mostrar todos
   return config.items.mapNotNull { id -> all.firstOrNull { it.optString("id") == id } }.ifEmpty { all }
+}
+
+/** Lista de um bloco do retrato, com o total no topo. */
+fun WidgetScope.sectionList(key: String, title: Int): RemoteViews {
+  val section = section(key)
+  val total = if (config.showTotal) section?.text("headline") else null
+  val items = chosenItems(section).map { rowOf(it) }
+  // Estreito, o título some: o total vira uma linha, depois das contas que a pessoa escolheu
+  val totalRow = if (total != null && width < NARROW && items.size > 1) listOf(WidgetRow(label(R.string.pd_widget_total), total)) else emptyList()
+  return listContent(
+    title = label(title),
+    headline = total,
+    rows = if (config.items.isEmpty()) totalRow + items else items + totalRow,
+    empty = section?.text("empty") ?: label(R.string.pd_widget_stale)
+  )
 }
 
 fun WidgetScope.rowOf(item: JSONObject): WidgetRow = WidgetRow(
