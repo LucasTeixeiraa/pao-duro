@@ -57,6 +57,8 @@ export const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixed
   const category = allCategories.find((c) => c.id === fe.categoryId);
   const paymentMethod = paymentMethods.find((p) => p.id === fe.paymentMethodId);
   const today = getTodayDateString();
+  // Longe do vencimento o rótulo só repetiria a data
+  const due = dueLabel(daysBetween(today, request.dueDate), request.dueDate);
   const [paidOn, setPaidOn] = useState(() => fixedLaunchDate(fe, request.dueDate, today));
   const alreadyLaunched = useMemo(
     () => isDueDateLaunched(fe, request.dueDate, getLaunchedFixedDates(transactions).get(fe.id) ?? []),
@@ -121,7 +123,7 @@ export const FixedLaunchForm: React.FC<FixedLaunchFormProps> = ({ request, fixed
         <FieldRow
           label="Vencimento"
           value={formatDateOnlyBR(request.dueDate)}
-          hint={dueLabel(daysBetween(today, request.dueDate), request.dueDate).text}
+          hint={due.text.startsWith('Dia') ? undefined : due.text}
           icon="calendar-outline"
           divider
         />

@@ -11,6 +11,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.SizeF
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -56,8 +58,11 @@ abstract class PaoDuroWidget : AppWidgetProvider() {
       ACTION_TOGGLE_VALUES -> {
         val until = WidgetConfigStore.toggleReveal(context, id)
         refresh(context, id)
-        // Esconde de novo sozinho; se o Android atrasar, a próxima atualização já vem escondida
         if (until > 0) {
+          // Esconde de novo sozinho, com o processo ainda vivo depois do toque
+          val app = context.applicationContext
+          Handler(Looper.getMainLooper()).postDelayed({ refresh(app, id) }, WidgetConfigStore.REVEAL_MS + 100)
+          // Reserva, se o processo morrer antes: o Android adia este alarme por minutos
           context.getSystemService(AlarmManager::class.java)?.set(AlarmManager.RTC, until + 200, broadcast(context, ACTION_REFRESH, id))
         }
       }
@@ -160,7 +165,7 @@ class WidgetScope(
   val toggleValues: PendingIntent
 ) {
   val palette = WidgetTheme.palette(context, config)
-  /** A pessoa tocou no olho há menos de 30 segundos */
+  /** A pessoa tocou no olho há poucos segundos */
   val isRevealed: Boolean = WidgetConfigStore.isRevealed(context, id)
   private val hidden: Boolean = config.hideValues && !isRevealed
   /** Quanto o texto cresce: o tamanho escolhido no widget e a fonte do sistema */

@@ -166,7 +166,7 @@ class WidgetConfigActivity : Activity() {
     if (widget.hasValues || widget.hasTotal) section("Valores")
     if (widget.hasTotal) toggle("Mostrar o total", config.showTotal) { update(config.copy(showTotal = it)) }
     if (widget.hasValues) {
-      toggle("Esconder valores", config.hideValues, "Toque no olho do widget para ver por 30 segundos") {
+      toggle("Esconder valores", config.hideValues, "Toque no olho do widget para ver por alguns segundos") {
         update(config.copy(hideValues = it))
       }
     }

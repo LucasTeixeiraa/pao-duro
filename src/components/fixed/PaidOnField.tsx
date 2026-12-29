@@ -42,7 +42,10 @@ export const PaidOnField: React.FC<PaidOnFieldProps> = ({ fixedExpense, dueDate,
   };
 
   return (
-    <Field label="Pago em">
+    <Field
+      label="Pago em"
+      hint={inWindow(today) ? undefined : 'Hoje contaria como outra cobrança desta conta. Por isso ela sai com a data do vencimento.'}
+    >
       <View style={styles.chips}>
         {options.map((o) => (
           <Chip key={o.date} label={o.label} selected={value === o.date} onPress={() => onChange(o.date)} />
