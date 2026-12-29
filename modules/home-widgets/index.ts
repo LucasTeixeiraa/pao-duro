@@ -4,7 +4,8 @@
  */
 import { requireOptionalNativeModule } from 'expo';
 
-export type WidgetKind = 'today' | 'launch' | 'bills' | 'house';
+export type WidgetKind =
+  | 'today' | 'launch' | 'accounts' | 'month' | 'bills' | 'cards' | 'budgets' | 'vaults' | 'house' | 'panel';
 /** Preto (AMOLED), cinza do app, transparente ou as cores do papel de parede (Android 12+) */
 export type WidgetBackground = 'app' | 'black' | 'clear' | 'system';
 

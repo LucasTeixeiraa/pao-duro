@@ -27,8 +27,14 @@ const WIDGETS: {
 }[] = [
   { kind: 'today', title: 'Para gastar hoje', description: 'Quanto dá para gastar por dia', icon: 'wallet-outline', color: colors.income },
   { kind: 'launch', title: 'Lançar rápido', description: 'De um botão só a todos os atalhos', icon: 'add-circle-outline', color: colors.primary },
+  { kind: 'accounts', title: 'Saldo das contas', description: 'Uma ou várias, conforme o tamanho', icon: 'business-outline', color: colors.primary },
+  { kind: 'month', title: 'Resumo do mês', description: 'Ganhou, gastou e o saldo', icon: 'stats-chart-outline', color: colors.income },
   { kind: 'bills', title: 'Próximas contas', description: 'O que está para vencer', icon: 'calendar-outline', color: colors.warning },
+  { kind: 'cards', title: 'Faturas dos cartões', description: 'Valor, vencimento e limite usado', icon: 'card-outline', color: colors.warning },
+  { kind: 'budgets', title: 'Tetos do mês', description: 'As categorias mais perto do limite', icon: 'speedometer-outline', color: colors.expense },
+  { kind: 'vaults', title: 'Caixinhas', description: 'Quanto juntou e quanto falta', icon: 'file-tray-full-outline', color: colors.income },
   { kind: 'house', title: 'Orçamento da casa', description: 'Quanto resta do que vocês combinaram', icon: 'home-outline', color: colors.coupleLight },
+  { kind: 'panel', title: 'Painel', description: 'Saldo, mês, contas e lançar, num só', icon: 'grid-outline', color: colors.primary },
 ];
 
 const BACKGROUNDS: { key: WidgetBackground; label: string }[] = [

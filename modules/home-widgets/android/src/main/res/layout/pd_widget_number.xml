@@ -38,4 +38,12 @@
     android:layout_height="wrap_content"
     android:text="por dia · faltam 12 dias"
     android:textSize="11sp" />
+
+  <LinearLayout
+    android:id="@+id/pd_stats"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:orientation="horizontal"
+    android:visibility="gone" />
 </LinearLayout>

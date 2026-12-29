@@ -56,5 +56,71 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/pd_widget_house" />
     </receiver>
+    <receiver
+      android:name=".AccountsWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_accounts">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_accounts" />
+    </receiver>
+    <receiver
+      android:name=".MonthWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_month">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_month" />
+    </receiver>
+    <receiver
+      android:name=".CardsWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_cards">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_cards" />
+    </receiver>
+    <receiver
+      android:name=".VaultsWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_vaults">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_vaults" />
+    </receiver>
+    <receiver
+      android:name=".BudgetsWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_budgets">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_budgets" />
+    </receiver>
+    <receiver
+      android:name=".PanelWidget"
+      android:exported="false"
+      android:label="@string/pd_widget_panel">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/pd_widget_panel" />
+    </receiver>
   </application>
 </manifest>

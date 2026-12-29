@@ -114,8 +114,14 @@ abstract class PaoDuroWidget : AppWidgetProvider() {
     val KINDS: Map<String, Class<out PaoDuroWidget>> = linkedMapOf(
       "today" to TodayWidget::class.java,
       "launch" to LaunchWidget::class.java,
+      "accounts" to AccountsWidget::class.java,
+      "month" to MonthWidget::class.java,
       "bills" to BillsWidget::class.java,
-      "house" to HouseWidget::class.java
+      "cards" to CardsWidget::class.java,
+      "budgets" to BudgetsWidget::class.java,
+      "vaults" to VaultsWidget::class.java,
+      "house" to HouseWidget::class.java,
+      "panel" to PanelWidget::class.java
     )
 
     fun create(kind: String): PaoDuroWidget? = KINDS[kind]?.getDeclaredConstructor()?.newInstance()

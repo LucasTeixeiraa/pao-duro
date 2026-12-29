@@ -1,4 +1,4 @@
-import type { Transaction } from '../../../types';
+import type { Account, SavingsGoal, Transaction } from '../../../types';
 import type { HouseBudget } from '../../household';
 import { buildWidgetSnapshot, MAX_WIDGET_ROWS, WIDGET_DAYS, WidgetInput } from '../widgetSnapshot';
 
@@ -7,8 +7,19 @@ const shared = (date: string, amount: number) =>
   ({ date, amount, classification: 'despesa_variavel', isShared: true, paidBy: 'me', categoryName: 'Mercado' }) as Transaction;
 
 const input = (over: Partial<WidgetInput> = {}): WidgetInput => ({
-  today: '2026-12-28', privacy: false, remainingBudget: 400, withoutIncome: false, bills: [], house: null, ...over,
+  today: '2026-12-28', privacy: false, remainingBudget: 400, withoutIncome: false, bills: [], house: null,
+  accounts: [], vaults: [], cards: [], month: { monthKey: '2026-12', income: 0, expense: 0, budgets: [] }, ...over,
 });
+/** Um pouco de tudo, para conferir os blocos juntos */
+const full = {
+  accounts: [{ id: 'cc', name: 'Conta', type: 'checking', balance: 1250.4, isActive: true, order: 0 } as Account],
+  vaults: [{ id: 'v', name: 'Viagem', targetAmount: 5000, currentAmount: 2500.9, isCompleted: false } as SavingsGoal],
+  cards: [{ id: 'nu', name: 'Nu', color: '', usedPct: 43, invoice: { amount: 900.5, dueDate: '2027-01-02', closed: true } }],
+  month: {
+    monthKey: '2026-12', income: 4000, expense: 3000.6,
+    budgets: [{ id: 'm', name: 'Mercado', color: '', spent: 460.7, limit: 500 }],
+  },
+};
 /** O Intl usa espaço não separável depois do R$ */
 const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 
@@ -90,16 +101,31 @@ describe('buildWidgetSnapshot', () => {
     expect(none.days['2026-12-28'].today).toMatchObject({ value: '—', caption: 'Combinem um orçamento da casa' });
   });
 
+  it('contas e caixinhas não dependem do dia; mês, faturas e tetos vão em cada dia', () => {
+    const { always, days } = buildWidgetSnapshot(input(full));
+    expect(plain(always.accounts.headline ?? '')).toBe('R$ 1.250,40');
+    expect(always.vaults.items[0].progress).toBe(50);
+    expect(plain(days['2026-12-28'].month.balance ?? '')).toBe('R$ 999,40');
+    expect(days['2026-12-28'].budgets.items[0].value).toBe('92%');
+    expect(days['2027-01-01'].month).toMatchObject({ balance: null, empty: 'Mês novo: abra o app' });
+    expect(days['2027-01-01'].budgets.items[0].value).toBe('0%');
+    expect(days['2027-01-01'].cards.items[0].caption).toContain('Vence amanhã');
+  });
+
   it('com valores ocultos, nenhum número de dinheiro sai do app', () => {
     const snapshot = buildWidgetSnapshot(
       input({
         privacy: true,
         bills: [{ id: 'luz', kind: 'fixed', title: 'Luz', amount: 160.75, dueDate: '2026-12-29' }],
         house: { budgets: [total], transactions: [shared('2026-12-10', 850)] },
+        ...full,
       })
     );
     const text = JSON.stringify(snapshot);
     expect(text).not.toMatch(/\d,\d\d/);
+    // Porcentagem e barra contam quase o mesmo que o valor
+    expect(text).not.toMatch(/\d+%/);
+    expect(text).not.toMatch(/"progress":\d/);
     expect(text).toContain('••••');
     // O widget sabe que quem esconde é o app: o olho dele não teria o que mostrar
     expect(snapshot.privacy).toBe(true);
