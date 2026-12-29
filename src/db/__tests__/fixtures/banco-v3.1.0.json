@@ -1,0 +1,3215 @@
+{
+ "version": "3.1.0",
+ "ddl": [
+  "CREATE TABLE accounts (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      type TEXT NOT NULL CHECK (type IN ('checking', 'voucher', 'cash', 'investment')),\n      balance REAL NOT NULL DEFAULT 0,\n      color TEXT NOT NULL DEFAULT '#10B981',\n      icon TEXT NOT NULL DEFAULT 'account-balance',\n      is_favorite INTEGER NOT NULL DEFAULT 0,\n      is_active INTEGER NOT NULL DEFAULT 1,\n      display_order INTEGER NOT NULL DEFAULT 0,\n      created_at INTEGER NOT NULL,\n      -- v18: vínculo da captura de notificações (nubank, itau, swile…; conta/voucher/total)\n      institution TEXT,\n      modality TEXT\n    )",
+  "CREATE TABLE categories (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      classification TEXT NOT NULL CHECK(classification IN ('receita','despesa_fixa','despesa_variavel')),\n      icon TEXT NOT NULL,\n      color TEXT NOT NULL,\n      budget_limit REAL,\n      favorite_subcategory TEXT,\n      display_order INTEGER NOT NULL DEFAULT 0,\n      include_in_couple_income INTEGER NOT NULL DEFAULT 1,\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      is_active INTEGER NOT NULL DEFAULT 1\n    )",
+  "CREATE TABLE category_subcategories (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      category_id TEXT NOT NULL,\n      name TEXT NOT NULL,\n      display_order INTEGER NOT NULL DEFAULT 0,\n      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE\n    )",
+  "CREATE TABLE payment_methods (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      icon TEXT NOT NULL,\n      color TEXT NOT NULL,\n      is_favorite INTEGER NOT NULL DEFAULT 0,\n      display_order INTEGER NOT NULL DEFAULT 0,\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL\n    )",
+  "CREATE TABLE credit_cards (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      last_digits TEXT,\n      credit_limit REAL NOT NULL,\n      closing_day INTEGER NOT NULL,\n      due_day INTEGER NOT NULL,\n      color TEXT NOT NULL,\n      icon TEXT NOT NULL DEFAULT 'card-outline',\n      is_active INTEGER NOT NULL DEFAULT 1,\n      created_at INTEGER NOT NULL,\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      -- legado, sem uso: o app não lê nem grava (a fatura usa cat-fatura). Fica porque o\n      -- SQLite não remove coluna com REFERENCES sem reconstruir a tabela.\n      payment_category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,\n      -- v18: emissor, para a notificação de compra no crédito achar o cartão\n      institution TEXT\n    )",
+  "CREATE TABLE savings_goals (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      target_amount REAL NOT NULL,\n      current_amount REAL NOT NULL DEFAULT 0,\n      target_date TEXT,\n      color TEXT NOT NULL,\n      icon TEXT NOT NULL,\n      is_completed INTEGER NOT NULL DEFAULT 0,\n      created_at INTEGER NOT NULL,\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      yield_label TEXT,\n      -- v20: aporte programado (valor fixo por mês, dia e conta de origem)\n      auto_amount REAL,\n      auto_day INTEGER,\n      auto_account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      -- v21: fixa anual que esta caixinha provisiona\n      provision_fixed_id TEXT REFERENCES fixed_expenses(id) ON DELETE SET NULL\n    )",
+  "CREATE TABLE transactions (\n      id TEXT PRIMARY KEY,\n      title TEXT NOT NULL,\n      description TEXT,\n      amount REAL NOT NULL,\n      date TEXT NOT NULL,\n      classification TEXT NOT NULL,\n      category_id TEXT NOT NULL,\n      category_name TEXT NOT NULL,\n      category_icon TEXT NOT NULL,\n      category_color TEXT NOT NULL,\n      subcategory TEXT,\n      payment_method_id TEXT,\n      payment_method_name TEXT,\n      credit_card_id TEXT,\n      is_fixed INTEGER NOT NULL DEFAULT 0,\n      fixed_expense_id TEXT,\n      created_at INTEGER NOT NULL,\n      import_hash TEXT,\n      external_id TEXT,\n      receipt_uri TEXT,\n      installment_group_id TEXT,\n      installment_number INTEGER,\n      total_installments INTEGER,\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      destination_account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      savings_goal_id TEXT REFERENCES savings_goals(id) ON DELETE SET NULL,\n      transfer_type TEXT CHECK (transfer_type IS NULL OR transfer_type IN ('bank_to_bank', 'bank_to_vault', 'vault_to_bank', 'bank_to_cash', 'cash_to_bank')),\n      is_shared INTEGER NOT NULL DEFAULT 0,\n      paid_by TEXT NOT NULL DEFAULT 'me' CHECK (paid_by IN ('me', 'partner')),\n      custom_my_weight_pct REAL,\n      custom_partner_weight_pct REAL,\n      settlement_id TEXT,\n      closure_id TEXT,\n      -- v17: última edição de conteúdo (ms). NULL = nunca editado; leia COALESCE(updated_at, created_at)\n      updated_at INTEGER,\n      -- v23: gasto da casa com uma renda só ('house' | 'received'). NULL = dividido ou só meu\n      house_funding TEXT,\n      event_id TEXT,\n      FOREIGN KEY (category_id) REFERENCES categories(id),\n      FOREIGN KEY (credit_card_id) REFERENCES credit_cards(id)\n    )",
+  "CREATE TABLE fixed_expenses (\n      id TEXT PRIMARY KEY,\n      title TEXT NOT NULL,\n      amount REAL NOT NULL,\n      category_id TEXT NOT NULL,\n      category_name TEXT NOT NULL,\n      category_icon TEXT NOT NULL,\n      category_color TEXT NOT NULL,\n      subcategory TEXT,\n      payment_method_id TEXT,\n      payment_method_name TEXT,\n      recurrence TEXT NOT NULL,\n      custom_interval_months INTEGER,\n      due_day INTEGER NOT NULL,\n      duration_mode TEXT NOT NULL,\n      duration_months INTEGER,\n      end_date TEXT,\n      start_date TEXT NOT NULL,\n      active INTEGER NOT NULL DEFAULT 1,\n      created_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE credit_card_invoices (\n      id TEXT PRIMARY KEY,\n      credit_card_id TEXT NOT NULL,\n      period_start TEXT NOT NULL,\n      period_end TEXT NOT NULL,\n      due_date TEXT NOT NULL,\n      total_amount REAL NOT NULL DEFAULT 0,\n      paid_amount REAL NOT NULL DEFAULT 0,\n      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed','paid','partial')),\n      created_at INTEGER NOT NULL,\n      FOREIGN KEY (credit_card_id) REFERENCES credit_cards(id)\n    )",
+  "CREATE TABLE invoice_payments (\n      id TEXT PRIMARY KEY,\n      credit_card_id TEXT NOT NULL,\n      invoice_id TEXT NOT NULL,\n      amount REAL NOT NULL,\n      date TEXT NOT NULL,\n      note TEXT,\n      created_at INTEGER NOT NULL,\n      FOREIGN KEY (credit_card_id) REFERENCES credit_cards(id),\n      FOREIGN KEY (invoice_id) REFERENCES credit_card_invoices(id)\n    )",
+  "CREATE TABLE app_settings (\n      key TEXT PRIMARY KEY,\n      value TEXT NOT NULL\n    )",
+  "CREATE TABLE category_rules (\n      id TEXT PRIMARY KEY,\n      pattern TEXT NOT NULL UNIQUE,\n      category_id TEXT NOT NULL,\n      category_name TEXT NOT NULL,\n      subcategory TEXT,\n      payment_method_id TEXT,\n      payment_method_name TEXT,\n      match_count INTEGER NOT NULL DEFAULT 1,\n      last_used_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE tags (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL UNIQUE,\n      color TEXT NOT NULL DEFAULT '#6366F1',\n      icon TEXT NOT NULL DEFAULT 'pricetag-outline',\n      created_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE transaction_tags (\n      transaction_id TEXT NOT NULL,\n      tag_id TEXT NOT NULL,\n      PRIMARY KEY (transaction_id, tag_id),\n      FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE,\n      FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE\n    )",
+  "CREATE TABLE couple_settlements (\n      id TEXT PRIMARY KEY,\n      month_key TEXT NOT NULL UNIQUE,\n      my_calculated_income REAL NOT NULL DEFAULT 0,\n      my_override_income REAL,\n      partner_income REAL NOT NULL DEFAULT 0,\n      my_weight_pct REAL NOT NULL DEFAULT 50,\n      partner_weight_pct REAL NOT NULL DEFAULT 50,\n      is_manual_weight INTEGER NOT NULL DEFAULT 0,\n      my_paid_total REAL NOT NULL DEFAULT 0,\n      partner_paid_total REAL NOT NULL DEFAULT 0,\n      net_receiver TEXT,\n      net_settlement_amount REAL NOT NULL DEFAULT 0,\n      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'settled')),\n      settlement_transaction_id TEXT,\n      settled_at INTEGER,\n      updated_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE couple_goals (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      target_amount REAL NOT NULL CHECK (target_amount > 0),\n      target_date TEXT,\n      icon TEXT NOT NULL DEFAULT 'heart',\n      color TEXT NOT NULL DEFAULT '#8B5CF6',\n      my_contributed REAL NOT NULL DEFAULT 0,\n      partner_contributed REAL NOT NULL DEFAULT 0,\n      created_at INTEGER NOT NULL,\n      updated_at INTEGER NOT NULL,\n      is_deleted INTEGER NOT NULL DEFAULT 0\n    )",
+  "CREATE TABLE couple_split_rules (\n      id TEXT PRIMARY KEY,\n      category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,\n      subcategory TEXT NOT NULL DEFAULT '',\n      mode TEXT NOT NULL CHECK (mode IN ('proportional', 'fixed')),\n      my_pct REAL CHECK (my_pct IS NULL OR (my_pct >= 0 AND my_pct <= 100)),\n      created_at INTEGER NOT NULL,\n      updated_at INTEGER NOT NULL,\n      UNIQUE (category_id, subcategory)\n    )",
+  "CREATE TABLE closures (\n      id TEXT PRIMARY KEY,\n      kind TEXT NOT NULL CHECK (kind IN ('couple_settlement', 'month_close')),\n      scope_mode TEXT NOT NULL CHECK (scope_mode IN ('open_until', 'custom_range', 'legacy_month')),\n      period_start TEXT NOT NULL,\n      period_end TEXT NOT NULL,\n      status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'reverted')),\n      item_count INTEGER NOT NULL DEFAULT 0,\n      my_paid REAL NOT NULL DEFAULT 0,\n      partner_paid REAL NOT NULL DEFAULT 0,\n      net_receiver TEXT CHECK (net_receiver IS NULL OR net_receiver IN ('me', 'partner', 'none')),\n      net_amount REAL NOT NULL DEFAULT 0,\n      transfer_transaction_id TEXT,\n      account_id TEXT,\n      snapshot_json TEXT,\n      created_at INTEGER NOT NULL,\n      confirmed_at INTEGER\n    )",
+  "CREATE TABLE sync_tombstones (\n      id TEXT PRIMARY KEY,\n      deleted_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE house_budgets (\n      key TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      icon TEXT NOT NULL,\n      color TEXT NOT NULL,\n      amount REAL NOT NULL,\n      updated_at INTEGER NOT NULL,\n      is_deleted INTEGER NOT NULL DEFAULT 0\n    )",
+  "CREATE TABLE spending_events (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      start_date TEXT NOT NULL,\n      end_date TEXT NOT NULL,\n      budget REAL,\n      color TEXT NOT NULL,\n      created_at INTEGER NOT NULL\n    )",
+  "CREATE TABLE fixed_expense_skips (\n      fixed_expense_id TEXT NOT NULL,\n      due_date TEXT NOT NULL,\n      created_at INTEGER NOT NULL,\n      PRIMARY KEY (fixed_expense_id, due_date)\n    )",
+  "CREATE TABLE notification_inbox (\n      id TEXT PRIMARY KEY,\n      raw_hash TEXT NOT NULL UNIQUE,\n      source_package TEXT NOT NULL,\n      institution TEXT NOT NULL,\n      modality TEXT,\n      intent TEXT NOT NULL,\n      amount_cents INTEGER NOT NULL,\n      merchant TEXT NOT NULL DEFAULT '',\n      merchant_norm TEXT NOT NULL DEFAULT '',\n      last_digits TEXT,\n      occurred_at INTEGER NOT NULL,\n      raw_text TEXT NOT NULL,\n      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'dismissed', 'merged')),\n      account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,\n      credit_card_id TEXT REFERENCES credit_cards(id) ON DELETE SET NULL,\n      category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,\n      subcategory TEXT,\n      is_shared INTEGER NOT NULL DEFAULT 0,\n      requires_review INTEGER NOT NULL DEFAULT 0,\n      duplicate_of_tx_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,\n      merged_into_id TEXT,\n      transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,\n      approval_batch_id TEXT,\n      created_at INTEGER NOT NULL,\n      updated_at INTEGER NOT NULL,\n      payment_method_id TEXT REFERENCES payment_methods(id) ON DELETE SET NULL\n    )",
+  "CREATE INDEX idx_tx_date_classification_amount ON transactions(date, classification, amount)",
+  "CREATE INDEX idx_tx_date_category_amount ON transactions(date, category_id, classification, amount)",
+  "CREATE INDEX idx_tx_month_classification ON transactions(substr(date, 1, 7), classification)",
+  "CREATE INDEX idx_tx_timeline ON transactions(date DESC, created_at DESC)",
+  "CREATE INDEX idx_tx_category_timeline ON transactions(category_id, date DESC, created_at DESC)",
+  "CREATE INDEX idx_tx_card_date ON transactions(credit_card_id, date) WHERE credit_card_id IS NOT NULL",
+  "CREATE INDEX idx_tx_payment_method ON transactions(payment_method_id) WHERE payment_method_id IS NOT NULL",
+  "CREATE INDEX idx_tx_fixed_expense ON transactions(fixed_expense_id) WHERE fixed_expense_id IS NOT NULL",
+  "CREATE INDEX idx_tx_installment_group ON transactions(installment_group_id) WHERE installment_group_id IS NOT NULL",
+  "CREATE UNIQUE INDEX idx_tx_import_hash ON transactions(import_hash) WHERE import_hash IS NOT NULL",
+  "CREATE INDEX idx_tx_external_id ON transactions(external_id) WHERE external_id IS NOT NULL",
+  "CREATE INDEX idx_tx_account ON transactions(account_id) WHERE account_id IS NOT NULL",
+  "CREATE INDEX idx_tx_dest_account ON transactions(destination_account_id) WHERE destination_account_id IS NOT NULL",
+  "CREATE INDEX idx_tx_savings_goal ON transactions(savings_goal_id) WHERE savings_goal_id IS NOT NULL",
+  "CREATE INDEX idx_tx_shared_month ON transactions(substr(date, 1, 7), is_shared) WHERE is_shared = 1",
+  "CREATE INDEX idx_invoices_card_status_end ON credit_card_invoices(credit_card_id, status, period_end DESC)",
+  "CREATE INDEX idx_invoice_payments_invoice ON invoice_payments(invoice_id)",
+  "CREATE INDEX idx_invoice_payments_card ON invoice_payments(credit_card_id)",
+  "CREATE INDEX idx_credit_cards_account ON credit_cards(account_id)",
+  "CREATE INDEX idx_categories_display_order ON categories(display_order ASC, name ASC)",
+  "CREATE INDEX idx_categories_account ON categories(account_id) WHERE account_id IS NOT NULL",
+  "CREATE INDEX idx_category_subcategories_cat ON category_subcategories(category_id, display_order ASC, id ASC)",
+  "CREATE INDEX idx_payment_methods_display_order ON payment_methods(display_order ASC, name ASC)",
+  "CREATE INDEX idx_payment_methods_account ON payment_methods(account_id)",
+  "CREATE INDEX idx_fixed_expenses_active_due ON fixed_expenses(active, due_day ASC)",
+  "CREATE INDEX idx_fixed_expenses_due_title ON fixed_expenses(due_day ASC, title ASC)",
+  "CREATE INDEX idx_rules_pattern ON category_rules(pattern)",
+  "CREATE INDEX idx_tags_name_nocase ON tags(name COLLATE NOCASE)",
+  "CREATE INDEX idx_tx_tags_tag ON transaction_tags(tag_id)",
+  "CREATE INDEX idx_accounts_order ON accounts(is_active DESC, display_order ASC, name ASC)",
+  "CREATE INDEX idx_savings_goals_completed ON savings_goals(is_completed, created_at DESC)",
+  "CREATE INDEX idx_savings_goals_account ON savings_goals(account_id)",
+  "CREATE INDEX idx_couple_settlements_month ON couple_settlements(month_key)",
+  "CREATE INDEX idx_closures_kind_status ON closures(kind, status, period_end)",
+  "CREATE INDEX idx_transactions_shared_open ON transactions(is_shared, settlement_id, date)",
+  "CREATE INDEX idx_transactions_closure ON transactions(closure_id) WHERE closure_id IS NOT NULL",
+  "CREATE INDEX idx_inbox_status_occurred ON notification_inbox(status, occurred_at DESC)",
+  "CREATE INDEX idx_inbox_occurred ON notification_inbox(occurred_at)",
+  "CREATE INDEX idx_inbox_batch ON notification_inbox(approval_batch_id) WHERE approval_batch_id IS NOT NULL",
+  "CREATE TRIGGER trg_sync_category_on_transactions\n    AFTER UPDATE OF name, icon, color ON categories\n    FOR EACH ROW\n    BEGIN\n      UPDATE transactions\n      SET category_name = NEW.name, category_icon = NEW.icon, category_color = NEW.color\n      WHERE category_id = NEW.id;\n      UPDATE fixed_expenses\n      SET category_name = NEW.name, category_icon = NEW.icon, category_color = NEW.color\n      WHERE category_id = NEW.id;\n    END",
+  "CREATE TRIGGER trg_sync_payment_method_on_transactions\n    AFTER UPDATE OF name ON payment_methods\n    FOR EACH ROW\n    BEGIN\n      UPDATE transactions SET payment_method_name = NEW.name WHERE payment_method_id = NEW.id;\n      UPDATE fixed_expenses SET payment_method_name = NEW.name WHERE payment_method_id = NEW.id;\n    END",
+  "CREATE TRIGGER trg_tx_touch_updated_at\n    AFTER UPDATE OF title, description, amount, date, classification, category_id, subcategory,\n      paid_by, custom_my_weight_pct, custom_partner_weight_pct, is_shared ON transactions\n    FOR EACH ROW WHEN NEW.updated_at IS OLD.updated_at\n    BEGIN\n      UPDATE transactions\n      SET updated_at = MAX(CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), COALESCE(OLD.updated_at, OLD.created_at) + 1)\n      WHERE id = NEW.id;\n    END",
+  "CREATE TRIGGER trg_tx_shared_tombstone_delete\n    AFTER DELETE ON transactions\n    FOR EACH ROW WHEN OLD.is_shared = 1\n    BEGIN\n      INSERT OR REPLACE INTO sync_tombstones (id, deleted_at) VALUES (OLD.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\n    END",
+  "CREATE TRIGGER trg_tx_shared_tombstone_unshare\n    AFTER UPDATE OF is_shared ON transactions\n    FOR EACH ROW WHEN OLD.is_shared = 1 AND NEW.is_shared = 0\n    BEGIN\n      INSERT OR REPLACE INTO sync_tombstones (id, deleted_at) VALUES (OLD.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\n    END",
+  "CREATE TRIGGER trg_tx_shared_tombstone_clear_insert\n    AFTER INSERT ON transactions\n    FOR EACH ROW WHEN NEW.is_shared = 1\n    BEGIN\n      DELETE FROM sync_tombstones WHERE id = NEW.id;\n    END",
+  "CREATE TRIGGER trg_tx_shared_tombstone_clear_share\n    AFTER UPDATE OF is_shared ON transactions\n    FOR EACH ROW WHEN OLD.is_shared = 0 AND NEW.is_shared = 1\n    BEGIN\n      DELETE FROM sync_tombstones WHERE id = NEW.id;\n    END",
+  "CREATE TRIGGER trg_tx_touch_house_funding\n    AFTER UPDATE OF house_funding ON transactions\n    FOR EACH ROW WHEN NEW.updated_at IS OLD.updated_at AND NEW.house_funding IS NOT OLD.house_funding\n    BEGIN\n      UPDATE transactions\n      SET updated_at = MAX(CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), COALESCE(OLD.updated_at, OLD.created_at) + 1)\n      WHERE id = NEW.id;\n    END"
+ ],
+ "tables": {
+  "migrations": [
+   {
+    "version": 8,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 9,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 10,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 11,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 12,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 13,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 14,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 15,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 16,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 17,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 18,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 19,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 20,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 21,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 22,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 23,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 24,
+    "applied_at": 1766000000000
+   },
+   {
+    "version": 25,
+    "applied_at": 1766000000000
+   }
+  ],
+  "accounts": [
+   {
+    "id": "acc-main",
+    "name": "Conta Corrente",
+    "type": "checking",
+    "balance": -91.8,
+    "color": "#10B981",
+    "icon": "account-balance",
+    "is_favorite": 1,
+    "is_active": 1,
+    "display_order": 0,
+    "created_at": 1798426080996,
+    "institution": null,
+    "modality": null
+   },
+   {
+    "id": "acc-reserva",
+    "name": "Reserva / Poupança",
+    "type": "investment",
+    "balance": 0,
+    "color": "#8B5CF6",
+    "icon": "savings",
+    "is_favorite": 0,
+    "is_active": 1,
+    "display_order": 1,
+    "created_at": 1798426080996,
+    "institution": null,
+    "modality": null
+   },
+   {
+    "id": "acc-voucher",
+    "name": "Vale Alimentação / Refeição",
+    "type": "voucher",
+    "balance": 0,
+    "color": "#F59E0B",
+    "icon": "restaurant",
+    "is_favorite": 0,
+    "is_active": 1,
+    "display_order": 2,
+    "created_at": 1798426080996,
+    "institution": null,
+    "modality": null
+   },
+   {
+    "id": "acc-cash",
+    "name": "Dinheiro",
+    "type": "cash",
+    "balance": 0,
+    "color": "#84CC16",
+    "icon": "payments",
+    "is_favorite": 0,
+    "is_active": 1,
+    "display_order": 3,
+    "created_at": 1798426080996,
+    "institution": null,
+    "modality": null
+   },
+   {
+    "id": "acc-1766000000001-ab12",
+    "name": "Banco Azul",
+    "type": "checking",
+    "balance": 1520.37,
+    "color": "#38BDF8",
+    "icon": "business-outline",
+    "is_favorite": 1,
+    "is_active": 1,
+    "display_order": 10,
+    "created_at": 1766000000001,
+    "institution": "nubank",
+    "modality": "conta"
+   },
+   {
+    "id": "acc-1766000000002-cd34",
+    "name": "Vale Refeição Azul",
+    "type": "voucher",
+    "balance": 311.05,
+    "color": "#EC4899",
+    "icon": "restaurant",
+    "is_favorite": 0,
+    "is_active": 1,
+    "display_order": 11,
+    "created_at": 1766000000002,
+    "institution": "swile",
+    "modality": "voucher"
+   },
+   {
+    "id": "acc-1766000000003-ef56",
+    "name": "Conta Antiga",
+    "type": "checking",
+    "balance": -42.1,
+    "color": "#64748B",
+    "icon": "business-outline",
+    "is_favorite": 0,
+    "is_active": 0,
+    "display_order": 12,
+    "created_at": 1766000000003,
+    "institution": null,
+    "modality": null
+   },
+   {
+    "id": "acc-1766000000004-gh78",
+    "name": "Investimentos",
+    "type": "investment",
+    "balance": 9800,
+    "color": "#8B5CF6",
+    "icon": "savings",
+    "is_favorite": 0,
+    "is_active": 1,
+    "display_order": 13,
+    "created_at": 1766000000004,
+    "institution": null,
+    "modality": null
+   }
+  ],
+  "categories": [
+   {
+    "id": "cat-alimentacao",
+    "name": "Alimentação",
+    "classification": "despesa_variavel",
+    "icon": "restaurant",
+    "color": "#F59E0B",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 0,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-transporte",
+    "name": "Transporte",
+    "classification": "despesa_variavel",
+    "icon": "directions-car",
+    "color": "#06B6D4",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 1,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-compras-lazer",
+    "name": "Compras & Lazer",
+    "classification": "despesa_variavel",
+    "icon": "shopping-cart",
+    "color": "#EC4899",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 2,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-cuidados",
+    "name": "Cuidados Pessoais",
+    "classification": "despesa_variavel",
+    "icon": "content-cut",
+    "color": "#F97316",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 3,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-esportes",
+    "name": "Esportes",
+    "classification": "despesa_variavel",
+    "icon": "sports-soccer",
+    "color": "#10B981",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 4,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-saude",
+    "name": "Saúde",
+    "classification": "despesa_variavel",
+    "icon": "medical-services",
+    "color": "#F43F5E",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 5,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-presentes",
+    "name": "Presentes",
+    "classification": "despesa_variavel",
+    "icon": "card-giftcard",
+    "color": "#A855F7",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 6,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-viagens",
+    "name": "Viagens",
+    "classification": "despesa_variavel",
+    "icon": "flight",
+    "color": "#38BDF8",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 7,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-diversos",
+    "name": "Outros Gastos",
+    "classification": "despesa_variavel",
+    "icon": "category",
+    "color": "#64748B",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 8,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-moradia",
+    "name": "Moradia",
+    "classification": "despesa_fixa",
+    "icon": "home",
+    "color": "#6366F1",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 9,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-contas",
+    "name": "Contas da Casa",
+    "classification": "despesa_fixa",
+    "icon": "receipt-long",
+    "color": "#8B5CF6",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 10,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-assinaturas",
+    "name": "Assinaturas",
+    "classification": "despesa_fixa",
+    "icon": "subscriptions",
+    "color": "#3B82F6",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 11,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-bem-estar",
+    "name": "Bem-Estar",
+    "classification": "despesa_fixa",
+    "icon": "fitness-center",
+    "color": "#14B8A6",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 12,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-educacao",
+    "name": "Educação",
+    "classification": "despesa_fixa",
+    "icon": "school",
+    "color": "#EAB308",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 13,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-salario",
+    "name": "Salário & Benefícios",
+    "classification": "receita",
+    "icon": "payments",
+    "color": "#10B981",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 14,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-reembolsos",
+    "name": "Reembolsos",
+    "classification": "receita",
+    "icon": "replay",
+    "color": "#34D399",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 15,
+    "include_in_couple_income": 0,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-rendimentos",
+    "name": "Rendimentos",
+    "classification": "receita",
+    "icon": "trending-up",
+    "color": "#14B8A6",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 16,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-outras-entradas",
+    "name": "Outras Entradas",
+    "classification": "receita",
+    "icon": "redeem",
+    "color": "#84CC16",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 17,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-transferencia",
+    "name": "Transferência Interna",
+    "classification": "despesa_variavel",
+    "icon": "swap-horiz",
+    "color": "#06B6D4",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 999,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-fatura",
+    "name": "Fatura do Cartão",
+    "classification": "despesa_variavel",
+    "icon": "credit-card",
+    "color": "#94A3B8",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 1001,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-ajuste",
+    "name": "Ajuste de Saldo",
+    "classification": "despesa_variavel",
+    "icon": "tune",
+    "color": "#94A3B8",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 1000,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-1766000000010",
+    "name": "Aquário",
+    "classification": "despesa_variavel",
+    "icon": "pets",
+    "color": "#14B8A6",
+    "budget_limit": 150.5,
+    "favorite_subcategory": "Ração",
+    "display_order": 30,
+    "include_in_couple_income": 1,
+    "account_id": "acc-1766000000001-ab12",
+    "is_active": 1
+   },
+   {
+    "id": "cat-1766000000011",
+    "name": "Aluguel do Box",
+    "classification": "despesa_fixa",
+    "icon": "warehouse",
+    "color": "#EAB308",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 31,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 1
+   },
+   {
+    "id": "cat-1766000000012",
+    "name": "Freela",
+    "classification": "receita",
+    "icon": "work",
+    "color": "#10B981",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 32,
+    "include_in_couple_income": 0,
+    "account_id": "acc-1766000000001-ab12",
+    "is_active": 1
+   },
+   {
+    "id": "cat-1766000000013",
+    "name": "Categoria Inativa",
+    "classification": "despesa_variavel",
+    "icon": "block",
+    "color": "#64748B",
+    "budget_limit": null,
+    "favorite_subcategory": null,
+    "display_order": 33,
+    "include_in_couple_income": 1,
+    "account_id": null,
+    "is_active": 0
+   }
+  ],
+  "category_subcategories": [
+   {
+    "id": 1,
+    "category_id": "cat-alimentacao",
+    "name": "Supermercado",
+    "display_order": 0
+   },
+   {
+    "id": 2,
+    "category_id": "cat-alimentacao",
+    "name": "Restaurante",
+    "display_order": 1
+   },
+   {
+    "id": 3,
+    "category_id": "cat-alimentacao",
+    "name": "Lanches & Fast Food",
+    "display_order": 2
+   },
+   {
+    "id": 4,
+    "category_id": "cat-alimentacao",
+    "name": "Delivery",
+    "display_order": 3
+   },
+   {
+    "id": 5,
+    "category_id": "cat-alimentacao",
+    "name": "Padaria & Café",
+    "display_order": 4
+   },
+   {
+    "id": 6,
+    "category_id": "cat-alimentacao",
+    "name": "Hortifruti",
+    "display_order": 5
+   },
+   {
+    "id": 7,
+    "category_id": "cat-alimentacao",
+    "name": "Açougue",
+    "display_order": 6
+   },
+   {
+    "id": 8,
+    "category_id": "cat-alimentacao",
+    "name": "Bebidas",
+    "display_order": 7
+   },
+   {
+    "id": 9,
+    "category_id": "cat-alimentacao",
+    "name": "Doces",
+    "display_order": 8
+   },
+   {
+    "id": 10,
+    "category_id": "cat-transporte",
+    "name": "Apps (Uber/99)",
+    "display_order": 0
+   },
+   {
+    "id": 11,
+    "category_id": "cat-transporte",
+    "name": "Transporte Público",
+    "display_order": 1
+   },
+   {
+    "id": 12,
+    "category_id": "cat-transporte",
+    "name": "Combustível",
+    "display_order": 2
+   },
+   {
+    "id": 13,
+    "category_id": "cat-transporte",
+    "name": "Estacionamento & Pedágio",
+    "display_order": 3
+   },
+   {
+    "id": 14,
+    "category_id": "cat-transporte",
+    "name": "Manutenção & IPVA",
+    "display_order": 4
+   },
+   {
+    "id": 15,
+    "category_id": "cat-transporte",
+    "name": "Carona",
+    "display_order": 5
+   },
+   {
+    "id": 16,
+    "category_id": "cat-compras-lazer",
+    "name": "Compras Gerais",
+    "display_order": 0
+   },
+   {
+    "id": 17,
+    "category_id": "cat-compras-lazer",
+    "name": "Vestuário",
+    "display_order": 1
+   },
+   {
+    "id": 18,
+    "category_id": "cat-compras-lazer",
+    "name": "Eletrônicos",
+    "display_order": 2
+   },
+   {
+    "id": 19,
+    "category_id": "cat-compras-lazer",
+    "name": "Cinema, Shows & Eventos",
+    "display_order": 3
+   },
+   {
+    "id": 20,
+    "category_id": "cat-compras-lazer",
+    "name": "Games",
+    "display_order": 4
+   },
+   {
+    "id": 21,
+    "category_id": "cat-compras-lazer",
+    "name": "Hobbies",
+    "display_order": 5
+   },
+   {
+    "id": 22,
+    "category_id": "cat-cuidados",
+    "name": "Barbearia / Salão",
+    "display_order": 0
+   },
+   {
+    "id": 23,
+    "category_id": "cat-cuidados",
+    "name": "Cosméticos & Higiene",
+    "display_order": 1
+   },
+   {
+    "id": 24,
+    "category_id": "cat-esportes",
+    "name": "Futebol",
+    "display_order": 0
+   },
+   {
+    "id": 25,
+    "category_id": "cat-esportes",
+    "name": "Equipamentos",
+    "display_order": 1
+   },
+   {
+    "id": 26,
+    "category_id": "cat-esportes",
+    "name": "Outros Esportes",
+    "display_order": 2
+   },
+   {
+    "id": 27,
+    "category_id": "cat-saude",
+    "name": "Farmácia",
+    "display_order": 0
+   },
+   {
+    "id": 28,
+    "category_id": "cat-saude",
+    "name": "Consultas & Exames",
+    "display_order": 1
+   },
+   {
+    "id": 29,
+    "category_id": "cat-saude",
+    "name": "Dentista",
+    "display_order": 2
+   },
+   {
+    "id": 30,
+    "category_id": "cat-presentes",
+    "name": "Família",
+    "display_order": 0
+   },
+   {
+    "id": 31,
+    "category_id": "cat-presentes",
+    "name": "Amigos",
+    "display_order": 1
+   },
+   {
+    "id": 32,
+    "category_id": "cat-presentes",
+    "name": "Parceiro(a)",
+    "display_order": 2
+   },
+   {
+    "id": 33,
+    "category_id": "cat-presentes",
+    "name": "Eventos",
+    "display_order": 3
+   },
+   {
+    "id": 34,
+    "category_id": "cat-viagens",
+    "name": "Hospedagem",
+    "display_order": 0
+   },
+   {
+    "id": 35,
+    "category_id": "cat-viagens",
+    "name": "Passeios",
+    "display_order": 1
+   },
+   {
+    "id": 36,
+    "category_id": "cat-viagens",
+    "name": "Pacotes",
+    "display_order": 2
+   },
+   {
+    "id": 37,
+    "category_id": "cat-viagens",
+    "name": "Seguro Viagem",
+    "display_order": 3
+   },
+   {
+    "id": 38,
+    "category_id": "cat-diversos",
+    "name": "Impostos & Taxas",
+    "display_order": 0
+   },
+   {
+    "id": 39,
+    "category_id": "cat-diversos",
+    "name": "Doações",
+    "display_order": 1
+   },
+   {
+    "id": 40,
+    "category_id": "cat-diversos",
+    "name": "Diversos",
+    "display_order": 2
+   },
+   {
+    "id": 41,
+    "category_id": "cat-moradia",
+    "name": "Aluguel / Financiamento",
+    "display_order": 0
+   },
+   {
+    "id": 42,
+    "category_id": "cat-moradia",
+    "name": "Condomínio",
+    "display_order": 1
+   },
+   {
+    "id": 43,
+    "category_id": "cat-moradia",
+    "name": "IPTU",
+    "display_order": 2
+   },
+   {
+    "id": 44,
+    "category_id": "cat-moradia",
+    "name": "Casa & Móveis",
+    "display_order": 3
+   },
+   {
+    "id": 45,
+    "category_id": "cat-contas",
+    "name": "Luz",
+    "display_order": 0
+   },
+   {
+    "id": 46,
+    "category_id": "cat-contas",
+    "name": "Água",
+    "display_order": 1
+   },
+   {
+    "id": 47,
+    "category_id": "cat-contas",
+    "name": "Gás",
+    "display_order": 2
+   },
+   {
+    "id": 48,
+    "category_id": "cat-contas",
+    "name": "Internet",
+    "display_order": 3
+   },
+   {
+    "id": 49,
+    "category_id": "cat-contas",
+    "name": "Celular",
+    "display_order": 4
+   },
+   {
+    "id": 50,
+    "category_id": "cat-assinaturas",
+    "name": "Streaming",
+    "display_order": 0
+   },
+   {
+    "id": 51,
+    "category_id": "cat-assinaturas",
+    "name": "Música",
+    "display_order": 1
+   },
+   {
+    "id": 52,
+    "category_id": "cat-assinaturas",
+    "name": "IA",
+    "display_order": 2
+   },
+   {
+    "id": 53,
+    "category_id": "cat-assinaturas",
+    "name": "Apps & Nuvem",
+    "display_order": 3
+   },
+   {
+    "id": 54,
+    "category_id": "cat-bem-estar",
+    "name": "Academia",
+    "display_order": 0
+   },
+   {
+    "id": 55,
+    "category_id": "cat-bem-estar",
+    "name": "Pilates",
+    "display_order": 1
+   },
+   {
+    "id": 56,
+    "category_id": "cat-bem-estar",
+    "name": "Terapia",
+    "display_order": 2
+   },
+   {
+    "id": 57,
+    "category_id": "cat-educacao",
+    "name": "Cursos & Pós",
+    "display_order": 0
+   },
+   {
+    "id": 58,
+    "category_id": "cat-educacao",
+    "name": "Idiomas",
+    "display_order": 1
+   },
+   {
+    "id": 59,
+    "category_id": "cat-educacao",
+    "name": "Livros & Materiais",
+    "display_order": 2
+   },
+   {
+    "id": 60,
+    "category_id": "cat-salario",
+    "name": "Salário",
+    "display_order": 0
+   },
+   {
+    "id": 61,
+    "category_id": "cat-salario",
+    "name": "Vale Alimentação",
+    "display_order": 1
+   },
+   {
+    "id": 62,
+    "category_id": "cat-salario",
+    "name": "13º Salário",
+    "display_order": 2
+   },
+   {
+    "id": 63,
+    "category_id": "cat-salario",
+    "name": "Férias",
+    "display_order": 3
+   },
+   {
+    "id": 64,
+    "category_id": "cat-salario",
+    "name": "PLR",
+    "display_order": 4
+   },
+   {
+    "id": 65,
+    "category_id": "cat-reembolsos",
+    "name": "Família",
+    "display_order": 0
+   },
+   {
+    "id": 66,
+    "category_id": "cat-reembolsos",
+    "name": "Amigos",
+    "display_order": 1
+   },
+   {
+    "id": 67,
+    "category_id": "cat-reembolsos",
+    "name": "Empresa",
+    "display_order": 2
+   },
+   {
+    "id": 68,
+    "category_id": "cat-rendimentos",
+    "name": "Juros",
+    "display_order": 0
+   },
+   {
+    "id": 69,
+    "category_id": "cat-rendimentos",
+    "name": "Dividendos",
+    "display_order": 1
+   },
+   {
+    "id": 70,
+    "category_id": "cat-rendimentos",
+    "name": "Cashback",
+    "display_order": 2
+   },
+   {
+    "id": 71,
+    "category_id": "cat-outras-entradas",
+    "name": "Vendas",
+    "display_order": 0
+   },
+   {
+    "id": 72,
+    "category_id": "cat-outras-entradas",
+    "name": "Freelance",
+    "display_order": 1
+   },
+   {
+    "id": 73,
+    "category_id": "cat-outras-entradas",
+    "name": "Presentes",
+    "display_order": 2
+   },
+   {
+    "id": 74,
+    "category_id": "cat-1766000000010",
+    "name": "Ração",
+    "display_order": 0
+   },
+   {
+    "id": 75,
+    "category_id": "cat-1766000000010",
+    "name": "Plantas & Pedras",
+    "display_order": 1
+   },
+   {
+    "id": 76,
+    "category_id": "cat-1766000000012",
+    "name": "Projeto avulso",
+    "display_order": 0
+   }
+  ],
+  "payment_methods": [
+   {
+    "id": "pm-1",
+    "name": "PIX",
+    "icon": "flash-outline",
+    "color": "#10B981",
+    "is_favorite": 1,
+    "display_order": 0,
+    "account_id": "acc-main"
+   },
+   {
+    "id": "pm-3",
+    "name": "Cartão de Débito",
+    "icon": "wallet-outline",
+    "color": "#06B6D4",
+    "is_favorite": 0,
+    "display_order": 1,
+    "account_id": "acc-main"
+   },
+   {
+    "id": "pm-2",
+    "name": "Cartão de Crédito",
+    "icon": "card-outline",
+    "color": "#8B5CF6",
+    "is_favorite": 0,
+    "display_order": 2,
+    "account_id": null
+   },
+   {
+    "id": "pm-voucher",
+    "name": "Vale / Voucher",
+    "icon": "receipt-outline",
+    "color": "#F59E0B",
+    "is_favorite": 0,
+    "display_order": 3,
+    "account_id": "acc-voucher"
+   },
+   {
+    "id": "pm-4",
+    "name": "Dinheiro",
+    "icon": "cash-outline",
+    "color": "#84CC16",
+    "is_favorite": 0,
+    "display_order": 4,
+    "account_id": "acc-cash"
+   },
+   {
+    "id": "pm-1766000000020",
+    "name": "Vale Azul",
+    "icon": "gift-outline",
+    "color": "#EC4899",
+    "is_favorite": 0,
+    "display_order": 9,
+    "account_id": "acc-1766000000002-cd34"
+   },
+   {
+    "id": "pm-1766000000021",
+    "name": "Forma sem conta",
+    "icon": "card-outline",
+    "color": "#8B5CF6",
+    "is_favorite": 0,
+    "display_order": 10,
+    "account_id": null
+   }
+  ],
+  "credit_cards": [
+   {
+    "id": "card-1766000000030",
+    "name": "Cartão Azul",
+    "last_digits": "4321",
+    "credit_limit": 3500,
+    "closing_day": 25,
+    "due_day": 5,
+    "color": "#8B5CF6",
+    "icon": "card-outline",
+    "is_active": 1,
+    "created_at": 1766000000030,
+    "account_id": "acc-1766000000001-ab12",
+    "payment_category_id": null,
+    "institution": "nubank"
+   }
+  ],
+  "savings_goals": [
+   {
+    "id": "goal-1766000000050",
+    "name": "Reserva",
+    "target_amount": 10000,
+    "current_amount": 2500.25,
+    "target_date": "2027-12-01",
+    "color": "#F59E0B",
+    "icon": "cube",
+    "is_completed": 0,
+    "created_at": 1766000000050,
+    "account_id": "acc-1766000000001-ab12",
+    "yield_label": "100% CDI",
+    "auto_amount": 300,
+    "auto_day": 5,
+    "auto_account_id": "acc-1766000000001-ab12",
+    "provision_fixed_id": null
+   },
+   {
+    "id": "goal-1766000000051",
+    "name": "Seguro anual",
+    "target_amount": 0,
+    "current_amount": 400,
+    "target_date": null,
+    "color": "#F59E0B",
+    "icon": "cube",
+    "is_completed": 0,
+    "created_at": 1766000000051,
+    "account_id": "acc-1766000000001-ab12",
+    "yield_label": null,
+    "auto_amount": null,
+    "auto_day": 5,
+    "auto_account_id": null,
+    "provision_fixed_id": "fix-1766000000041"
+   }
+  ],
+  "transactions": [
+   {
+    "id": "tx-1",
+    "title": "Ração",
+    "description": "pacote grande",
+    "amount": 89.9,
+    "date": "2026-11-10T18:20",
+    "classification": "despesa_variavel",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "category_icon": "pets",
+    "category_color": "#14B8A6",
+    "subcategory": "Ração",
+    "payment_method_id": "pm-1766000000020",
+    "payment_method_name": "Vale Azul",
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 1,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": "file:///recibo.jpg",
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000002-cd34",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": "clo-1",
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-2",
+    "title": "Freela",
+    "description": "",
+    "amount": 2300,
+    "date": "2026-11-05T09:00",
+    "classification": "receita",
+    "category_id": "cat-1766000000012",
+    "category_name": "Freela",
+    "category_icon": "work",
+    "category_color": "#10B981",
+    "subcategory": "Projeto avulso",
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 2,
+    "import_hash": "hash-1",
+    "external_id": "fitid-1",
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000001-ab12",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": "clo-1",
+    "updated_at": 1766000000099,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-3",
+    "title": "Box 12",
+    "description": null,
+    "amount": 189.9,
+    "date": "2026-11-08T12:00",
+    "classification": "despesa_fixa",
+    "category_id": "cat-1766000000011",
+    "category_name": "Aluguel do Box",
+    "category_icon": "warehouse",
+    "category_color": "#EAB308",
+    "subcategory": null,
+    "payment_method_id": "pm-1766000000021",
+    "payment_method_name": "Forma sem conta",
+    "credit_card_id": null,
+    "is_fixed": 1,
+    "fixed_expense_id": "fix-1766000000040",
+    "created_at": 3,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": null,
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": "clo-1",
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-4",
+    "title": "Filtro 1/2",
+    "description": null,
+    "amount": 120,
+    "date": "2026-11-12T12:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "category_icon": "pets",
+    "category_color": "#14B8A6",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": "Cartão de Crédito",
+    "credit_card_id": "card-1766000000030",
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 4,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": "grp-1",
+    "installment_number": 1,
+    "total_installments": 2,
+    "account_id": null,
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-5",
+    "title": "Filtro 2/2",
+    "description": null,
+    "amount": 120,
+    "date": "2026-12-12T12:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "category_icon": "pets",
+    "category_color": "#14B8A6",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": "Cartão de Crédito",
+    "credit_card_id": "card-1766000000030",
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 5,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": "grp-1",
+    "installment_number": 2,
+    "total_installments": 2,
+    "account_id": null,
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-6",
+    "title": "Mercado a dois",
+    "description": null,
+    "amount": 80,
+    "date": "2026-11-20T19:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "category_icon": "pets",
+    "category_color": "#14B8A6",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 6,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000001-ab12",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 1,
+    "paid_by": "me",
+    "custom_my_weight_pct": 60,
+    "custom_partner_weight_pct": 40,
+    "settlement_id": "clo-2",
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-7",
+    "title": "Farmácia dela",
+    "description": null,
+    "amount": 45.5,
+    "date": "2026-12-02T19:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "category_icon": "pets",
+    "category_color": "#14B8A6",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 7,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": null,
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 1,
+    "paid_by": "partner",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-8",
+    "title": "Guardar",
+    "description": null,
+    "amount": 300,
+    "date": "2026-12-05T08:00",
+    "classification": "transferencia_interna",
+    "category_id": "cat-transferencia",
+    "category_name": "Transferência",
+    "category_icon": "swap-horiz",
+    "category_color": "#06B6D4",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 8,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000001-ab12",
+    "destination_account_id": null,
+    "savings_goal_id": "goal-1766000000050",
+    "transfer_type": "bank_to_vault",
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-9",
+    "title": "Ajuste de saldo",
+    "description": null,
+    "amount": -12.34,
+    "date": "2026-12-06T08:00",
+    "classification": "ajuste_saldo",
+    "category_id": "cat-ajuste",
+    "category_name": "Ajuste de Saldo",
+    "category_icon": "tune",
+    "category_color": "#64748B",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 9,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000001-ab12",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-inv-pay-1766000000061",
+    "title": "Fatura Cartão Azul",
+    "description": null,
+    "amount": 240,
+    "date": "2026-12-05T12:00",
+    "classification": "pagamento_fatura",
+    "category_id": "cat-fatura",
+    "category_name": "Pagamento de Fatura",
+    "category_icon": "credit-card",
+    "category_color": "#8B5CF6",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 10,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-1766000000001-ab12",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-acerto",
+    "title": "Acerto",
+    "description": null,
+    "amount": 32,
+    "date": "2026-11-30T12:00",
+    "classification": "transferencia_interna",
+    "category_id": "cat-transferencia",
+    "category_name": "Transferência",
+    "category_icon": "swap-horiz",
+    "category_color": "#06B6D4",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 11,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": null,
+    "destination_account_id": "acc-1766000000001-ab12",
+    "savings_goal_id": null,
+    "transfer_type": "bank_to_bank",
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": "clo-2",
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": null
+   },
+   {
+    "id": "tx-v3-viagem",
+    "title": "Almoço na viagem",
+    "description": null,
+    "amount": 45.9,
+    "date": "2026-12-21T12:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-alimentacao",
+    "category_name": "Alimentação",
+    "category_icon": "restaurant",
+    "category_color": "#F59E0B",
+    "subcategory": null,
+    "payment_method_id": "pm-1",
+    "payment_method_name": "PIX",
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 1798444633272,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-main",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 0,
+    "paid_by": "me",
+    "custom_my_weight_pct": null,
+    "custom_partner_weight_pct": null,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": null,
+    "event_id": "evt-1798444633270-x1jkn"
+   },
+   {
+    "id": "tx-v3-casa",
+    "title": "Feira da casa",
+    "description": null,
+    "amount": 45.9,
+    "date": "2026-12-22T09:00",
+    "classification": "despesa_variavel",
+    "category_id": "cat-alimentacao",
+    "category_name": "Alimentação",
+    "category_icon": "restaurant",
+    "category_color": "#F59E0B",
+    "subcategory": null,
+    "payment_method_id": "pm-1",
+    "payment_method_name": "PIX",
+    "credit_card_id": null,
+    "is_fixed": 0,
+    "fixed_expense_id": null,
+    "created_at": 1798444633273,
+    "import_hash": null,
+    "external_id": null,
+    "receipt_uri": null,
+    "installment_group_id": null,
+    "installment_number": null,
+    "total_installments": null,
+    "account_id": "acc-main",
+    "destination_account_id": null,
+    "savings_goal_id": null,
+    "transfer_type": null,
+    "is_shared": 1,
+    "paid_by": "me",
+    "custom_my_weight_pct": 100,
+    "custom_partner_weight_pct": 0,
+    "settlement_id": null,
+    "closure_id": null,
+    "updated_at": null,
+    "house_funding": "house",
+    "event_id": null
+   }
+  ],
+  "fixed_expenses": [
+   {
+    "id": "fix-1766000000040",
+    "title": "Box 12",
+    "amount": 189.9,
+    "category_id": "cat-1766000000011",
+    "category_name": "Aluguel do Box",
+    "category_icon": "warehouse",
+    "category_color": "#EAB308",
+    "subcategory": null,
+    "payment_method_id": "pm-1766000000021",
+    "payment_method_name": "Forma sem conta",
+    "recurrence": "mensal",
+    "custom_interval_months": null,
+    "due_day": 8,
+    "duration_mode": "indeterminada",
+    "duration_months": null,
+    "end_date": null,
+    "start_date": "2026-03",
+    "active": 1,
+    "created_at": 1766000000040
+   },
+   {
+    "id": "fix-1766000000041",
+    "title": "Seguro anual",
+    "amount": 1200,
+    "category_id": "cat-1766000000011",
+    "category_name": "Aluguel do Box",
+    "category_icon": "warehouse",
+    "category_color": "#EAB308",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "recurrence": "personalizada",
+    "custom_interval_months": 12,
+    "due_day": 15,
+    "duration_mode": "indeterminada",
+    "duration_months": null,
+    "end_date": null,
+    "start_date": "2027-02",
+    "active": 1,
+    "created_at": 1766000000041
+   },
+   {
+    "id": "fix-1766000000042",
+    "title": "Curso encerrado",
+    "amount": 99.99,
+    "category_id": "cat-1766000000011",
+    "category_name": "Aluguel do Box",
+    "category_icon": "warehouse",
+    "category_color": "#EAB308",
+    "subcategory": null,
+    "payment_method_id": null,
+    "payment_method_name": null,
+    "recurrence": "mensal",
+    "custom_interval_months": null,
+    "due_day": 3,
+    "duration_mode": "meses",
+    "duration_months": 6,
+    "end_date": null,
+    "start_date": "2026-01",
+    "active": 0,
+    "created_at": 1766000000042
+   }
+  ],
+  "credit_card_invoices": [
+   {
+    "id": "inv-card-1766000000030-2026-11-25",
+    "credit_card_id": "card-1766000000030",
+    "period_start": "2026-10-26",
+    "period_end": "2026-11-25",
+    "due_date": "2026-12-05",
+    "total_amount": 240,
+    "paid_amount": 240,
+    "status": "paid",
+    "created_at": 1766000000060
+   }
+  ],
+  "invoice_payments": [
+   {
+    "id": "pay-1766000000061",
+    "credit_card_id": "card-1766000000030",
+    "invoice_id": "inv-card-1766000000030-2026-11-25",
+    "amount": 240,
+    "date": "2026-12-05",
+    "note": "",
+    "created_at": 1766000000061
+   }
+  ],
+  "app_settings": [
+   {
+    "key": "privacy_mode",
+    "value": "false"
+   },
+   {
+    "key": "user_name",
+    "value": "Pessoa Teste"
+   },
+   {
+    "key": "auto_open_amount_keyboard",
+    "value": "false"
+   },
+   {
+    "key": "month_close_day",
+    "value": "last_business_day"
+   },
+   {
+    "key": "couple_sync_folder_id",
+    "value": "pasta-teste"
+   },
+   {
+    "key": "couple_device_role",
+    "value": "userA"
+   },
+   {
+    "key": "couple_partner_name",
+    "value": "Parceira Teste"
+   },
+   {
+    "key": "couple_secret_key",
+    "value": "chave-teste"
+   },
+   {
+    "key": "household_mode",
+    "value": "single_income"
+   },
+   {
+    "key": "household_earner",
+    "value": "me"
+   },
+   {
+    "key": "household_updated_at",
+    "value": "1798444633270"
+   }
+  ],
+  "category_rules": [
+   {
+    "id": "rule-1",
+    "pattern": "racao",
+    "category_id": "cat-1766000000010",
+    "category_name": "Aquário",
+    "subcategory": "Ração",
+    "payment_method_id": "pm-1766000000020",
+    "payment_method_name": "Vale Azul",
+    "match_count": 4,
+    "last_used_at": 1766000000081
+   }
+  ],
+  "tags": [
+   {
+    "id": "tag-viagem",
+    "name": "Viagem",
+    "color": "#06B6D4",
+    "icon": "airplane-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-reforma",
+    "name": "Reforma",
+    "color": "#F59E0B",
+    "icon": "hammer-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-trabalho",
+    "name": "Trabalho",
+    "color": "#8B5CF6",
+    "icon": "briefcase-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-lazer",
+    "name": "Passeio",
+    "color": "#10B981",
+    "icon": "happy-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-1766000000080",
+    "name": "Mudança",
+    "color": "#F97316",
+    "icon": "cube-outline",
+    "created_at": 1766000000080
+   }
+  ],
+  "transaction_tags": [
+   {
+    "transaction_id": "tx-1",
+    "tag_id": "tag-1766000000080"
+   },
+   {
+    "transaction_id": "tx-6",
+    "tag_id": "tag-viagem"
+   }
+  ],
+  "couple_settlements": [
+   {
+    "id": "settlement-2026-11",
+    "month_key": "2026-11",
+    "my_calculated_income": 2300,
+    "my_override_income": null,
+    "partner_income": 1700,
+    "my_weight_pct": 57.5,
+    "partner_weight_pct": 42.5,
+    "is_manual_weight": 0,
+    "my_paid_total": 80,
+    "partner_paid_total": 0,
+    "net_receiver": "me",
+    "net_settlement_amount": 34,
+    "status": "open",
+    "settlement_transaction_id": null,
+    "settled_at": null,
+    "updated_at": 1766000000082
+   },
+   {
+    "id": "settlement-2026-12",
+    "month_key": "2026-12",
+    "my_calculated_income": 0,
+    "my_override_income": 2500,
+    "partner_income": 1700,
+    "my_weight_pct": 60,
+    "partner_weight_pct": 40,
+    "is_manual_weight": 1,
+    "my_paid_total": 0,
+    "partner_paid_total": 45.5,
+    "net_receiver": "partner",
+    "net_settlement_amount": 27.3,
+    "status": "open",
+    "settlement_transaction_id": null,
+    "settled_at": null,
+    "updated_at": 1766000000083
+   }
+  ],
+  "couple_goals": [
+   {
+    "id": "cg-1",
+    "name": "Sofá novo",
+    "target_amount": 2000,
+    "target_date": "2027-06-01",
+    "icon": "heart",
+    "color": "#8B5CF6",
+    "my_contributed": 350,
+    "partner_contributed": 150.75,
+    "created_at": 1766000000084,
+    "updated_at": 1766000000085,
+    "is_deleted": 0
+   }
+  ],
+  "couple_split_rules": [
+   {
+    "id": "sr-1",
+    "category_id": "cat-1766000000010",
+    "subcategory": "",
+    "mode": "proportional",
+    "my_pct": null,
+    "created_at": 1,
+    "updated_at": 1
+   },
+   {
+    "id": "sr-2",
+    "category_id": "cat-1766000000010",
+    "subcategory": "Ração",
+    "mode": "fixed",
+    "my_pct": 70,
+    "created_at": 1,
+    "updated_at": 1
+   }
+  ],
+  "closures": [
+   {
+    "id": "clo-1",
+    "kind": "month_close",
+    "scope_mode": "custom_range",
+    "period_start": "2026-11-01",
+    "period_end": "2026-11-30",
+    "status": "confirmed",
+    "item_count": 3,
+    "my_paid": 0,
+    "partner_paid": 0,
+    "net_receiver": null,
+    "net_amount": 0,
+    "transfer_transaction_id": null,
+    "account_id": null,
+    "snapshot_json": "{\"month\":\"2026-11\"}",
+    "created_at": 1766000000070,
+    "confirmed_at": 1766000000071
+   },
+   {
+    "id": "clo-2",
+    "kind": "couple_settlement",
+    "scope_mode": "open_until",
+    "period_start": "2026-11-01",
+    "period_end": "2026-11-30",
+    "status": "confirmed",
+    "item_count": 1,
+    "my_paid": 80,
+    "partner_paid": 0,
+    "net_receiver": "me",
+    "net_amount": 32,
+    "transfer_transaction_id": "tx-acerto",
+    "account_id": "acc-1766000000001-ab12",
+    "snapshot_json": null,
+    "created_at": 1766000000072,
+    "confirmed_at": 1766000000073
+   }
+  ],
+  "sync_tombstones": [
+   {
+    "id": "tx-apagado",
+    "deleted_at": 1766000000095
+   }
+  ],
+  "notification_inbox": [
+   {
+    "id": "ntf-1",
+    "raw_hash": "h1",
+    "source_package": "com.nu.production",
+    "institution": "nubank",
+    "modality": "conta",
+    "intent": "compra",
+    "amount_cents": 1990,
+    "merchant": "Loja Fictícia",
+    "merchant_norm": "loja ficticia",
+    "last_digits": null,
+    "occurred_at": 1766000000090,
+    "raw_text": "Compra de R$ 19,90",
+    "status": "pending",
+    "account_id": "acc-1766000000001-ab12",
+    "credit_card_id": null,
+    "category_id": null,
+    "subcategory": null,
+    "is_shared": 0,
+    "requires_review": 0,
+    "duplicate_of_tx_id": null,
+    "merged_into_id": null,
+    "transaction_id": null,
+    "approval_batch_id": null,
+    "created_at": 1766000000090,
+    "updated_at": 1766000000090,
+    "payment_method_id": null
+   }
+  ],
+  "house_budgets": [
+   {
+    "key": "total",
+    "name": "Total da casa",
+    "icon": "home",
+    "color": "#8B5CF6",
+    "amount": 2000,
+    "updated_at": 1798444633270,
+    "is_deleted": 0
+   },
+   {
+    "key": "cat:alimentacao",
+    "name": "Alimentação",
+    "icon": "restaurant",
+    "color": "#F59E0B",
+    "amount": 600,
+    "updated_at": 1798444633272,
+    "is_deleted": 0
+   }
+  ],
+  "spending_events": [
+   {
+    "id": "evt-1798444633270-x1jkn",
+    "name": "Viagem fictícia",
+    "start_date": "2026-12-20",
+    "end_date": "2026-12-29",
+    "budget": 1500,
+    "color": "#06B6D4",
+    "created_at": 1798444633270
+   },
+   {
+    "id": "evt-1798444633270-n0loo",
+    "name": "Festa fictícia",
+    "start_date": "2027-02-10",
+    "end_date": "2027-02-10",
+    "budget": null,
+    "color": "#F59E0B",
+    "created_at": 1798444633270
+   }
+  ],
+  "fixed_expense_skips": [
+   {
+    "fixed_expense_id": "fix-1766000000040",
+    "due_date": "2026-12-08",
+    "created_at": 1766000000060
+   },
+   {
+    "fixed_expense_id": "fix-1766000000040",
+    "due_date": "2027-01-08",
+    "created_at": 1766000000061
+   }
+  ]
+ },
+ "backup": {
+  "version": 8,
+  "exportedAt": "2026-12-29T12:00:00.000Z",
+  "categories": [
+   {
+    "id": "cat-alimentacao",
+    "name": "Alimentação",
+    "classification": "despesa_variavel",
+    "icon": "restaurant",
+    "color": "#F59E0B",
+    "subcategories": [
+     "Supermercado",
+     "Restaurante",
+     "Lanches & Fast Food",
+     "Delivery",
+     "Padaria & Café",
+     "Hortifruti",
+     "Açougue",
+     "Bebidas",
+     "Doces"
+    ],
+    "order": 0,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-transporte",
+    "name": "Transporte",
+    "classification": "despesa_variavel",
+    "icon": "directions-car",
+    "color": "#06B6D4",
+    "subcategories": [
+     "Apps (Uber/99)",
+     "Transporte Público",
+     "Combustível",
+     "Estacionamento & Pedágio",
+     "Manutenção & IPVA",
+     "Carona"
+    ],
+    "order": 1,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-compras-lazer",
+    "name": "Compras & Lazer",
+    "classification": "despesa_variavel",
+    "icon": "shopping-cart",
+    "color": "#EC4899",
+    "subcategories": [
+     "Compras Gerais",
+     "Vestuário",
+     "Eletrônicos",
+     "Cinema, Shows & Eventos",
+     "Games",
+     "Hobbies"
+    ],
+    "order": 2,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-cuidados",
+    "name": "Cuidados Pessoais",
+    "classification": "despesa_variavel",
+    "icon": "content-cut",
+    "color": "#F97316",
+    "subcategories": [
+     "Barbearia / Salão",
+     "Cosméticos & Higiene"
+    ],
+    "order": 3,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-esportes",
+    "name": "Esportes",
+    "classification": "despesa_variavel",
+    "icon": "sports-soccer",
+    "color": "#10B981",
+    "subcategories": [
+     "Futebol",
+     "Equipamentos",
+     "Outros Esportes"
+    ],
+    "order": 4,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-saude",
+    "name": "Saúde",
+    "classification": "despesa_variavel",
+    "icon": "medical-services",
+    "color": "#F43F5E",
+    "subcategories": [
+     "Farmácia",
+     "Consultas & Exames",
+     "Dentista"
+    ],
+    "order": 5,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-presentes",
+    "name": "Presentes",
+    "classification": "despesa_variavel",
+    "icon": "card-giftcard",
+    "color": "#A855F7",
+    "subcategories": [
+     "Família",
+     "Amigos",
+     "Parceiro(a)",
+     "Eventos"
+    ],
+    "order": 6,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-viagens",
+    "name": "Viagens",
+    "classification": "despesa_variavel",
+    "icon": "flight",
+    "color": "#38BDF8",
+    "subcategories": [
+     "Hospedagem",
+     "Passeios",
+     "Pacotes",
+     "Seguro Viagem"
+    ],
+    "order": 7,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-diversos",
+    "name": "Outros Gastos",
+    "classification": "despesa_variavel",
+    "icon": "category",
+    "color": "#64748B",
+    "subcategories": [
+     "Impostos & Taxas",
+     "Doações",
+     "Diversos"
+    ],
+    "order": 8,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-moradia",
+    "name": "Moradia",
+    "classification": "despesa_fixa",
+    "icon": "home",
+    "color": "#6366F1",
+    "subcategories": [
+     "Aluguel / Financiamento",
+     "Condomínio",
+     "IPTU",
+     "Casa & Móveis"
+    ],
+    "order": 9,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-contas",
+    "name": "Contas da Casa",
+    "classification": "despesa_fixa",
+    "icon": "receipt-long",
+    "color": "#8B5CF6",
+    "subcategories": [
+     "Luz",
+     "Água",
+     "Gás",
+     "Internet",
+     "Celular"
+    ],
+    "order": 10,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-assinaturas",
+    "name": "Assinaturas",
+    "classification": "despesa_fixa",
+    "icon": "subscriptions",
+    "color": "#3B82F6",
+    "subcategories": [
+     "Streaming",
+     "Música",
+     "IA",
+     "Apps & Nuvem"
+    ],
+    "order": 11,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-bem-estar",
+    "name": "Bem-Estar",
+    "classification": "despesa_fixa",
+    "icon": "fitness-center",
+    "color": "#14B8A6",
+    "subcategories": [
+     "Academia",
+     "Pilates",
+     "Terapia"
+    ],
+    "order": 12,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-educacao",
+    "name": "Educação",
+    "classification": "despesa_fixa",
+    "icon": "school",
+    "color": "#EAB308",
+    "subcategories": [
+     "Cursos & Pós",
+     "Idiomas",
+     "Livros & Materiais"
+    ],
+    "order": 13,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-salario",
+    "name": "Salário & Benefícios",
+    "classification": "receita",
+    "icon": "payments",
+    "color": "#10B981",
+    "subcategories": [
+     "Salário",
+     "Vale Alimentação",
+     "13º Salário",
+     "Férias",
+     "PLR"
+    ],
+    "order": 14,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-reembolsos",
+    "name": "Reembolsos",
+    "classification": "receita",
+    "icon": "replay",
+    "color": "#34D399",
+    "subcategories": [
+     "Família",
+     "Amigos",
+     "Empresa"
+    ],
+    "order": 15,
+    "includeInCoupleIncome": false,
+    "isActive": true
+   },
+   {
+    "id": "cat-rendimentos",
+    "name": "Rendimentos",
+    "classification": "receita",
+    "icon": "trending-up",
+    "color": "#14B8A6",
+    "subcategories": [
+     "Juros",
+     "Dividendos",
+     "Cashback"
+    ],
+    "order": 16,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-outras-entradas",
+    "name": "Outras Entradas",
+    "classification": "receita",
+    "icon": "redeem",
+    "color": "#84CC16",
+    "subcategories": [
+     "Vendas",
+     "Freelance",
+     "Presentes"
+    ],
+    "order": 17,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-1766000000010",
+    "name": "Aquário",
+    "classification": "despesa_variavel",
+    "icon": "pets",
+    "color": "#14B8A6",
+    "budgetLimit": 150.5,
+    "favoriteSubcategory": "Ração",
+    "subcategories": [
+     "Ração",
+     "Plantas & Pedras"
+    ],
+    "order": 30,
+    "accountId": "acc-1766000000001-ab12",
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-1766000000011",
+    "name": "Aluguel do Box",
+    "classification": "despesa_fixa",
+    "icon": "warehouse",
+    "color": "#EAB308",
+    "subcategories": [],
+    "order": 31,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-1766000000012",
+    "name": "Freela",
+    "classification": "receita",
+    "icon": "work",
+    "color": "#10B981",
+    "subcategories": [
+     "Projeto avulso"
+    ],
+    "order": 32,
+    "accountId": "acc-1766000000001-ab12",
+    "includeInCoupleIncome": false,
+    "isActive": true
+   },
+   {
+    "id": "cat-1766000000013",
+    "name": "Categoria Inativa",
+    "classification": "despesa_variavel",
+    "icon": "block",
+    "color": "#64748B",
+    "subcategories": [],
+    "order": 33,
+    "includeInCoupleIncome": true,
+    "isActive": false
+   },
+   {
+    "id": "cat-transferencia",
+    "name": "Transferência Interna",
+    "classification": "despesa_variavel",
+    "icon": "swap-horiz",
+    "color": "#06B6D4",
+    "subcategories": [],
+    "order": 999,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-ajuste",
+    "name": "Ajuste de Saldo",
+    "classification": "despesa_variavel",
+    "icon": "tune",
+    "color": "#94A3B8",
+    "subcategories": [],
+    "order": 1000,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   },
+   {
+    "id": "cat-fatura",
+    "name": "Fatura do Cartão",
+    "classification": "despesa_variavel",
+    "icon": "credit-card",
+    "color": "#94A3B8",
+    "subcategories": [],
+    "order": 1001,
+    "includeInCoupleIncome": true,
+    "isActive": true
+   }
+  ],
+  "transactions": [
+   {
+    "id": "tx-v3-casa",
+    "title": "Feira da casa",
+    "amount": 45.9,
+    "date": "2026-12-22T09:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-alimentacao",
+    "categoryName": "Alimentação",
+    "categoryIcon": "restaurant",
+    "categoryColor": "#F59E0B",
+    "paymentMethodId": "pm-1",
+    "paymentMethodName": "PIX",
+    "accountId": "acc-main",
+    "isShared": true,
+    "paidBy": "me",
+    "customMyWeightPct": 100,
+    "customPartnerWeightPct": 0,
+    "houseFunding": "house",
+    "isFixed": false,
+    "createdAt": 1798444633273
+   },
+   {
+    "id": "tx-v3-viagem",
+    "title": "Almoço na viagem",
+    "amount": 45.9,
+    "date": "2026-12-21T12:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-alimentacao",
+    "categoryName": "Alimentação",
+    "categoryIcon": "restaurant",
+    "categoryColor": "#F59E0B",
+    "paymentMethodId": "pm-1",
+    "paymentMethodName": "PIX",
+    "accountId": "acc-main",
+    "isShared": false,
+    "paidBy": "me",
+    "eventId": "evt-1798444633270-x1jkn",
+    "isFixed": false,
+    "createdAt": 1798444633272
+   },
+   {
+    "id": "tx-5",
+    "title": "Filtro 2/2",
+    "amount": 120,
+    "date": "2026-12-12T12:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "categoryIcon": "pets",
+    "categoryColor": "#14B8A6",
+    "paymentMethodName": "Cartão de Crédito",
+    "creditCardId": "card-1766000000030",
+    "isShared": false,
+    "paidBy": "me",
+    "isFixed": false,
+    "installmentGroupId": "grp-1",
+    "installmentNumber": 2,
+    "totalInstallments": 2,
+    "createdAt": 5
+   },
+   {
+    "id": "tx-9",
+    "title": "Ajuste de saldo",
+    "amount": -12.34,
+    "date": "2026-12-06T08:00",
+    "classification": "ajuste_saldo",
+    "categoryId": "cat-ajuste",
+    "categoryName": "Ajuste de Saldo",
+    "categoryIcon": "tune",
+    "categoryColor": "#64748B",
+    "accountId": "acc-1766000000001-ab12",
+    "isShared": false,
+    "paidBy": "me",
+    "isFixed": false,
+    "createdAt": 9
+   },
+   {
+    "id": "tx-inv-pay-1766000000061",
+    "title": "Fatura Cartão Azul",
+    "amount": 240,
+    "date": "2026-12-05T12:00",
+    "classification": "pagamento_fatura",
+    "categoryId": "cat-fatura",
+    "categoryName": "Pagamento de Fatura",
+    "categoryIcon": "credit-card",
+    "categoryColor": "#8B5CF6",
+    "accountId": "acc-1766000000001-ab12",
+    "isShared": false,
+    "paidBy": "me",
+    "isFixed": false,
+    "createdAt": 10
+   },
+   {
+    "id": "tx-8",
+    "title": "Guardar",
+    "amount": 300,
+    "date": "2026-12-05T08:00",
+    "classification": "transferencia_interna",
+    "categoryId": "cat-transferencia",
+    "categoryName": "Transferência",
+    "categoryIcon": "swap-horiz",
+    "categoryColor": "#06B6D4",
+    "accountId": "acc-1766000000001-ab12",
+    "savingsGoalId": "goal-1766000000050",
+    "transferType": "bank_to_vault",
+    "isShared": false,
+    "paidBy": "me",
+    "isFixed": false,
+    "createdAt": 8
+   },
+   {
+    "id": "tx-7",
+    "title": "Farmácia dela",
+    "amount": 45.5,
+    "date": "2026-12-02T19:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "categoryIcon": "pets",
+    "categoryColor": "#14B8A6",
+    "isShared": true,
+    "paidBy": "partner",
+    "isFixed": false,
+    "createdAt": 7
+   },
+   {
+    "id": "tx-acerto",
+    "title": "Acerto",
+    "amount": 32,
+    "date": "2026-11-30T12:00",
+    "classification": "transferencia_interna",
+    "categoryId": "cat-transferencia",
+    "categoryName": "Transferência",
+    "categoryIcon": "swap-horiz",
+    "categoryColor": "#06B6D4",
+    "destinationAccountId": "acc-1766000000001-ab12",
+    "transferType": "bank_to_bank",
+    "isShared": false,
+    "paidBy": "me",
+    "settlementId": "clo-2",
+    "isFixed": false,
+    "createdAt": 11
+   },
+   {
+    "id": "tx-6",
+    "title": "Mercado a dois",
+    "amount": 80,
+    "date": "2026-11-20T19:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "categoryIcon": "pets",
+    "categoryColor": "#14B8A6",
+    "accountId": "acc-1766000000001-ab12",
+    "isShared": true,
+    "paidBy": "me",
+    "customMyWeightPct": 60,
+    "customPartnerWeightPct": 40,
+    "settlementId": "clo-2",
+    "isFixed": false,
+    "createdAt": 6
+   },
+   {
+    "id": "tx-4",
+    "title": "Filtro 1/2",
+    "amount": 120,
+    "date": "2026-11-12T12:00",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "categoryIcon": "pets",
+    "categoryColor": "#14B8A6",
+    "paymentMethodName": "Cartão de Crédito",
+    "creditCardId": "card-1766000000030",
+    "isShared": false,
+    "paidBy": "me",
+    "isFixed": false,
+    "installmentGroupId": "grp-1",
+    "installmentNumber": 1,
+    "totalInstallments": 2,
+    "createdAt": 4
+   },
+   {
+    "id": "tx-1",
+    "title": "Ração",
+    "description": "pacote grande",
+    "amount": 89.9,
+    "date": "2026-11-10T18:20",
+    "classification": "despesa_variavel",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "categoryIcon": "pets",
+    "categoryColor": "#14B8A6",
+    "subcategory": "Ração",
+    "paymentMethodId": "pm-1766000000020",
+    "paymentMethodName": "Vale Azul",
+    "accountId": "acc-1766000000002-cd34",
+    "isShared": false,
+    "paidBy": "me",
+    "closureId": "clo-1",
+    "isFixed": false,
+    "createdAt": 1
+   },
+   {
+    "id": "tx-3",
+    "title": "Box 12",
+    "amount": 189.9,
+    "date": "2026-11-08T12:00",
+    "classification": "despesa_fixa",
+    "categoryId": "cat-1766000000011",
+    "categoryName": "Aluguel do Box",
+    "categoryIcon": "warehouse",
+    "categoryColor": "#EAB308",
+    "paymentMethodId": "pm-1766000000021",
+    "paymentMethodName": "Forma sem conta",
+    "isShared": false,
+    "paidBy": "me",
+    "closureId": "clo-1",
+    "isFixed": true,
+    "fixedExpenseId": "fix-1766000000040",
+    "createdAt": 3
+   },
+   {
+    "id": "tx-2",
+    "title": "Freela",
+    "description": "",
+    "amount": 2300,
+    "date": "2026-11-05T09:00",
+    "classification": "receita",
+    "categoryId": "cat-1766000000012",
+    "categoryName": "Freela",
+    "categoryIcon": "work",
+    "categoryColor": "#10B981",
+    "subcategory": "Projeto avulso",
+    "accountId": "acc-1766000000001-ab12",
+    "isShared": false,
+    "paidBy": "me",
+    "closureId": "clo-1",
+    "isFixed": false,
+    "importHash": "hash-1",
+    "externalId": "fitid-1",
+    "createdAt": 2,
+    "updatedAt": 1766000000099
+   }
+  ],
+  "paymentMethods": [
+   {
+    "id": "pm-1",
+    "name": "PIX",
+    "icon": "flash-outline",
+    "color": "#10B981",
+    "isFavorite": true,
+    "order": 0,
+    "accountId": "acc-main"
+   },
+   {
+    "id": "pm-3",
+    "name": "Cartão de Débito",
+    "icon": "wallet-outline",
+    "color": "#06B6D4",
+    "isFavorite": false,
+    "order": 1,
+    "accountId": "acc-main"
+   },
+   {
+    "id": "pm-2",
+    "name": "Cartão de Crédito",
+    "icon": "card-outline",
+    "color": "#8B5CF6",
+    "isFavorite": false,
+    "order": 2
+   },
+   {
+    "id": "pm-voucher",
+    "name": "Vale / Voucher",
+    "icon": "receipt-outline",
+    "color": "#F59E0B",
+    "isFavorite": false,
+    "order": 3,
+    "accountId": "acc-voucher"
+   },
+   {
+    "id": "pm-4",
+    "name": "Dinheiro",
+    "icon": "cash-outline",
+    "color": "#84CC16",
+    "isFavorite": false,
+    "order": 4,
+    "accountId": "acc-cash"
+   },
+   {
+    "id": "pm-1766000000020",
+    "name": "Vale Azul",
+    "icon": "gift-outline",
+    "color": "#EC4899",
+    "isFavorite": false,
+    "order": 9,
+    "accountId": "acc-1766000000002-cd34"
+   },
+   {
+    "id": "pm-1766000000021",
+    "name": "Forma sem conta",
+    "icon": "card-outline",
+    "color": "#8B5CF6",
+    "isFavorite": false,
+    "order": 10
+   }
+  ],
+  "accounts": [
+   {
+    "id": "acc-main",
+    "name": "Conta Corrente",
+    "type": "checking",
+    "balance": -91.8,
+    "color": "#10B981",
+    "icon": "account-balance",
+    "isFavorite": true,
+    "isActive": true,
+    "order": 0,
+    "createdAt": 1798426080996
+   },
+   {
+    "id": "acc-reserva",
+    "name": "Reserva / Poupança",
+    "type": "investment",
+    "balance": 0,
+    "color": "#8B5CF6",
+    "icon": "savings",
+    "isFavorite": false,
+    "isActive": true,
+    "order": 1,
+    "createdAt": 1798426080996
+   },
+   {
+    "id": "acc-voucher",
+    "name": "Vale Alimentação / Refeição",
+    "type": "voucher",
+    "balance": 0,
+    "color": "#F59E0B",
+    "icon": "restaurant",
+    "isFavorite": false,
+    "isActive": true,
+    "order": 2,
+    "createdAt": 1798426080996
+   },
+   {
+    "id": "acc-cash",
+    "name": "Dinheiro",
+    "type": "cash",
+    "balance": 0,
+    "color": "#84CC16",
+    "icon": "payments",
+    "isFavorite": false,
+    "isActive": true,
+    "order": 3,
+    "createdAt": 1798426080996
+   },
+   {
+    "id": "acc-1766000000001-ab12",
+    "name": "Banco Azul",
+    "type": "checking",
+    "balance": 1520.37,
+    "color": "#38BDF8",
+    "icon": "business-outline",
+    "isFavorite": true,
+    "isActive": true,
+    "order": 10,
+    "createdAt": 1766000000001,
+    "institution": "nubank",
+    "modality": "conta"
+   },
+   {
+    "id": "acc-1766000000002-cd34",
+    "name": "Vale Refeição Azul",
+    "type": "voucher",
+    "balance": 311.05,
+    "color": "#EC4899",
+    "icon": "restaurant",
+    "isFavorite": false,
+    "isActive": true,
+    "order": 11,
+    "createdAt": 1766000000002,
+    "institution": "swile",
+    "modality": "voucher"
+   },
+   {
+    "id": "acc-1766000000003-ef56",
+    "name": "Conta Antiga",
+    "type": "checking",
+    "balance": -42.1,
+    "color": "#64748B",
+    "icon": "business-outline",
+    "isFavorite": false,
+    "isActive": false,
+    "order": 12,
+    "createdAt": 1766000000003
+   },
+   {
+    "id": "acc-1766000000004-gh78",
+    "name": "Investimentos",
+    "type": "investment",
+    "balance": 9800,
+    "color": "#8B5CF6",
+    "icon": "savings",
+    "isFavorite": false,
+    "isActive": true,
+    "order": 13,
+    "createdAt": 1766000000004
+   }
+  ],
+  "creditCards": [
+   {
+    "id": "card-1766000000030",
+    "name": "Cartão Azul",
+    "lastDigits": "4321",
+    "limit": 3500,
+    "closingDay": 25,
+    "dueDay": 5,
+    "color": "#8B5CF6",
+    "icon": "card-outline",
+    "accountId": "acc-1766000000001-ab12",
+    "isActive": true,
+    "createdAt": 1766000000030,
+    "institution": "nubank"
+   }
+  ],
+  "creditCardInvoices": [
+   {
+    "id": "inv-card-1766000000030-2026-11-25",
+    "creditCardId": "card-1766000000030",
+    "periodStart": "2026-10-26",
+    "periodEnd": "2026-11-25",
+    "dueDate": "2026-12-05",
+    "totalAmount": 240,
+    "paidAmount": 240,
+    "status": "paid",
+    "createdAt": 1766000000060
+   }
+  ],
+  "invoicePayments": [
+   {
+    "id": "pay-1766000000061",
+    "creditCardId": "card-1766000000030",
+    "invoiceId": "inv-card-1766000000030-2026-11-25",
+    "amount": 240,
+    "date": "2026-12-05",
+    "note": "",
+    "createdAt": 1766000000061
+   }
+  ],
+  "savingsGoals": [
+   {
+    "id": "goal-1766000000050",
+    "name": "Reserva",
+    "targetAmount": 10000,
+    "currentAmount": 2500.25,
+    "targetDate": "2027-12-01",
+    "color": "#F59E0B",
+    "icon": "cube",
+    "accountId": "acc-1766000000001-ab12",
+    "yieldLabel": "100% CDI",
+    "autoAmount": 300,
+    "autoDay": 5,
+    "autoAccountId": "acc-1766000000001-ab12",
+    "isCompleted": false,
+    "createdAt": 1766000000050
+   },
+   {
+    "id": "goal-1766000000051",
+    "name": "Seguro anual",
+    "targetAmount": 0,
+    "currentAmount": 400,
+    "color": "#F59E0B",
+    "icon": "cube",
+    "accountId": "acc-1766000000001-ab12",
+    "autoDay": 5,
+    "provisionFixedId": "fix-1766000000041",
+    "isCompleted": false,
+    "createdAt": 1766000000051
+   }
+  ],
+  "fixedExpenses": [
+   {
+    "id": "fix-1766000000042",
+    "title": "Curso encerrado",
+    "amount": 99.99,
+    "categoryId": "cat-1766000000011",
+    "categoryName": "Aluguel do Box",
+    "categoryIcon": "warehouse",
+    "categoryColor": "#EAB308",
+    "recurrence": "mensal",
+    "dueDay": 3,
+    "durationMode": "meses",
+    "durationMonths": 6,
+    "startDate": "2026-01",
+    "active": false,
+    "createdAt": 1766000000042
+   },
+   {
+    "id": "fix-1766000000040",
+    "title": "Box 12",
+    "amount": 189.9,
+    "categoryId": "cat-1766000000011",
+    "categoryName": "Aluguel do Box",
+    "categoryIcon": "warehouse",
+    "categoryColor": "#EAB308",
+    "paymentMethodId": "pm-1766000000021",
+    "paymentMethodName": "Forma sem conta",
+    "recurrence": "mensal",
+    "dueDay": 8,
+    "durationMode": "indeterminada",
+    "startDate": "2026-03",
+    "active": true,
+    "createdAt": 1766000000040,
+    "skippedDates": [
+     "2026-12-08",
+     "2027-01-08"
+    ]
+   },
+   {
+    "id": "fix-1766000000041",
+    "title": "Seguro anual",
+    "amount": 1200,
+    "categoryId": "cat-1766000000011",
+    "categoryName": "Aluguel do Box",
+    "categoryIcon": "warehouse",
+    "categoryColor": "#EAB308",
+    "recurrence": "personalizada",
+    "customIntervalMonths": 12,
+    "dueDay": 15,
+    "durationMode": "indeterminada",
+    "startDate": "2027-02",
+    "active": true,
+    "createdAt": 1766000000041
+   }
+  ],
+  "tags": [
+   {
+    "id": "tag-1766000000080",
+    "name": "Mudança",
+    "color": "#F97316",
+    "icon": "cube-outline",
+    "created_at": 1766000000080
+   },
+   {
+    "id": "tag-lazer",
+    "name": "Passeio",
+    "color": "#10B981",
+    "icon": "happy-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-reforma",
+    "name": "Reforma",
+    "color": "#F59E0B",
+    "icon": "hammer-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-trabalho",
+    "name": "Trabalho",
+    "color": "#8B5CF6",
+    "icon": "briefcase-outline",
+    "created_at": 1798426080996
+   },
+   {
+    "id": "tag-viagem",
+    "name": "Viagem",
+    "color": "#06B6D4",
+    "icon": "airplane-outline",
+    "created_at": 1798426080996
+   }
+  ],
+  "transactionTags": [
+   {
+    "transaction_id": "tx-1",
+    "tag_id": "tag-1766000000080"
+   },
+   {
+    "transaction_id": "tx-6",
+    "tag_id": "tag-viagem"
+   }
+  ],
+  "categoryRules": [
+   {
+    "id": "rule-1",
+    "pattern": "racao",
+    "categoryId": "cat-1766000000010",
+    "categoryName": "Aquário",
+    "subcategory": "Ração",
+    "paymentMethodId": "pm-1766000000020",
+    "paymentMethodName": "Vale Azul",
+    "matchCount": 4,
+    "lastUsedAt": 1766000000081
+   }
+  ],
+  "coupleSettlements": [
+   {
+    "id": "settlement-2026-11",
+    "monthKey": "2026-11",
+    "myCalculatedIncome": 2300,
+    "partnerIncome": 1700,
+    "myWeightPct": 57.5,
+    "partnerWeightPct": 42.5,
+    "isManualWeight": false,
+    "myPaidTotal": 80,
+    "partnerPaidTotal": 0,
+    "netReceiver": "me",
+    "netSettlementAmount": 34,
+    "status": "open",
+    "updatedAt": 1766000000082
+   },
+   {
+    "id": "settlement-2026-12",
+    "monthKey": "2026-12",
+    "myCalculatedIncome": 0,
+    "myOverrideIncome": 2500,
+    "partnerIncome": 1700,
+    "myWeightPct": 60,
+    "partnerWeightPct": 40,
+    "isManualWeight": true,
+    "myPaidTotal": 0,
+    "partnerPaidTotal": 45.5,
+    "netReceiver": "partner",
+    "netSettlementAmount": 27.3,
+    "status": "open",
+    "updatedAt": 1766000000083
+   }
+  ],
+  "coupleGoals": [
+   {
+    "id": "cg-1",
+    "name": "Sofá novo",
+    "targetAmount": 2000,
+    "targetDate": "2027-06-01",
+    "icon": "heart",
+    "color": "#8B5CF6",
+    "myContributed": 350,
+    "partnerContributed": 150.75,
+    "createdAt": 1766000000084,
+    "updatedAt": 1766000000085,
+    "isDeleted": false
+   }
+  ],
+  "coupleSplitRules": [
+   {
+    "id": "sr-1",
+    "categoryId": "cat-1766000000010",
+    "subcategory": "",
+    "mode": "proportional",
+    "myPct": null
+   },
+   {
+    "id": "sr-2",
+    "categoryId": "cat-1766000000010",
+    "subcategory": "Ração",
+    "mode": "fixed",
+    "myPct": 70
+   }
+  ],
+  "houseBudgets": [
+   {
+    "key": "cat:alimentacao",
+    "name": "Alimentação",
+    "icon": "restaurant",
+    "color": "#F59E0B",
+    "amount": 600,
+    "updatedAt": 1798444633272,
+    "isDeleted": false
+   },
+   {
+    "key": "total",
+    "name": "Total da casa",
+    "icon": "home",
+    "color": "#8B5CF6",
+    "amount": 2000,
+    "updatedAt": 1798444633270,
+    "isDeleted": false
+   }
+  ],
+  "spendingEvents": [
+   {
+    "id": "evt-1798444633270-n0loo",
+    "name": "Festa fictícia",
+    "startDate": "2027-02-10",
+    "endDate": "2027-02-10",
+    "budget": null,
+    "color": "#F59E0B",
+    "createdAt": 1798444633270
+   },
+   {
+    "id": "evt-1798444633270-x1jkn",
+    "name": "Viagem fictícia",
+    "startDate": "2026-12-20",
+    "endDate": "2026-12-29",
+    "budget": 1500,
+    "color": "#06B6D4",
+    "createdAt": 1798444633270
+   }
+  ],
+  "closures": [
+   {
+    "id": "clo-1",
+    "kind": "month_close",
+    "scopeMode": "custom_range",
+    "periodStart": "2026-11-01",
+    "periodEnd": "2026-11-30",
+    "status": "confirmed",
+    "itemCount": 3,
+    "myPaid": 0,
+    "partnerPaid": 0,
+    "netReceiver": null,
+    "netAmount": 0,
+    "transferTransactionId": null,
+    "accountId": null,
+    "snapshot": {
+     "month": "2026-11",
+     "itemIds": []
+    },
+    "createdAt": 1766000000070,
+    "confirmedAt": 1766000000071
+   },
+   {
+    "id": "clo-2",
+    "kind": "couple_settlement",
+    "scopeMode": "open_until",
+    "periodStart": "2026-11-01",
+    "periodEnd": "2026-11-30",
+    "status": "confirmed",
+    "itemCount": 1,
+    "myPaid": 80,
+    "partnerPaid": 0,
+    "netReceiver": "me",
+    "netAmount": 32,
+    "transferTransactionId": "tx-acerto",
+    "accountId": "acc-1766000000001-ab12",
+    "snapshot": null,
+    "createdAt": 1766000000072,
+    "confirmedAt": 1766000000073
+   }
+  ],
+  "appSettings": [
+   {
+    "key": "privacy_mode",
+    "value": "false"
+   },
+   {
+    "key": "user_name",
+    "value": "Pessoa Teste"
+   },
+   {
+    "key": "auto_open_amount_keyboard",
+    "value": "false"
+   },
+   {
+    "key": "month_close_day",
+    "value": "last_business_day"
+   },
+   {
+    "key": "couple_partner_name",
+    "value": "Parceira Teste"
+   },
+   {
+    "key": "household_mode",
+    "value": "single_income"
+   },
+   {
+    "key": "household_earner",
+    "value": "me"
+   },
+   {
+    "key": "household_updated_at",
+    "value": "1798444633270"
+   }
+  ]
+ }
+}

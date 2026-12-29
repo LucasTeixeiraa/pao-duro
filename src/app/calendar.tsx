@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,6 +16,7 @@ import { useTransactionActions } from '../hooks/useTransactionActions';
 import { useFinancial } from '../context/FinancialContext';
 import { colors } from '../theme/colors';
 import { layout, spacing } from '../theme/spacing';
+import { getSkipsOf } from '../utils/recurrence';
 
 const weekDayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -26,11 +28,21 @@ export default function FinancialCalendarScreen() {
     cashFlowDays,
     isPrivacyMode,
     transactions,
+    fixedExpenses,
+    unskipFixedExpenseDates,
   } = useFinancial();
   const actions = useTransactionActions();
   const openTransaction = (id: string) => {
     const tx = transactions.find((t) => t.id === id);
     if (tx) actions.setEditing(tx);
+  };
+
+  const unskip = (fixedExpenseId: string, dueDate: string) => {
+    const fe = fixedExpenses.find((f) => f.id === fixedExpenseId);
+    if (!fe) return;
+    unskipFixedExpenseDates(fe.id, getSkipsOf(fe, dueDate)).catch((err) =>
+      Alert.alert('Não foi possível desfazer', err instanceof Error ? err.message : 'Tente novamente.')
+    );
   };
 
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(() => {
@@ -48,8 +60,12 @@ export default function FinancialCalendarScreen() {
   const month = parseInt(parts[1], 10);
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0 = Domingo
 
-  // Dias em branco antes do dia 1
-  const leadingBlanks = Array.from({ length: firstDayOfWeek });
+  // Uma linha por semana, sempre com 7 células: quebrar por largura (100/7%) sobrava num arredondamento
+  // e empurrava o sábado para a linha de baixo
+  const cells = [...Array.from({ length: firstDayOfWeek }, () => null), ...cashFlowDays];
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, week) =>
+    Array.from({ length: 7 }, (__, weekday) => cells[week * 7 + weekday] ?? null)
+  );
 
   return (
     <ScreenContainer>
@@ -69,63 +85,64 @@ export default function FinancialCalendarScreen() {
         </View>
 
         {/* Grade de Dias */}
-        <View style={styles.daysGrid}>
-          {leadingBlanks.map((_, idx) => (
-            <View key={`blank-${idx}`} style={styles.dayCellBlank} />
+        <View>
+          {weeks.map((week, weekIndex) => (
+            <View key={weekIndex} style={styles.week}>
+              {week.map((day, weekday) => {
+                if (!day) return <View key={`blank-${weekday}`} style={styles.dayCell} />;
+                const isSelected = day.dayNumber === selectedDayNumber;
+                const hasIncome = day.items.some((i) => i.type === 'income');
+                const hasExpense = day.items.some((i) => i.type !== 'income' && !i.isSkipped);
+
+                return (
+                  <TouchableOpacity
+                    key={day.date}
+                    style={[
+                      styles.dayCell,
+                      isSelected && styles.dayCellSelected,
+                      day.isToday && !isSelected && styles.dayCellToday,
+                    ]}
+                    onPress={() => setSelectedDayNumber(day.dayNumber)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`Dia ${day.dayNumber}${day.items.length ? `, ${day.items.length} ${day.items.length === 1 ? 'item' : 'itens'}` : ''}`}
+                  >
+                    <Text
+                      style={[
+                        styles.dayText,
+                        day.isToday && styles.dayTextToday,
+                        // Por último: no dia de hoje escolhido, o texto precisa ler sobre o fundo verde
+                        isSelected && styles.dayTextSelected,
+                      ]}
+                    >
+                      {day.dayNumber}
+                    </Text>
+
+                    {/* Pontos de Lançamento / Obrigações */}
+                    <View style={styles.dotsRow}>
+                      {hasIncome && (
+                        <View
+                          style={[
+                            styles.dot,
+                            { backgroundColor: isSelected ? colors.onPrimary : colors.income },
+                          ]}
+                        />
+                      )}
+                      {hasExpense && (
+                        <View
+                          style={[
+                            styles.dot,
+                            { backgroundColor: isSelected ? colors.onPrimary : colors.expense },
+                          ]}
+                        />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           ))}
-
-          {cashFlowDays.map((day) => {
-            const isSelected = day.dayNumber === selectedDayNumber;
-            const hasIncome = day.items.some((i) => i.type === 'income');
-            const hasExpense = day.items.some((i) => i.type !== 'income');
-
-            return (
-              <TouchableOpacity
-                key={day.date}
-                style={[
-                  styles.dayCell,
-                  isSelected && styles.dayCellSelected,
-                  day.isToday && !isSelected && styles.dayCellToday,
-                ]}
-                onPress={() => setSelectedDayNumber(day.dayNumber)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`Dia ${day.dayNumber}${day.items.length ? `, ${day.items.length} ${day.items.length === 1 ? 'item' : 'itens'}` : ''}`}
-              >
-                <Text
-                  style={[
-                    styles.dayText,
-                    day.isToday && styles.dayTextToday,
-                    // Por último: no dia de hoje escolhido, o texto precisa ler sobre o fundo verde
-                    isSelected && styles.dayTextSelected,
-                  ]}
-                >
-                  {day.dayNumber}
-                </Text>
-
-                {/* Pontos de Lançamento / Obrigações */}
-                <View style={styles.dotsRow}>
-                  {hasIncome && (
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: isSelected ? colors.onPrimary : colors.income },
-                      ]}
-                    />
-                  )}
-                  {hasExpense && (
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: isSelected ? colors.onPrimary : colors.expense },
-                      ]}
-                    />
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
         </View>
       </View>
 
@@ -136,6 +153,7 @@ export default function FinancialCalendarScreen() {
           parts={parts}
           isPrivacyMode={isPrivacyMode}
           onPressTransaction={openTransaction}
+          onUnskip={unskip}
         />
       )}
       <TransactionActionModals actions={actions} />
@@ -164,22 +182,17 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   weekDayLabel: {
-    width: `${100 / 7}%`,
+    flex: 1,
     textAlign: 'center',
     fontSize: 11,
     fontWeight: '700',
     color: colors.textMuted,
   },
-  daysGrid: {
+  week: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  dayCellBlank: {
-    width: `${100 / 7}%`,
-    height: layout.touchTarget,
   },
   dayCell: {
-    width: `${100 / 7}%`,
+    flex: 1,
     height: layout.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',

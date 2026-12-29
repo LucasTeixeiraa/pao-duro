@@ -18,7 +18,9 @@ import { deriveSplitState, resolveSplitRule, SplitSource } from '../domain/split
 import { promptContributionAfterSalary } from './contributionPrompt';
 import { isCreditMethodName as isCreditName } from '../utils/billing';
 import { fromCents, roundTo2Decimals, toCents } from '../utils/currencyMath';
-import { formatCentsToBRL, getTodayDateTimeString, maskValue, monthKeyOfDate } from '../utils/formatters';
+import { formatCentsToBRL, getTodayDateString, getTodayDateTimeString, maskValue, monthKeyOfDate } from '../utils/formatters';
+import { getNextPendingDueDate } from '../utils/recurrence';
+import { FixedLaunchRequest } from './fixedLaunchStore';
 
 export type TransferKind = 'bank_to_bank' | 'bank_to_vault' | 'vault_to_bank';
 
@@ -389,6 +391,8 @@ export function useLaunchForm() {
   const [durationMonths, setDurationMonths] = useState(6);
   // Fixa nova: lançar já a cobrança da data escolhida ou só cadastrar (IPVA que vence em fevereiro)
   const [fixedLaunchNow, setFixedLaunchNow] = useState(true);
+  /** Fixa que acabou de ser só cadastrada: o aviso de sucesso oferece lançar */
+  const [createdFixed, setCreatedFixed] = useState<FixedLaunchRequest | null>(null);
 
   // ─── Salvar ─────────────────────────────────────────────────────────────────
   const resetAfterSave = useCallback(() => {
@@ -466,6 +470,8 @@ export function useLaunchForm() {
         fixedExpenseId = created.id;
         if (!fixedLaunchNow) {
           resetAfterSave();
+          const dueDate = getNextPendingDueDate(created, getTodayDateString(), new Map());
+          setCreatedFixed(dueDate ? { fixedExpenseId: created.id, dueDate } : null);
           return `Despesa fixa de ${amountLabel} cadastrada`;
         }
       }
@@ -578,7 +584,7 @@ export function useLaunchForm() {
     // despesa fixa
     dueDayInput, setDueDayInput, recurrence, setRecurrence, customIntervalMonths, setCustomIntervalMonths,
     durationMode, setDurationMode, durationMonths, setDurationMonths,
-    fixedLaunchNow, setFixedLaunchNow,
+    fixedLaunchNow, setFixedLaunchNow, createdFixed, clearCreatedFixed: () => setCreatedFixed(null),
     // salvar
     isSaving, save,
   };

@@ -1,7 +1,7 @@
 import type { CreditCard, FixedExpense, InvoicePayment, Transaction } from '../../types';
 import { getCardInvoiceState, isCreditMethodName } from '../../utils/billing';
 import { toCents } from '../../utils/currencyMath';
-import { getFixedExpenseDueDates, getLaunchedFixedDates, isDueDateLaunched } from '../../utils/recurrence';
+import { getFixedExpenseDueDates, getLaunchedFixedDates, isDueDateResolved } from '../../utils/recurrence';
 import { normalizeText } from '../../utils/text';
 
 /**
@@ -133,7 +133,7 @@ export interface CashFlowSources {
   invoicePayments: InvoicePayment[];
 }
 
-/** Saídas previstas: fixas ainda não lançadas (fora do crédito) e faturas a vencer. */
+/** Saídas previstas: fixas ainda não lançadas nem ignoradas (fora do crédito) e faturas a vencer. */
 export function buildCashFlowEvents(src: CashFlowSources): CashFlowEvent[] {
   const events: CashFlowEvent[] = [];
   const launched = getLaunchedFixedDates(src.transactions);
@@ -142,7 +142,7 @@ export function buildCashFlowEvents(src: CashFlowSources): CashFlowEvent[] {
     // No crédito ela cai na fatura, que já entra abaixo quando lançada
     if (!fe.active || isCreditMethodName(fe.paymentMethodName)) continue;
     for (const date of getFixedExpenseDueDates(fe, src.today, src.to)) {
-      if (isDueDateLaunched(fe, date, launched.get(fe.id) ?? [])) continue;
+      if (isDueDateResolved(fe, date, launched.get(fe.id) ?? [])) continue;
       events.push({ date, cents: -toCents(fe.amount), title: fe.title, kind: 'fixa' });
     }
   }

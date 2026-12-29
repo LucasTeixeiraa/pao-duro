@@ -4,6 +4,7 @@ import { LaunchForm } from '../../hooks/useLaunchForm';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import { formatDateOnlyBR, getTodayDateString } from '../../utils/formatters';
 import { Button, Card, Chip } from '../ui';
 import { RecurrencePicker } from './RecurrencePicker';
 const DURATIONS = [3, 6, 12, 24, 36];
@@ -21,8 +22,8 @@ export const FixedExpenseFields: React.FC<FixedExpenseFieldsProps> = ({ form, on
         <Text style={styles.title}>Despesa fixa</Text>
         <Text style={styles.hint}>
           {form.fixedLaunchNow
-            ? 'Cadastra a recorrência e já lança a cobrança da data escolhida.'
-            : 'Só cadastra. A primeira cobrança fica no mês da data escolhida.'}
+            ? 'Cadastra e lança a cobrança que você já pagou.'
+            : 'Só cadastra. Ela entra nas próximas contas.'}
         </Text>
       </View>
       <Button label="Gerenciar" variant="ghost" size="sm" icon="list-outline" onPress={onManage} />
@@ -79,13 +80,20 @@ export const FixedExpenseFields: React.FC<FixedExpenseFieldsProps> = ({ form, on
     </View>
 
     <View style={styles.dueRow}>
-      <Text style={styles.label}>Lançar a cobrança agora</Text>
+      <View style={styles.headerTexts}>
+        <Text style={styles.switchLabel}>Já paguei: lançar também</Text>
+        {form.fixedLaunchNow ? (
+          <Text style={styles.hint}>
+            {`Com a data de ${form.dateTime.startsWith(getTodayDateString()) ? 'hoje' : formatDateOnlyBR(form.dateTime)}. Para mudar, use Data e hora, abaixo.`}
+          </Text>
+        ) : null}
+      </View>
       <Switch
         value={form.fixedLaunchNow}
         onValueChange={form.setFixedLaunchNow}
         trackColor={{ false: colors.border, true: colors.primaryDark }}
         thumbColor={form.fixedLaunchNow ? colors.primaryLight : colors.textMuted}
-        accessibilityLabel="Lançar a cobrança agora"
+        accessibilityLabel="Já paguei: lançar também"
       />
     </View>
   </Card>
@@ -115,10 +123,15 @@ const styles = StyleSheet.create({
     ...typography.text.caption,
     color: colors.textSecondary,
   },
+  switchLabel: {
+    ...typography.text.body,
+    color: colors.textPrimary,
+  },
   dueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing[6],
   },
   dueInput: {
     minWidth: 64,

@@ -73,7 +73,7 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 - Cada arquivo exporta `version` (maior que 8) e `up(db)` e é registrado no array de `index.ts`.
 - A mesma mudança também entra em `schema.ts` (para instalações novas) e em `backupRestore.ts` (exportar e restaurar).
 - Nunca edite uma migration que já foi distribuída, e nunca apague tabela ou coluna: atualizar só acrescenta.
-- `upgradeFromRelease.test.ts` prova que o banco de cada versão publicada (v2.2.0, v3.0.0) sobe sem perder nem mudar uma linha. Ao publicar uma versão que muda o banco, congele uma fixture nova e acrescente em `RELEASES`.
+- `upgradeFromRelease.test.ts` prova que o banco de cada versão publicada (v2.2.0, v3.0.0, v3.1.0) sobe sem perder nem mudar uma linha. Ao publicar uma versão que muda o banco, congele uma fixture nova e acrescente em `RELEASES`.
 
 **Acesso a dados**: SQL assíncrono cru (`runAsync`, `getAllAsync`, `getFirstAsync`, `withTransactionAsync`) por repositórios tipados em `src/db/repositories/`, exportados por `index.ts`.
 
@@ -115,6 +115,8 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 | Análises (onde economizar, o que mudou, ritmo, tendência, hábitos) | `src/domain/analysis/` (puro), `src/hooks/useAnalysis.ts`, `src/components/analysis/` |
 | Fluxo de caixa (60 dias) | `src/domain/cashflow/` |
 | Fixas detectadas, parcelas em aberto | `src/domain/commitments/` |
+| Vencimento de conta fixa: lançado, ignorado, pendente | `src/utils/recurrence.ts` (regra), `src/components/fixed/` (lançar ou ignorar) |
+| Tela de bloqueio (também por cima das folhas) | `src/components/ui/AppLockCover.tsx`, `src/hooks/appLockStore.ts` |
 | Modo da casa (só eu, dividir, uma renda só), orçamento da casa | `src/domain/household/`, `HouseholdRepository`, `HouseBudgetRepository`, `src/components/couple/House*` |
 | Viagens e eventos | `src/domain/events/`, `EventRepository`, `src/app/events/`, `src/components/events/` |
 | Revisão da semana | `src/domain/review/`, `src/app/weekly-review.tsx` |
@@ -147,6 +149,7 @@ As regras são aplicadas em `TransactionRepository`. O detalhe está em `.claude
 - **Cartão de crédito:** uma compra no crédito nunca mexe em saldo de conta; só o pagamento da fatura mexe. O cálculo de ciclo, fatura fechada ou aberta e limite usado fica todo em `billing.ts`.
 - A seção "A Dois" e o seletor de divisão só aparecem quando `isSharedAccountActive`.
 - **Casa com uma renda só** (`isSingleIncome`): o gasto da casa é `isShared` com `house_funding` (`house` = saiu da conta da casa, no outro aparelho; `received` = saiu do dinheiro que a pessoa recebeu) e **nunca** entra em acerto. `isPaidWithReceivedMoney` fica fora das somas de gasto, para não contar duas vezes.
+- **Conta fixa ignorada** (`fixed_expense_skips`): um vencimento está resolvido se foi lançado **ou** ignorado (`isDueDateResolved`). Para "o que falta pagar", use sempre `getPendingDueDates`; `isDueDateLaunched` responde só "já foi lançada?". Não vai no sync do casal.
 - **Viagem ou evento** (`transactions.event_id`): a despesa variável feita nas datas entra sozinha. Conta no mês, mas fica fora das médias, dos hábitos e do "fora do normal". Não vai no sync do casal.
 - **Widgets:** o app manda o texto pronto dos próximos 14 dias; com os valores ocultos, os números nem saem do app. Mudou o que um widget mostra? Mude `widgetSnapshot.ts`, não o Kotlin. Tamanho, fundo e ajuste de cada widget: skill `android-widgets`.
 - **Nada é gravado sozinho:** comprovante, cupom, voz, avisos do banco e conciliação só **preenchem** o Lançar ou uma revisão; quem confirma é a pessoa. Toda entrada nova passa por `findMatches` para avisar de lançamento repetido.

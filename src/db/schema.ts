@@ -65,6 +65,20 @@ export const SPENDING_EVENTS_TABLE_SQL = `
 `;
 
 /**
+ * Contas fixas ignoradas (v25): vencimentos que a pessoa disse que não vai pagar.
+ * Sem chave estrangeira: um `INSERT OR REPLACE` na fixa apagaria as ignoradas em cascata.
+ * Quem limpa é o `FixedExpenseRepository`, ao excluir a fixa.
+ */
+export const FIXED_EXPENSE_SKIPS_TABLE_SQL = `
+    CREATE TABLE IF NOT EXISTS fixed_expense_skips (
+      fixed_expense_id TEXT NOT NULL,
+      due_date TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (fixed_expense_id, due_date)
+    );
+`;
+
+/**
  * Captura de notificações (v18): fila de notificações interpretadas aguardando
  * aprovação. Estado só do aparelho: fora do backup e do sync do casal, limpa em
  * reset/restauração. Valores em centavos inteiros; horários em ms.
@@ -399,7 +413,7 @@ export const TABLES_SQL = `
       id TEXT PRIMARY KEY,
       deleted_at INTEGER NOT NULL
     );
-${HOUSE_BUDGETS_TABLE_SQL}${SPENDING_EVENTS_TABLE_SQL}${NOTIFICATION_INBOX_TABLE_SQL}`;
+${HOUSE_BUDGETS_TABLE_SQL}${SPENDING_EVENTS_TABLE_SQL}${FIXED_EXPENSE_SKIPS_TABLE_SQL}${NOTIFICATION_INBOX_TABLE_SQL}`;
 
 export interface SchemaColumn {
   name: string;

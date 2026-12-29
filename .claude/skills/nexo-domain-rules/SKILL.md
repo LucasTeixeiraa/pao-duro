@@ -9,7 +9,7 @@ description: Regras de negócio do Pão Duro (antigo Nexo Financial) (lançament
 O app está publicado e em uso com dados reais.
 - Migration só **acrescenta** (tabela, coluna, índice). Nunca apaga tabela ou coluna, nunca troca IDs, nunca reedita uma migration distribuída.
 - Um backup de qualquer versão publicada tem de restaurar na atual; campo novo é opcional.
-- `src/db/__tests__/upgradeFrom220.test.ts` precisa continuar verde: ele sobe um banco completo da v2.2.0 e compara linha a linha.
+- `src/db/__tests__/upgradeFromRelease.test.ts` precisa continuar verde: ele sobe um banco completo de cada versão publicada e compara linha a linha.
 - Pacote Android e chave de assinatura não mudam: trocar qualquer um instala outro app, vazio.
 
 ## Regras
@@ -23,6 +23,7 @@ O app está publicado e em uso com dados reais.
    - Só habilitado quando existe **conta compartilhada** (dois apps pareados lançando em conjunto). Sem pareamento, a UI de rateio fica oculta.
    - Ponderado pela **renda de cada pessoa**; o percentual vem pré-preenchido e é **editável** por lançamento.
    - Sobra de centavos segue a regra do resto de `currencyMath`.
+8. **Conta fixa**: cada vencimento é lançado, ignorado ou pendente (`src/utils/recurrence.ts`). Ignorar (`fixed_expense_skips`) não lança nada e vale pelo mesmo critério do lançado: mesmo mês nas mensais, meio intervalo nas semanais e quinzenais. O que falta pagar vem sempre de `getPendingDueDates`. Lançar uma ignorada tira o "ignorar"; mudar a recorrência limpa as ignoradas.
 
 ## Ao aplicar
 - Excluir/editar sempre reverte o efeito de saldo anterior antes de aplicar o novo.

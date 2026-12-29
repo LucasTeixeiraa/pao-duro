@@ -78,6 +78,7 @@ import {
   getLaunchedFixedDates,
   getPendingFixedTotalInMonth,
   isDueDateLaunched,
+  isDueDateSkipped,
 } from '../utils/recurrence';
 import type { SpendingEvent } from '../domain/events/events';
 import type { EventInput } from '../db/repositories/EventRepository';
@@ -169,6 +170,9 @@ export interface FinancialContextData {
   updateFixedExpense: (expense: FixedExpense) => Promise<void>;
   deleteFixedExpense: (id: string) => Promise<void>;
   toggleFixedExpenseActive: (id: string) => Promise<void>;
+  /** Ignora vencimentos ("YYYY-MM-DD") de uma fixa; `unskip` desfaz */
+  skipFixedExpenseDates: (id: string, dueDates: string[]) => Promise<void>;
+  unskipFixedExpenseDates: (id: string, dueDates: string[]) => Promise<void>;
 
   accounts: Account[];
   activeAccounts: Account[];
@@ -908,6 +912,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
             amount: fe.amount,
             type: 'fixed_expense',
             isPaidOrLaunched: false,
+            isSkipped: isDueDateSkipped(fe, dayStr),
             fixedExpenseId: fe.id,
             dueDate: dayStr,
             color: fe.categoryColor,
@@ -962,7 +967,7 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
         });
       }
 
-      const totalScheduledExpense = items.filter((it) => it.type !== 'income').reduce((sum, it) => sum + it.amount, 0);
+      const totalScheduledExpense = items.filter((it) => it.type !== 'income' && !it.isSkipped).reduce((sum, it) => sum + it.amount, 0);
       const totalScheduledIncome = items.filter((it) => it.type === 'income').reduce((sum, it) => sum + it.amount, 0);
 
       days.push({
@@ -1060,6 +1065,8 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       updateFixedExpense: categoriesDomain.updateFixedExpense,
       deleteFixedExpense: categoriesDomain.deleteFixedExpense,
       toggleFixedExpenseActive: categoriesDomain.toggleFixedExpenseActive,
+      skipFixedExpenseDates: categoriesDomain.skipFixedExpenseDates,
+      unskipFixedExpenseDates: categoriesDomain.unskipFixedExpenseDates,
 
       accounts: accountsDomain.accounts,
       activeAccounts: accountsDomain.activeAccounts,
@@ -1186,6 +1193,8 @@ export const FinancialProvider: React.FC<{ children: ReactNode }> = ({ children 
       categoriesDomain.updateFixedExpense,
       categoriesDomain.deleteFixedExpense,
       categoriesDomain.toggleFixedExpenseActive,
+      categoriesDomain.skipFixedExpenseDates,
+      categoriesDomain.unskipFixedExpenseDates,
       accountsDomain.accounts,
       accountsDomain.activeAccounts,
       accountsDomain.addAccount,

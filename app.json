@@ -38,7 +38,8 @@
         }
       ],
       "./plugins/withAndroidShortcuts",
-      "./plugins/withReceiptShare"
+      "./plugins/withReceiptShare",
+      "./plugins/withLatestIntent"
     ],
     "extra": {
       "router": {

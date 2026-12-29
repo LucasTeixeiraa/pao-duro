@@ -15,7 +15,7 @@ useWidgetSync ──► buildWidgetSnapshot ──► updateWidgets ──► Wi
 
 - **O JS decide o que está escrito; o Kotlin decide como cabe.** O widget é desenhado com o app fechado, sem JS. Dinheiro, datas e regras ficam em `src/domain/widgets/widgetSnapshot.ts`, com teste.
 - O bloco `days` tem um retrato por dia: é o que faz "Vence amanhã" virar "Vence hoje" sem abrir o app. O bloco `always` guarda o que não depende do dia.
-- **Privacidade:** com "Ocultar valores" no app, os números nem saem do JS (`privacy: true`). O "Esconder valores" de um widget só é uma máscara no Kotlin (`scope.money`), com o olho para ver por 30 segundos.
+- **Privacidade:** com "Ocultar valores" no app, os números nem saem do JS (`privacy: true`). O "Esconder valores" de um widget só é uma máscara no Kotlin (`scope.money`), com o olho para ver por 8 segundos.
 
 | Arquivo (`modules/home-widgets/android/.../homewidgets/`) | Papel |
 |---|---|
@@ -79,6 +79,8 @@ Fórmulas do Google: em pé `(73n − 16) × (118m − 16)`; deitado `(142n − 
 - `PendingIntent` sempre `FLAG_IMMUTABLE`; dois botões com a mesma rota e o mesmo `requestCode` viram um só.
 - O Android só redesenha sozinho de 30 em 30 minutos, no mínimo (usamos 1 hora). O resto vem do app, que também manda o retrato pendente ao sair (`AppState`).
 - "Forçar parada" congela o widget até o app ser aberto.
+- **Toque com o app encerrado em segundo plano:** o Android recria a tarefa com o endereço antigo e só depois entrega o novo. O `plugins/withLatestIntent.js` faz valer o novo. Para testar: abra por um link, vá à tela inicial, `adb shell am kill <pacote>` e toque em outro widget.
+- Efeito com hora para acabar (o olho): `AlarmManager.set` atrasa **minutos** com o app fechado, e o alarme exato pede permissão. Use `Handler.postDelayed` por menos de 10 segundos, porque depois disso o Android congela o processo, e deixe o alarme de reserva.
 - Alvo de toque de 48dp também no widget.
 
 ## Testar no emulador

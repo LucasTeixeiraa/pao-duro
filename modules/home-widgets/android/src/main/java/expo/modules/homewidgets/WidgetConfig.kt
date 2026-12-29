@@ -71,7 +71,8 @@ data class WidgetConfig(
 object WidgetConfigStore {
   private const val PREFS = "pd_widget_config"
   private const val DEFAULT = "default"
-  private const val REVEAL_MS = 30_000L
+  /** Abaixo dos 10 s em que o Android congela o processo sem uso: assim quem esconde é o próprio app */
+  const val REVEAL_MS = 8_000L
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

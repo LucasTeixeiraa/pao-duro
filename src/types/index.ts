@@ -90,6 +90,8 @@ export interface FixedExpense {
   startDate: string; // "YYYY-MM"
   active: boolean; // Se a despesa fixa está ativa ou pausada
   createdAt: number;
+  /** v25: vencimentos ("YYYY-MM-DD") que a pessoa ignorou, em ordem. Ausente = nenhum */
+  skippedDates?: string[];
 }
 
 export interface PaymentMethod {
@@ -336,6 +338,8 @@ export interface ScheduledItem {
   amount: number;
   type: 'income' | 'fixed_expense' | 'credit_card_invoice';
   isPaidOrLaunched: boolean;
+  /** Conta fixa que a pessoa ignorou neste vencimento: aparece apagada e não soma */
+  isSkipped?: boolean;
   /** Vencimento de conta fixa ainda não lançado: dá para lançar pelo Calendário */
   fixedExpenseId?: string;
   /** Lançamento real: tocar no item abre a edição */

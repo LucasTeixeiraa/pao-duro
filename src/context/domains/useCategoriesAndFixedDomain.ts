@@ -255,6 +255,12 @@ export function useCategoriesAndFixedDomain(
   );
 
   // Despesas Fixas
+  /** Relê as fixas do banco: as ignoradas podem ter mudado junto (edição, desfazer). */
+  const reloadFixedExpenses = useCallback(async () => {
+    if (!db) return;
+    setFixedExpenses(await FixedExpenseRepository.getAll(db));
+  }, [db]);
+
   const addFixedExpense = useCallback(
     async (expenseData: Omit<FixedExpense, 'id' | 'createdAt'>): Promise<FixedExpense> => {
       if (!db) throw new Error('Database não inicializado');
@@ -270,12 +276,10 @@ export function useCategoriesAndFixedDomain(
     async (expense: FixedExpense) => {
       if (!db) throw new Error('Database não inicializado');
       await FixedExpenseRepository.update(db, expense);
-      setFixedExpenses((prev) =>
-        prev.map((fe) => (fe.id === expense.id ? expense : fe))
-      );
+      await reloadFixedExpenses();
       if (onAfterMutation) void onAfterMutation();
     },
-    [db, onAfterMutation]
+    [db, reloadFixedExpenses, onAfterMutation]
   );
 
   const deleteFixedExpense = useCallback(
@@ -298,6 +302,27 @@ export function useCategoriesAndFixedDomain(
       if (onAfterMutation) void onAfterMutation();
     },
     [db, onAfterMutation]
+  );
+
+  /** Ignora vencimentos de uma fixa: saem das próximas contas, da previsão, dos avisos e do widget. */
+  const skipFixedExpenseDates = useCallback(
+    async (id: string, dueDates: string[]) => {
+      if (!db) throw new Error('Database não inicializado');
+      await FixedExpenseRepository.skip(db, id, dueDates);
+      await reloadFixedExpenses();
+      if (onAfterMutation) void onAfterMutation();
+    },
+    [db, reloadFixedExpenses, onAfterMutation]
+  );
+
+  const unskipFixedExpenseDates = useCallback(
+    async (id: string, dueDates: string[]) => {
+      if (!db) throw new Error('Database não inicializado');
+      await FixedExpenseRepository.unskip(db, id, dueDates);
+      await reloadFixedExpenses();
+      if (onAfterMutation) void onAfterMutation();
+    },
+    [db, reloadFixedExpenses, onAfterMutation]
   );
 
   // Perfil e Notificações
@@ -366,5 +391,7 @@ export function useCategoriesAndFixedDomain(
     updateFixedExpense,
     deleteFixedExpense,
     toggleFixedExpenseActive,
+    skipFixedExpenseDates,
+    unskipFixedExpenseDates,
   };
 }

@@ -17,6 +17,7 @@ import {
 import { CoupleGoalRepository } from './repositories/CoupleGoalRepository';
 import { SpendingEvent } from '../domain/events/events';
 import { EventRepository } from './repositories/EventRepository';
+import { insertFixedExpenseSkips, readFixedExpenseSkips } from './repositories/FixedExpenseRepository';
 import { HouseBudgetRepository, HouseBudgetSyncItem } from './repositories/HouseBudgetRepository';
 import { SplitRuleRepository } from './repositories/SplitRuleRepository';
 import { isHouseFunding } from '../domain/household';
@@ -343,6 +344,7 @@ export async function exportDatabaseToBackupJSON(
   const coupleSplitRules = await SplitRuleRepository.getAll(db);
   const houseBudgets = await HouseBudgetRepository.getAllIncludingDeleted(db);
   const spendingEvents = await EventRepository.getAll(db);
+  const fixedSkips = await readFixedExpenseSkips(db);
   const closures = await ClosureRepository.getAll(db);
 
   // Agrupa subcategorias
@@ -508,6 +510,7 @@ export async function exportDatabaseToBackupJSON(
       startDate: fe.start_date,
       active: fe.active === 1,
       createdAt: fe.created_at,
+      skippedDates: fixedSkips.get(fe.id),
     })),
     tags,
     transactionTags,
@@ -581,6 +584,7 @@ export async function replaceDatabaseDataFromBackup(
   await db.runAsync('DELETE FROM transaction_tags');
   await db.runAsync('DELETE FROM closures');
   await db.runAsync('DELETE FROM transactions');
+  await db.runAsync('DELETE FROM fixed_expense_skips');
   await db.runAsync('DELETE FROM fixed_expenses');
   await db.runAsync('DELETE FROM invoice_payments');
   await db.runAsync('DELETE FROM credit_card_invoices');
@@ -953,6 +957,12 @@ export async function replaceDatabaseDataFromBackup(
     } finally {
       await feStmt.finalizeAsync();
     }
+  }
+
+  // Vencimentos ignorados (v25); backup antigo não tem
+  for (const fe of data.fixedExpenses ?? []) {
+    if (!Array.isArray(fe.skippedDates)) continue;
+    await insertFixedExpenseSkips(db, fe.id, fe.skippedDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
   }
 
   // 12b. Vínculo caixinha → fixa provisionada (v21). Vem depois das fixas por

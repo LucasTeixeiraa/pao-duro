@@ -111,6 +111,8 @@ fun WidgetScope.listContent(title: String, headline: String?, rows: List<WidgetR
   val perColumn = (room / rowHeight).toInt().coerceAtLeast(1)
   val twoColumns = width >= 330f && rows.size > perColumn
   val columns = if (twoColumns) 2 else 1
+  // Coluna estreita: o espaço da bolinha vale mais para o nome
+  val hasDot = (width - 2 * PAD_H) / columns >= 180f
   val shown = minOf(rows.size, perColumn * columns)
   val left = rows.size - shown
 
@@ -128,14 +130,14 @@ fun WidgetScope.listContent(title: String, headline: String?, rows: List<WidgetR
   views.show(R.id.pd_rows2, twoColumns)
   for (index in 0 until shown) {
     val column = if (index < perColumn) R.id.pd_rows else R.id.pd_rows2
-    views.addView(column, row(rows[index], narrow, hasCaption, hasBar))
+    views.addView(column, row(rows[index], narrow, hasCaption, hasBar, hasDot))
   }
   views.show(R.id.pd_empty, rows.isEmpty())
   if (rows.isEmpty()) views.text(R.id.pd_empty, empty, palette.muted, sp(12f))
   return views
 }
 
-internal fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolean, hasBar: Boolean): RemoteViews {
+internal fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolean, hasBar: Boolean, hasDot: Boolean = true): RemoteViews {
   val views = RemoteViews(context.packageName, if (narrow) R.layout.pd_widget_row_narrow else R.layout.pd_widget_row)
   val value = money(row.value)
   if (narrow) {
@@ -149,8 +151,9 @@ internal fun WidgetScope.row(row: WidgetRow, narrow: Boolean, hasCaption: Boolea
     views.text(R.id.pd_row_value, value, row.valueColor ?: palette.text, sp(13f))
     views.show(R.id.pd_row_caption, row.caption != null)
     if (row.caption != null) views.text(R.id.pd_row_caption, money(row.caption), row.captionColor ?: palette.muted, sp(11f))
-    views.show(R.id.pd_row_dot, row.dot != null)
-    row.dot?.let { views.tint(R.id.pd_row_dot, it) }
+    val dot = row.dot.takeIf { hasDot }
+    views.show(R.id.pd_row_dot, dot != null)
+    dot?.let { views.tint(R.id.pd_row_dot, it) }
   }
   bar(views, R.id.pd_row_bar, if (hasBar) row.progress else null, row.progressColor ?: palette.text)
   row.route?.let { views.setOnClickPendingIntent(R.id.pd_row, open(it)) }
