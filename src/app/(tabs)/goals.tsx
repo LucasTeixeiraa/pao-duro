@@ -8,6 +8,7 @@ import { MonthSelector } from '../../components/MonthSelector';
 import { PlanEventsSection } from '../../components/events/EventSections';
 import { BudgetLimitSheet } from '../../components/plan/BudgetLimitSheet';
 import { BudgetList } from '../../components/plan/BudgetList';
+import { Columns } from '../../components/Columns';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TopHudHeader } from '../../components/TopHudHeader';
 import {
@@ -157,6 +158,7 @@ export default function PlanScreen() {
 
   return (
     <ScreenContainer
+      wide
       paddingHorizontal={layout.screenPadding}
       contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
       refreshControl={
@@ -169,13 +171,16 @@ export default function PlanScreen() {
       }
     >
       <TopHudHeader title="Planejar" subtitle="Tetos, metas e análises" />
-      <MonthSelector currentMonthKey={monthKey} onMonthChange={setSelectedMonth} />
-
-      <SegmentedControl<PlanTab>
-        options={isSharedAccountActive ? COUPLE_TABS : SOLO_TABS}
-        value={activeTab}
-        onChange={setTab}
-        accessibilityLabel="Seções do Planejar"
+      <Columns
+        left={<MonthSelector currentMonthKey={monthKey} onMonthChange={setSelectedMonth} />}
+        right={
+          <SegmentedControl<PlanTab>
+            options={isSharedAccountActive ? COUPLE_TABS : SOLO_TABS}
+            value={activeTab}
+            onChange={setTab}
+            accessibilityLabel="Seções do Planejar"
+          />
+        }
       />
 
       {isLoading ? (
@@ -185,77 +190,84 @@ export default function PlanScreen() {
       ) : activeTab === 'analysis' ? (
         <AnalysisSection monthKey={monthKey} onCreateLimit={openSuggestedLimit} />
       ) : (
-        <>
-          <View>
-            <SectionHeader
-              title="Tetos do mês"
-              actionLabel="Definir"
-              onAction={() => router.push('/categories')}
-            />
-            <BudgetList
-              budgets={categoryBudgets}
-              isPrivacyMode={isPrivacyMode}
-              onDefine={() => router.push('/categories')}
-              onEdit={(category) => budgetSheet.open({ category })}
-            />
-          </View>
-
-          <OpenInstallmentsCard isPrivacyMode={isPrivacyMode} />
-
-          <PlanEventsSection />
-
-          <View style={styles.section}>
-            <SectionHeader title="Metas" actionLabel="Nova meta" onAction={() => vaultSheet.open()} />
-            {savingsGoals.length === 0 ? (
-              <Card variant="default">
-                <EmptyState
-                  compact
-                  icon="flag-outline"
-                  title="Nenhuma meta criada"
-                  description="Crie uma caixinha com valor alvo para acompanhar quanto falta."
-                  actionLabel="Criar meta"
-                  onAction={() => vaultSheet.open()}
+        <Columns
+          left={
+            <>
+              <View>
+                <SectionHeader
+                  title="Tetos do mês"
+                  actionLabel="Definir"
+                  onAction={() => router.push('/categories')}
                 />
-              </Card>
-            ) : (
-              <>
-                <Text style={styles.summary}>
-                  <MoneyText value={goalsSummary.saved} privacy={isPrivacyMode} /> guardados
-                  {goalsSummary.withTarget > 0
-                    ? ` · ${goalsSummary.done} de ${goalsSummary.withTarget} ${goalsSummary.withTarget === 1 ? 'meta atingida' : 'metas atingidas'}`
-                    : ''}
-                </Text>
-                {savingsGoals.map((goal) => (
-                  <VaultCard
-                    key={goal.id}
-                    vault={goal}
-                    accountName={accountName(goal.accountId)}
-                    isPrivacyMode={isPrivacyMode}
-                    contribution={contributions.get(goal.id) ?? undefined}
-                    provision={provisions.get(goal.id)}
-                    onDeposit={() => openDeposit(goal.id)}
-                    onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: goal.id })}
-                    onEdit={() => vaultSheet.open(goal)}
-                    onDelete={() => setGoalToDelete(goal)}
-                  />
-                ))}
-              </>
-            )}
-          </View>
+                <BudgetList
+                  budgets={categoryBudgets}
+                  isPrivacyMode={isPrivacyMode}
+                  onDefine={() => router.push('/categories')}
+                  onEdit={(category) => budgetSheet.open({ category })}
+                />
+              </View>
 
-          {!isSharedAccountActive ? (
-            <Card variant="default">
-              <EmptyState
-                compact
-                icon="people-outline"
-                title="Cuida da casa com alguém?"
-                description="Conectem os dois celulares para dividir gastos ou cuidar juntos do orçamento da casa."
-                actionLabel="Usar a dois"
-                onAction={() => router.push({ pathname: '/settings', params: { open: 'house' } })}
-              />
-            </Card>
-          ) : null}
-        </>
+              <OpenInstallmentsCard isPrivacyMode={isPrivacyMode} />
+            </>
+          }
+          right={
+            <>
+              <PlanEventsSection />
+
+              <View style={styles.section}>
+                <SectionHeader title="Metas" actionLabel="Nova meta" onAction={() => vaultSheet.open()} />
+                {savingsGoals.length === 0 ? (
+                  <Card variant="default">
+                    <EmptyState
+                      compact
+                      icon="flag-outline"
+                      title="Nenhuma meta criada"
+                      description="Crie uma caixinha com valor alvo para acompanhar quanto falta."
+                      actionLabel="Criar meta"
+                      onAction={() => vaultSheet.open()}
+                    />
+                  </Card>
+                ) : (
+                  <>
+                    <Text style={styles.summary}>
+                      <MoneyText value={goalsSummary.saved} privacy={isPrivacyMode} /> guardados
+                      {goalsSummary.withTarget > 0
+                        ? ` · ${goalsSummary.done} de ${goalsSummary.withTarget} ${goalsSummary.withTarget === 1 ? 'meta atingida' : 'metas atingidas'}`
+                        : ''}
+                    </Text>
+                    {savingsGoals.map((goal) => (
+                      <VaultCard
+                        key={goal.id}
+                        vault={goal}
+                        accountName={accountName(goal.accountId)}
+                        isPrivacyMode={isPrivacyMode}
+                        contribution={contributions.get(goal.id) ?? undefined}
+                        provision={provisions.get(goal.id)}
+                        onDeposit={() => openDeposit(goal.id)}
+                        onWithdraw={() => transferSheet.open({ kind: 'vault_to_bank', vaultId: goal.id })}
+                        onEdit={() => vaultSheet.open(goal)}
+                        onDelete={() => setGoalToDelete(goal)}
+                      />
+                    ))}
+                  </>
+                )}
+              </View>
+
+              {!isSharedAccountActive ? (
+                <Card variant="default">
+                  <EmptyState
+                    compact
+                    icon="people-outline"
+                    title="Cuida da casa com alguém?"
+                    description="Conectem os dois celulares para dividir gastos ou cuidar juntos do orçamento da casa."
+                    actionLabel="Usar a dois"
+                    onAction={() => router.push({ pathname: '/settings', params: { open: 'house' } })}
+                  />
+                </Card>
+              ) : null}
+            </>
+          }
+        />
       )}
 
       <BudgetLimitSheet

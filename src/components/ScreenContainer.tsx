@@ -8,8 +8,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useBreakpoint } from '../hooks/useBreakpoint';
+import { contentMaxWidth } from '../theme/breakpoints';
 import { colors } from '../theme/colors';
-import { layout } from '../theme/spacing';
+import { layout, spacing } from '../theme/spacing';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -26,6 +28,8 @@ interface ScreenContainerProps {
   paddingHorizontal?: number;
   /** Optional RefreshControl element for pull-to-refresh */
   refreshControl?: React.ReactElement;
+  /** Tela que usa duas colunas no computador (`Columns`) */
+  wide?: boolean;
   /** Camada fixa por cima do conteúdo, fora da rolagem (ex.: aviso com Desfazer) */
   overlay?: React.ReactNode;
 }
@@ -40,15 +44,22 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   paddingHorizontal = layout.screenPadding,
   refreshControl,
   overlay,
+  wide = false,
 }) => {
+  const breakpoint = useBreakpoint();
+  const maxWidth = contentMaxWidth(breakpoint, wide);
   const contentPadding: ViewStyle = {
     paddingHorizontal,
     paddingTop: 12,
     paddingBottom: 28,
+    // Tela larga: conteúdo centralizado numa largura boa de ler
+    ...(maxWidth !== undefined && { width: '100%', maxWidth, alignSelf: 'center' }),
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, style]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.safeArea, breakpoint !== 'compact' && styles.roomy, style]}
+      edges={['top', 'left', 'right']}>
       <StatusBar style="light" />
       {scrollable ? (
         <ScrollView
@@ -79,6 +90,9 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  roomy: {
+    paddingTop: spacing[8],
   },
   scrollView: {
     flex: 1,

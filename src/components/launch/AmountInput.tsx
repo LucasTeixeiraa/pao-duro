@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { hasPhysicalKeyboard } from '../../constants/platform';
 import { colors } from '../../theme/colors';
 import { layout, radius, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -21,6 +22,8 @@ interface AmountInputProps {
   color?: string;
   /** Chamado quando o campo ganha foco (o Lançar rola para o topo) */
   onFocus?: () => void;
+  /** Enter no computador */
+  onSubmit?: () => void;
 }
 
 /**
@@ -35,6 +38,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   label,
   color = colors.textPrimary,
   onFocus,
+  onSubmit,
 }) => {
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -121,6 +125,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
           onFocus?.();
         }}
         onBlur={() => setFocused(false)}
+        onSubmitEditing={hasPhysicalKeyboard ? onSubmit : undefined}
         caretHidden
         accessible={false}
         importantForAccessibility="no"

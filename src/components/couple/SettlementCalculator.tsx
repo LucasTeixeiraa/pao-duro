@@ -8,6 +8,7 @@ import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { formatCurrency, formatMonthYearBR, formatPercentage, maskValue } from '../../utils/formatters';
+import { Columns } from '../Columns';
 import { ConfirmActionModal, MoneyText, SectionHeader } from '../ui';
 import { errorMessage } from '../wallet/sheetStyles';
 import { ClosureHistory } from './ClosureHistory';
@@ -60,56 +61,63 @@ export const SettlementCalculator: React.FC<SettlementCalculatorProps> = ({ part
 
   return (
     <>
-      <SettlementScopeCard
-        mode={s.mode}
-        onModeChange={s.setMode}
-        until={s.until}
-        rangeStart={s.rangeStart}
-        rangeEnd={s.rangeEnd}
-        openCount={s.openCount}
-        onChangeDate={(field, day) => {
-          if (field === 'until') s.setUntil(day);
-          else if (field === 'start') s.setRangeStart(day);
-          else s.setRangeEnd(day);
-        }}
-      />
+      <Columns
+        left={
+          <>
+            <SettlementScopeCard
+              mode={s.mode}
+              onModeChange={s.setMode}
+              until={s.until}
+              rangeStart={s.rangeStart}
+              rangeEnd={s.rangeEnd}
+              openCount={s.openCount}
+              onChangeDate={(field, day) => {
+                if (field === 'until') s.setUntil(day);
+                else if (field === 'start') s.setRangeStart(day);
+                else s.setRangeEnd(day);
+              }}
+            />
 
-      {s.isLoading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.coupleLight} />
-        </View>
-      ) : (
-        <>
-          <SettlementResultCard
-            s={s}
-            partnerName={partnerName}
-            isPrivacyMode={isPrivacyMode}
-            onConfirm={() => setConfirmVisible(true)}
-            onPix={() => setPixVisible(true)}
-          />
-
-          {s.groups.map((g) => (
-            <View key={g.monthKey}>
-              <SectionHeader
-                title={`${formatMonthYearBR(g.monthKey)} · você ${formatPercentage(g.myWeightPct, 2)}`}
-                right={<MoneyText value={g.total} privacy={isPrivacyMode} style={styles.groupTotal} />}
-              />
-              <SharedExpenseList
-                transactions={g.items}
-                monthMyPct={g.myWeightPct}
+            {s.isLoading ? (
+              <View style={styles.loading}>
+                <ActivityIndicator color={colors.coupleLight} />
+              </View>
+            ) : (
+              <SettlementResultCard
+                s={s}
                 partnerName={partnerName}
                 isPrivacyMode={isPrivacyMode}
+                onConfirm={() => setConfirmVisible(true)}
+                onPix={() => setPixVisible(true)}
               />
-            </View>
-          ))}
-        </>
-      )}
+            )}
+          </>
+        }
+        right={
+          <>
+            {(s.isLoading ? [] : s.groups).map((g) => (
+              <View key={g.monthKey}>
+                <SectionHeader
+                  title={`${formatMonthYearBR(g.monthKey)} · você ${formatPercentage(g.myWeightPct, 2)}`}
+                  right={<MoneyText value={g.total} privacy={isPrivacyMode} style={styles.groupTotal} />}
+                />
+                <SharedExpenseList
+                  transactions={g.items}
+                  monthMyPct={g.myWeightPct}
+                  partnerName={partnerName}
+                  isPrivacyMode={isPrivacyMode}
+                />
+              </View>
+            ))}
 
-      <ClosureHistory
-        closures={s.coupleClosures}
-        revertableId={s.revertableId}
-        partnerName={partnerName}
-        isPrivacyMode={isPrivacyMode}
+            <ClosureHistory
+              closures={s.coupleClosures}
+              revertableId={s.revertableId}
+              partnerName={partnerName}
+              isPrivacyMode={isPrivacyMode}
+            />
+          </>
+        }
       />
 
       <PixSheet

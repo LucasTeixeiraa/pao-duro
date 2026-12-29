@@ -6,3 +6,10 @@ import { Platform } from 'react-native';
  * de arquivo (`.web.ts`); use isto só para esconder da interface o que não funcionaria.
  */
 export const isWeb = Platform.OS === 'web';
+
+/**
+ * Computador: mouse e teclado de verdade. No celular, o Enter do teclado virtual só fecha o
+ * teclado, e salvar com ele seria uma surpresa.
+ */
+export const hasPhysicalKeyboard =
+  isWeb && typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;

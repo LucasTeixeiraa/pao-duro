@@ -1,6 +1,6 @@
 import { useSharedReceipt } from '../../hooks/useSharedReceipt';
 import React, { useState } from 'react';
-import { ColorValue, GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
+import { ColorValue, GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -8,11 +8,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuickLaunchSheet } from '../../components/QuickLaunchSheet';
 import { isWeb } from '../../constants/platform';
 import { FixedLaunchHost } from '../../components/launch/FixedLaunchSheet';
+import { SideNav } from '../../components/navigation/SideNav';
 import { useForecastAlert } from '../../hooks/useForecastAlert';
 import { useMonthlyAutoReport } from '../../hooks/useMonthlyAutoReport';
 import { useFirstRunRedirect } from '../../hooks/useFirstRun';
 import { useReminderResponses } from '../../hooks/useReminderResponses';
 import { useReminderSync } from '../../hooks/useReminderSync';
+import { breakpointFor, tabBarMargin } from '../../theme/breakpoints';
 import { colors } from '../../theme/colors';
 import { elevation, layout, radius } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -33,10 +35,13 @@ const tabIcon = (name: MaterialIconName) => {
 /**
  * Barra de abas flutuante: Início · Extrato · (+) Lançar · Carteira · Planejar.
  * O botão central abre Lançar; segurando, abre o menu de ações rápidas.
+ * No computador vira uma navegação lateral (`SideNav`).
  */
 export default function TabLayout() {
   const [quickLaunchVisible, setQuickLaunchVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const sideNav = breakpointFor(width) === 'expanded';
   // App vazio: primeiro uso guiado
   useFirstRunRedirect();
   // Aviso da previsão de fim de mês e relatório mensal automático no Drive
@@ -51,13 +56,16 @@ export default function TabLayout() {
   return (
     <View style={styles.root}>
       <Tabs
+        tabBar={sideNav ? (props) => <SideNav {...props} /> : undefined}
         screenOptions={{
           headerShown: false,
+          tabBarPosition: sideNav ? 'left' : 'bottom',
+          tabBarLabelPosition: 'below-icon',
           tabBarActiveTintColor: colors.tabBarActive,
           tabBarInactiveTintColor: colors.tabBarInactive,
           tabBarStyle: [
             styles.tabBar,
-            { bottom: Math.max(insets.bottom, layout.tabBarOffset) },
+            { bottom: Math.max(insets.bottom, layout.tabBarOffset), marginHorizontal: tabBarMargin(width) },
           ],
           tabBarLabelStyle: styles.tabLabel,
           tabBarHideOnKeyboard: true,
@@ -140,10 +148,10 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     position: 'absolute',
-    marginHorizontal: layout.screenPadding,
     height: layout.tabBarHeight,
-    paddingTop: 6,
-    paddingBottom: 6,
+    // O navegador corta o que passa da altura do item; sem a folga, o rótulo cabe inteiro
+    paddingTop: isWeb ? 0 : 6,
+    paddingBottom: isWeb ? 0 : 6,
     borderRadius: radius['2xl'],
     borderWidth: 1,
     borderTopWidth: 1,
@@ -153,8 +161,6 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: typography.size.xs,
-    // Sem isto o navegador corta o pé das letras
-    ...(isWeb && { lineHeight: typography.size.xs + 3 }),
     fontWeight: typography.weight.bold,
     marginTop: 2,
   },
