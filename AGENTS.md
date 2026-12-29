@@ -27,6 +27,7 @@ npx expo start          # dev server (precisa de um development build ou do Expo
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
 npm test                # Jest: domínio puro + banco real em node:sqlite
+npm run build:web       # versão web em dist/
 maestro test -e APP_ID=<pacote> .maestro/   # E2E no aparelho (skill maestro-e2e)
 npx eas-cli@latest build --profile preview -p android   # APK (perfis em eas.json)
 ```
@@ -38,7 +39,7 @@ Siga na ordem. Cada passo diz como saber que deu certo.
 1. **Ambiente:** Node 22.5+, JDK 17 ou 21, Android SDK com um emulador (ou celular com depuração USB) visível em `adb devices`.
    - No WSL sem Node Linux, chame o `node.exe` do Windows direto nos binários de `node_modules` (veja a skill `wsl-expo-verify`).
 2. **Dependências:** `npm ci`. Nunca `npm install` para "consertar" versões; pacote novo entra com `npx expo install <pacote>`.
-3. **Verificação estática e testes:** `npx tsc --noEmit`, `npx expo lint` e `npm test`. Os três têm de passar antes de qualquer outra coisa. São os mesmos do CI (`.github/workflows/ci.yml`).
+3. **Verificação estática e testes:** `npx tsc --noEmit`, `npx expo lint` e `npm test`. Os três têm de passar antes de qualquer outra coisa. São os mesmos do CI (`.github/workflows/ci.yml`), que também gera a versão web.
 4. **Rodar no aparelho:** `npx expo run:android` compila o *development build* e instala. Depois, `npx expo start` basta para recarregar o JS. O app não roda no Expo Go.
    - Abrir uma tela direto: `adb shell am start -a android.intent.action.VIEW -d "budgetcontrol:///<rota>" <android.package>`. Rotas: `dashboard`, `transactions`, `cards`, `goals`, `calendar`, `settings`; o Lançar é a raiz (`budgetcontrol:///`).
    - Conferir visualmente: `adb exec-out screencap -p > tela.png` (skill `adb-visual-test`) e `adb logcat -s ReactNativeJS:E AndroidRuntime:E` sem erros.
@@ -93,6 +94,18 @@ Dados reais nunca entram neste repositório: para testar com volume, restaure um
 - backup no Google Drive (escopo `drive.file`, numa pasta visível);
 - sync do casal com AES-256-GCM (um arquivo criptografado por pessoa, para evitar conflito de escrita). O motor JS do aparelho **não tem Web Crypto**: a cifra vem de `coupleCrypto.native.ts` (`expo-crypto`); `coupleCrypto.ts` (Web Crypto) serve aos testes, no mesmo formato;
 - notificações, recibos e relatório mensal.
+
+### Versão web
+
+O mesmo código roda no navegador (`npm run build:web`), para quem usa iPhone. É um app independente: os dados ficam no navegador, sem Drive e sem servidor.
+
+- **Arquivo por plataforma:** o que depende de API nativa tem um par `.web.ts(x)` com a mesma forma (`export const x: typeof Native.x`). O Metro escolhe sozinho. `isWeb` (`src/constants/platform.ts`) serve só para **esconder** da interface o que não existe lá: Drive, avisos do banco, voz, câmera, comprovante, digital, lembretes e widgets.
+- **Arquivos** entram e saem por `src/services/fileTransfer`; texto compartilhado, por `shareText`; o relatório, por `printReport`. Não chame `expo-file-system`, `expo-sharing` ou `expo-print` direto numa tela.
+- **`Alert.alert` funciona nos dois:** na web, quem desenha é o `AlertHost.web.tsx`.
+- **Banco:** `expo-sqlite` em WebAssembly, num worker, com os arquivos no armazenamento do navegador (OPFS). Só a API **assíncrona** funciona (a síncrona exige cabeçalhos que o GitHub Pages não envia). Cabem 6 arquivos: o banco, o diário e até 4 cópias.
+- **Uma aba por vez** (`src/db/tabLock.web.ts`): o navegador trava os arquivos do banco. A segunda aba espera ou toma a vez com "Usar aqui".
+- **Endereço numa subpasta:** `PAODURO_WEB_BASE=/pao-duro` liga o `baseUrl` pelo `app.config.js`, só no build web.
+- **SVG:** `id` de gradiente e recorte vale para a página toda. Use `useId()`.
 
 ### Onde fica cada coisa
 

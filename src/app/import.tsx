@@ -61,7 +61,7 @@ export default function ImportStatementScreen() {
         <Text style={styles.uploadTitle}>Escolha o extrato do banco</Text>
         <Text style={styles.uploadSubtitle}>
           Suporta arquivos .OFX e .CSV exportados do seu banco (Nubank, Itaú,
-          Bradesco, Inter, C6, etc.). 100% processado no seu celular.
+          Bradesco, Inter, C6, etc.). O arquivo é lido aqui mesmo, sem sair do aparelho.
         </Text>
 
         <TouchableOpacity

@@ -10,6 +10,7 @@ import {
   ScrollViewInstance,
   TextInput,
 } from 'react-native';
+import { isWeb } from '../constants/platform';
 import { spacing } from '../theme/spacing';
 
 /** Folga entre o campo focado e a borda de cima do teclado/rodapé. */
@@ -62,6 +63,8 @@ export function useKeyboardAwareForm() {
 
   /** Rola até o campo focado depois que o layout assentar. Use no onFocus dos campos. */
   const scrollToFocused = useCallback(() => {
+    // O navegador já leva o campo focado para a parte visível
+    if (isWeb) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       // O campo do topo ainda tem o foco: mantém o início à vista. Medir aqui
@@ -80,6 +83,7 @@ export function useKeyboardAwareForm() {
    * e o mantém lá quando o teclado abrir.
    */
   const scrollToTop = useCallback(() => {
+    if (isWeb) return;
     topInputRef.current = TextInput.State.currentlyFocusedInput() ?? null;
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     scrollToFocused();

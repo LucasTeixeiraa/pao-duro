@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, {
   Circle,
@@ -33,6 +33,10 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   variant = 'icon',
 }) => {
   const isBadge = variant === 'badge';
+  // Na web os ids valem para a página toda: repetidos, o logo de uma tela escondida apagava os outros
+  const id = useId().replace(/\W/g, '');
+  const crust = `paoCrosta${id}`;
+  const coinClip = `paoMoedaCorte${id}`;
 
   return (
     <View style={[styles.wrapper, containerStyle]}>
@@ -45,13 +49,13 @@ export const AppLogo: React.FC<AppLogoProps> = ({
         accessibilityLabel="Logo Pão Duro"
       >
         <Defs>
-          <LinearGradient id="paoCrosta" x1="0%" y1="0%" x2="0%" y2="100%">
+          <LinearGradient id={crust} x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor={colors.brandLight} />
             <Stop offset="50%" stopColor={colors.brand} />
             <Stop offset="100%" stopColor={colors.brandDark} />
           </LinearGradient>
           {/* A moeda some abaixo da linha da fenda */}
-          <ClipPath id="paoMoedaCorte">
+          <ClipPath id={coinClip}>
             <Rect x="0" y="0" width="100" height="41.4" />
           </ClipPath>
         </Defs>
@@ -70,15 +74,15 @@ export const AppLogo: React.FC<AppLogoProps> = ({
         )}
 
         {/* Pão: copa + corpo + miolo */}
-        <Rect x="21.7" y="33.4" width="56.6" height="19.5" rx="9.75" fill="url(#paoCrosta)" />
-        <Rect x="26.6" y="43.2" width="46.8" height="36.1" rx="6.25" fill="url(#paoCrosta)" />
+        <Rect x="21.7" y="33.4" width="56.6" height="19.5" rx="9.75" fill={`url(#${crust})`} />
+        <Rect x="26.6" y="43.2" width="46.8" height="36.1" rx="6.25" fill={`url(#${crust})`} />
         <Rect x="31.4" y="48.8" width="37.2" height="25.6" rx="3.9" fill={colors.brandCrumb} />
 
         {/* Fenda do cofrinho */}
         <Rect x="39.3" y="39.8" width="21.4" height="3.2" rx="1.6" fill={colors.background} />
 
         {/* Moeda entrando */}
-        <G clipPath="url(#paoMoedaCorte)">
+        <G clipPath={`url(#${coinClip})`}>
           <Circle cx="50" cy="31.4" r="10.9" fill={colors.primaryDark} />
           <Circle cx="50" cy="31.4" r="9.4" fill={colors.primary} />
           <Circle cx="50" cy="31.4" r="7" fill={colors.primaryLight} />

@@ -1,4 +1,4 @@
-# Checagens de todo PR: tipos, lint e testes (domínio puro + banco real em node:sqlite).
+# Checagens de todo PR: tipos, lint, testes (domínio puro + banco real em node:sqlite) e build da versão web.
 # Sem build de APK: o build fica no EAS ou na skill local-android-apk-build.
 name: CI
 
@@ -32,3 +32,16 @@ jobs:
         run: npx expo lint
       - name: Testes
         run: npx jest --ci
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build da versão web
+        run: npm run build:web

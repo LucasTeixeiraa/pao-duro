@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { isWeb } from '../../constants/platform';
 import { useFinancial } from '../../context/FinancialContext';
 import { colors } from '../../theme/colors';
 import { layout, spacing } from '../../theme/spacing';
@@ -20,6 +21,9 @@ export const ReminderSettings: React.FC = () => {
     setPref(patch);
     if (value) void requestNotificationPermissions();
   };
+
+  // O navegador não avisa com o app fechado
+  if (isWeb) return null;
 
   return (
   <SettingsGroup title="Lembretes">

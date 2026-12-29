@@ -2,6 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import initialUserBackup from '../data/initialUserBackup.json';
 import type { BackupPayloadData } from './backupRestore';
 import { bootstrapDatabase } from './bootstrap';
+import { openAppDatabase } from './openDatabase';
 import { DatabaseCopy, listCopies, pendingUpdateFrom, registerCopy, restoreFromCopy } from './preUpdateCopy';
 
 export const DATABASE_NAME = 'budgetcontrol.db';
@@ -80,7 +81,7 @@ export const initDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   }
 
   dbPromise = (async () => {
-    const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
+    const db = await openAppDatabase(DATABASE_NAME);
     await db.execAsync(`
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;

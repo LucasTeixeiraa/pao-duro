@@ -1,8 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import { PickerOption } from '../components/OptionPickerModal';
 import { useFinancial } from '../context/FinancialContext';
 import {
@@ -18,6 +16,7 @@ import {
 } from '../utils/bankStatementParser';
 import { fromCents } from '../utils/currencyMath';
 import { runWithPressLock } from '../utils/pressLock';
+import { pickTextFile } from '../services/fileTransfer';
 
 /** Lê o conteúdo do arquivo como OFX ou CSV, pela extensão ou, sem ela, pelo conteúdo. */
 const parseStatementContent = (
@@ -155,20 +154,11 @@ export function useStatementImport() {
   const handlePickDocument = async () => {
     try {
       setIsLoadingFile(true);
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['*/*'],
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled || !result.assets || result.assets.length === 0) {
-        setIsLoadingFile(false);
-        return;
-      }
-
-      const file = result.assets[0];
+      const file = await pickTextFile();
+      if (!file) return;
       setFileName(file.name);
 
-      const content = await FileSystem.readAsStringAsync(file.uri);
+      const { content } = file;
       const items = parseStatementContent(file.name, content);
       setStatementBalanceCents(parseOFXBalance(content));
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useDatabase } from '../db/DatabaseContext';
+import { takeOverTab, useOpenElsewhere } from '../db/tabLock';
 import { colors } from '../theme/colors';
 import { EmptyState } from './ui';
 
@@ -10,6 +11,7 @@ import { EmptyState } from './ui';
  */
 export const DatabaseGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isReady, error, retry } = useDatabase();
+  const openElsewhere = useOpenElsewhere();
 
   if (isReady) return <>{children}</>;
 
@@ -22,6 +24,14 @@ export const DatabaseGate: React.FC<{ children: React.ReactNode }> = ({ children
           description={error.message}
           actionLabel="Tentar novamente"
           onAction={retry}
+        />
+      ) : openElsewhere ? (
+        <EmptyState
+          icon="browsers-outline"
+          title="O Pão Duro está aberto em outra aba"
+          description="Para proteger seus dados, ele funciona em uma aba por vez. Ao usar aqui, a outra é pausada, e o que não foi salvo nela se perde."
+          actionLabel="Usar aqui"
+          onAction={takeOverTab}
         />
       ) : (
         <EmptyState

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { isWeb } from '../../constants/platform';
 import { MonthCloseChecklist, MonthCloseStep, MonthCloseStepId } from '../../domain/closures';
 import { requestFixedLaunch } from '../../hooks/fixedLaunchStore';
 import { MonthPendingFixed } from '../../hooks/useMonthClose';
@@ -94,12 +95,12 @@ export const MonthChecklist: React.FC<MonthChecklistProps> = ({
     },
     backup: {
       icon: 'cloud-upload-outline',
-      title: 'Backup no Drive',
+      title: isWeb ? 'Backup em arquivo' : 'Backup no Drive',
       pending: backupConnected
         ? 'O último backup é anterior à data de fechamento. Faça um agora para guardar o mês.'
         : 'Conecte o Google Drive para guardar uma cópia.',
       ok: 'Backup feito depois da data de fechamento.',
-      action: { label: 'Abrir Ajustes', go: () => router.push('/settings') },
+      action: { label: 'Abrir backup', go: () => router.push({ pathname: '/settings', params: { open: 'backup' } }) },
     },
   };
 

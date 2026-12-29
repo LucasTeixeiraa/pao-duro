@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { isWeb } from '../../constants/platform';
 import { colors } from '../../theme/colors';
 import { ModalSheet } from './ModalSheet';
 
@@ -30,28 +31,35 @@ export const InfoHelpPresets = {
     title: 'Backup e restauração',
     subtitle: 'O que é salvo, onde e como voltar',
     steps: [
-      {
-        title: 'No seu Google Drive',
-        description:
-          'O app cria a pasta "Pão Duro Backups" e só enxerga os arquivos dela. Nada passa por outro servidor.',
-      },
+      isWeb
+        ? {
+            title: 'Só neste navegador',
+            description:
+              'Seus dados não vão para nenhum servidor. Limpar os dados do navegador apaga tudo: o arquivo de backup é a sua segurança.',
+          }
+        : {
+            title: 'No seu Google Drive',
+            description:
+              'O app cria a pasta "Pão Duro Backups" e só enxerga os arquivos dela. Nada passa por outro servidor.',
+          },
       {
         title: 'Num arquivo',
         description:
           'O mesmo backup, para guardar onde quiser. Ele não tem senha: quem abrir o arquivo vê seus dados.',
       },
       {
-        title: 'Trocar de celular',
-        description:
-          'No aparelho novo, conecte a mesma conta Google (ou leve o arquivo) e toque em "Restaurar".',
+        title: isWeb ? 'Trocar de aparelho' : 'Trocar de celular',
+        description: isWeb
+          ? 'Leve o arquivo e toque em "Restaurar". O mesmo arquivo serve no app Android e na versão web.'
+          : 'No aparelho novo, conecte a mesma conta Google (ou leve o arquivo) e toque em "Restaurar".',
       },
     ],
-    note: 'As fotos dos comprovantes ficam só no aparelho e não entram no backup.',
+    note: isWeb ? undefined : 'As fotos dos comprovantes ficam só no aparelho e não entram no backup.',
   },
 
   coupleSync: {
     title: 'Como usar a dois',
-    subtitle: 'Dois celulares, cada um com o seu app',
+    subtitle: 'Dois aparelhos, cada um com o seu app',
     steps: [
       {
         title: 'Escolha como a casa funciona',
@@ -59,22 +67,24 @@ export const InfoHelpPresets = {
           'Cada um com a sua renda: vocês dividem os gastos em comum e acertam depois. Uma renda só: o dinheiro é da casa, sem dívida nem acerto.',
       },
       {
-        title: 'Conecte os celulares',
+        title: 'Conecte os aparelhos',
         description:
-          'Um cria o convite e o outro lê o QR Code (ou cola o código) em Ajustes › Celular da outra pessoa.',
+          'Um cria o convite e o outro lê o QR Code (ou cola o código) em Ajustes › Conexão entre vocês.',
       },
       {
         title: 'Lance normalmente',
         description:
-          'Só o que você marcar como despesa dividida ou gasto da casa vai para o outro celular. O resto é só seu.',
+          'Só o que você marcar como despesa dividida ou gasto da casa vai para o outro aparelho. O resto é só seu.',
       },
       {
         title: 'Sincronize',
         description:
-          'Em Planejar › A Dois: pelo Drive, se os dois usam a mesma conta Google, ou enviando o arquivo por mensagem.',
+          isWeb
+            ? 'Em Planejar › A Dois: um envia o arquivo por mensagem e o outro recebe.'
+            : 'Em Planejar › A Dois: pelo Drive, se os dois usam a mesma conta Google, ou enviando o arquivo por mensagem.',
       },
     ],
-    note: 'O que vocês trocam vai cifrado: só os dois celulares conseguem ler.',
+    note: 'O que vocês trocam vai cifrado: só os dois aparelhos conseguem ler.',
   },
 };
 

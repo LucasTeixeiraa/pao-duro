@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit: usa a tela toda no iPhone; interactive-widget: o teclado do Android encolhe a página -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>Pão Duro</title>
+    <meta name="description" content="Controle de gastos pessoal e a dois. Seus dados ficam só no seu aparelho." />
+    <meta name="theme-color" content="#07090E" />
+    <meta name="color-scheme" content="dark" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        /* A cor do app antes de ele carregar, sem piscar branco */
+        background-color: #07090e;
+      }
+      /* Quem rola são as telas, não a página */
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        display: flex;
+        flex: 1;
+        height: 100%;
+      }
+      noscript {
+        display: block;
+        padding: 24px;
+        color: #f8fafc;
+        font-family: system-ui, sans-serif;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>O Pão Duro precisa do JavaScript ligado para funcionar.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

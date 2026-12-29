@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
-import { generateMonthlyReportHTML, printAndShareReport } from '../components/MonthlyReportPDF';
+import { generateMonthlyReportHTML } from '../services/monthlyReportHtml';
 import { useFinancial } from '../context/FinancialContext';
+import { printAndShareReport } from '../services/printReport';
 
 /** Relatório em PDF do período escolhido no Início. */
 export function useReportExport() {
