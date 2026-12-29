@@ -51,6 +51,10 @@ Siga na ordem. Cada passo diz como saber que deu certo.
    1. suba `expo.version` e `android.versionCode` no `app.json` num PR próprio;
    2. depois do merge, gere o APK a partir da `main`;
    3. crie a release com o APK e o SHA-256: `gh release create vX.Y.Z paoduro-vX.Y.Z.apk --title "Pão Duro vX.Y.Z" --notes-file notas.md`.
+8. **Publicar a versão web** (números próprios, separados do APK):
+   1. suba `src/constants/webVersion.ts` e escreva no `CHANGELOG-WEB.md`, num PR próprio;
+   2. depois do merge, na `main`: `gh release create web-vX.Y.Z --latest=false --title "Pão Duro web vX.Y.Z" --notes-file notas.md`. A tag dispara o `deploy-web.yml`, que testa, gera e publica em <https://lucasteixeiraa.github.io/pao-duro/>. O `--latest=false` mantém o APK como "última versão";
+   3. abra o endereço e confira Ajustes › rodapé. Quem já usa recebe o aviso "Versão nova disponível".
 
 Dados reais nunca entram neste repositório: para testar com volume, restaure um backup em Ajustes › Backup e restauração, no aparelho.
 

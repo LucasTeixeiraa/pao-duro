@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { errorMessage } from '../components/wallet/sheetStyles';
 import { isWeb } from '../constants/platform';
+import { WEB_VERSION } from '../constants/webVersion';
 import { useFinancial } from '../context/FinancialContext';
 import { useDatabase } from '../db/DatabaseContext';
 import { SETTING_KEYS } from '../db/repositories';
@@ -281,7 +282,7 @@ export default function SettingsScreen() {
       <View style={styles.about}>
         <AppLogo size={28} />
         <Text style={styles.caption}>
-          Pão Duro · versão {Constants.expoConfig?.version ?? '—'} · dados guardados só neste aparelho
+          Pão Duro · versão {isWeb ? `web ${WEB_VERSION}` : (Constants.expoConfig?.version ?? '—')} · dados guardados só neste aparelho
         </Text>
       </View>
 
